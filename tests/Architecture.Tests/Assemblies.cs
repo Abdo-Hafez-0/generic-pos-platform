@@ -229,6 +229,7 @@ internal static class Assemblies
         .. AllAuditAssemblies,
         .. AllCashManagementAssemblies,
         .. AllFiscalAssemblies,
+        .. AllCustomerAccountsAssemblies,
         .. AllReportingAssemblies,
         .. AllCloudBackupAssemblies
     ];
@@ -467,6 +468,14 @@ internal static class Assemblies
     internal static IReadOnlyList<Assembly> FiscalCountryParts => [FiscalEgypt, FiscalSaudi];
 
     internal static IReadOnlyList<Assembly> AllFiscalAssemblies => [FiscalDomain, FiscalContracts, FiscalApplication, FiscalInfrastructure, FiscalEgypt, FiscalSaudi];
+
+    // CustomerAccounts module assemblies (MISS-12: selling on credit). No UI project yet (12c).
+    internal static readonly Assembly CustomerAccountsDomain = typeof(CustomerAccounts.Domain.Entities.CustomerAccount).Assembly;
+    internal static readonly Assembly CustomerAccountsContracts = typeof(CustomerAccounts.Contracts.Interfaces.ICustomerAccountReader).Assembly;
+    internal static readonly Assembly CustomerAccountsApplication = typeof(CustomerAccounts.Application.Commands.SetCreditTermsCommandHandler).Assembly;
+    internal static readonly Assembly CustomerAccountsInfrastructure = typeof(CustomerAccounts.Infrastructure.CustomerAccountsInfrastructureAssemblyMarker).Assembly;
+
+    internal static IReadOnlyList<Assembly> AllCustomerAccountsAssemblies => [CustomerAccountsDomain, CustomerAccountsContracts, CustomerAccountsApplication, CustomerAccountsInfrastructure];
 
     // CashManagement module assemblies (Stage 8)
     // Note: CashManagement.UI is net10.0-windows and cannot be referenced here (TFM gap).

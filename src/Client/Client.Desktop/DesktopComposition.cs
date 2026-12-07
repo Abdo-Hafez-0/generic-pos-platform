@@ -18,6 +18,7 @@ using Client.Security;
 using Client.Updater.Http;
 using Client.Updater.Infrastructure;
 using Customers.Infrastructure.Module;
+using CustomerAccounts.Infrastructure.Module;
 using Inventory.Infrastructure.Module;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -66,6 +67,7 @@ public static class DesktopComposition
         new PurchasingHostingModule(),      // Stage 8: Purchasing module
         new SuppliersHostingModule(),       // Stage 8: Suppliers module
         new CustomersHostingModule(),       // Stage 8: Customers module
+        new CustomerAccountsHostingModule(), // MISS-12: customers' accounts (selling on credit)
         new CloudBackupHostingModule(),     // MISS-04e2: CloudBackup module (optional, licensed as cloud-backup)
         new CloudBackupHttpHostingModule(), // MISS-04e2: HTTP transport to the backup server
     ];

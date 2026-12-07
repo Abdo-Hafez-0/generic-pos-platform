@@ -49,7 +49,7 @@ internal sealed class LicenseServerProcess : IDisposable
 {
     public const string KeyId = "e2e-key";
     public static readonly string[] Modules =
-        ["catalog", "inventory", "sales", "pos", "customers", "suppliers", "purchasing", "pricing", "payments", "users", "audit", "cash-management", "reporting", "cloud-backup", "fiscal"];
+        ["catalog", "inventory", "sales", "pos", "customers", "suppliers", "purchasing", "pricing", "payments", "users", "audit", "cash-management", "reporting", "cloud-backup", "fiscal", "customer-accounts"];
 
     private readonly Process _process;
     private readonly StringBuilder _output = new();

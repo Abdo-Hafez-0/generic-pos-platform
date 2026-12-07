@@ -62,6 +62,8 @@
     <!-- Customers module (Stage 8) - CustomersHostingModule lives in Customers.Infrastructure -->
     <ProjectReference Include="..\..\Modules\Customers\Customers.Infrastructure\Customers.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Customers\Customers.UI\Customers.UI.csproj" />
+    <!-- CustomerAccounts module (MISS-12) - selling on credit; CustomerAccountsHostingModule lives in CustomerAccounts.Infrastructure -->
+    <ProjectReference Include="..\..\Modules\CustomerAccounts\CustomerAccounts.Infrastructure\CustomerAccounts.Infrastructure.csproj" />
     <Content Include="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

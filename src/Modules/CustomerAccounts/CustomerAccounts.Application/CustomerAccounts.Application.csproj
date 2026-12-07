@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The module's own contract services run inside operations the user was already authorized for (see ExecuteAsync). -->
+    <InternalsVisibleTo Include="CustomerAccounts.Infrastructure" />
+    <InternalsVisibleTo Include="CustomerAccounts.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CustomerAccounts.Domain\CustomerAccounts.Domain.csproj" />
+    <ProjectReference Include="..\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
+    <!-- MISS-12: an account belongs to a customer of the Customers module (found through its contracts only) -->
+    <ProjectReference Include="..\..\Customers\Customers.Contracts\Customers.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Platform.Core\Platform.Core.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Platform.Application\Platform.Application.csproj" />
+  </ItemGroup>
+</Project>

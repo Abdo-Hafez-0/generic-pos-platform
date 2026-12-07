@@ -23,7 +23,7 @@ public sealed class OptionalModuleIsolationTests
     private static readonly Dictionary<string, string> Prefixes = new()
     {
         ["Customers"] = "cus_", ["Suppliers"] = "sup_", ["Purchasing"] = "pur_", ["Pricing"] = "pri_", ["Payments"] = "pay_",
-        ["Users"] = "usr_", ["Audit"] = "aud_", ["CashManagement"] = "cash_", ["Reporting"] = "", ["Fiscal"] = "fis_"
+        ["Users"] = "usr_", ["Audit"] = "aud_", ["CashManagement"] = "cash_", ["Reporting"] = "", ["Fiscal"] = "fis_", ["CustomerAccounts"] = "cacc_"
     };
 
     /// <summary>The contract each Stage 8 module publishes (resolved from the real container).</summary>
@@ -38,7 +38,8 @@ public sealed class OptionalModuleIsolationTests
         ["Audit"] = typeof(IAuditRecorder),
         ["CashManagement"] = typeof(ICashMovementRecorder),
         ["Reporting"] = typeof(IReportProvider),
-        ["Fiscal"] = typeof(IFiscalSetupReader)
+        ["Fiscal"] = typeof(IFiscalSetupReader),
+        ["CustomerAccounts"] = typeof(CustomerAccounts.Contracts.Interfaces.ICustomerAccountReader)
     };
 
     public static IEnumerable<object[]> Stage8() => IntegrationHost.Stage8Modules.Select(m => new object[] { m });

@@ -124,6 +124,11 @@
     <ProjectReference Include="..\..\src\Modules\Fiscal\Fiscal.Infrastructure\Fiscal.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Fiscal\Fiscal.Egypt\Fiscal.Egypt.csproj" />
     <ProjectReference Include="..\..\src\Modules\Fiscal\Fiscal.Saudi\Fiscal.Saudi.csproj" />
+    <!-- CustomerAccounts module assemblies (MISS-12) -->
+    <ProjectReference Include="..\..\src\Modules\CustomerAccounts\CustomerAccounts.Domain\CustomerAccounts.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CustomerAccounts\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CustomerAccounts\CustomerAccounts.Application\CustomerAccounts.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CustomerAccounts\CustomerAccounts.Infrastructure\CustomerAccounts.Infrastructure.csproj" />
     <!-- Reporting module assemblies (Stage 8) - Reporting.UI excluded (net10.0-windows) -->
     <ProjectReference Include="..\..\src\Modules\Reporting\Reporting.Domain\Reporting.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Reporting\Reporting.Contracts\Reporting.Contracts.csproj" />

@@ -19,7 +19,8 @@ public sealed class RealHostMigrationTests
         ["Users"] = "usr_",
         ["Audit"] = "aud_",
         ["CashManagement"] = "cash_",
-        ["Fiscal"] = "fis_"
+        ["Fiscal"] = "fis_",
+        ["CustomerAccounts"] = "cacc_"
     };
 
     [Fact]
@@ -84,7 +85,8 @@ public sealed class RealHostMigrationTests
         foreach (var name in new[]
                  {
                      "InitialCustomersSchema", "InitialSuppliersSchema", "InitialPurchasingSchema", "InitialPricingSchema",
-                     "InitialPaymentsSchema", "InitialUsersSchema", "InitialAuditSchema", "InitialCashManagementSchema", "InitialFiscalSchema"
+                     "InitialPaymentsSchema", "InitialUsersSchema", "InitialAuditSchema", "InitialCashManagementSchema", "InitialFiscalSchema",
+                     "InitialCustomerAccountsSchema"
                  })
         {
             Assert.Contains(applied, id => id.EndsWith(name, StringComparison.Ordinal));

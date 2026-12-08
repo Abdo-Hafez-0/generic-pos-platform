@@ -189,7 +189,7 @@ namespace CustomerAccounts.Domain.Entities
                         $"This would take the customer over their credit limit of {Money(CreditLimit)}: {Money(Available)} is available."));
             }
 
-            return Add(AccountEntryKind.Sale, positive.Value, "sale", saleId, null, null, by, at, []);
+            return Add(AccountEntryKind.Sale, positive.Value, "sale", saleId, saleId, null, by, at, []);   // the sale also as SaleId, like a return (statements)
         }
 
         /// <summary>Money received from the customer: it pays what is owed (oldest first) and anything above stays in their favour.</summary>

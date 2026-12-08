@@ -113,7 +113,7 @@ public static class EscPosReceiptFormatter
             if (item.Discount > 0m) lines.Add(new ReceiptImageLine(L("  discount"), "-" + Money(item.Discount)));   // FIX-08c
         }
 
-        Rule();
+        if (!isPayment) Rule();   // MISS-12b: a payment has no lines between the two rules
         var discountTotal = (receipt.Lines ?? []).Sum(l => l.Discount);
         if (discountTotal > 0m)
         {
@@ -338,7 +338,8 @@ public sealed class EscPosReceiptPrinter(IDeviceTransport transport, int charact
 
     public async Task<Result> PrintAsync(ReceiptDocument receipt, CancellationToken cancellationToken = default)
     {
-        if (receipt is null || receipt.Lines is null || receipt.Lines.Count == 0)
+        // MISS-12b: a payment towards a customer's account has no lines - the money received is the receipt
+        if (receipt is null || ((receipt.Lines is null || receipt.Lines.Count == 0) && receipt.Account is not { IsPayment: true }))
             return Result.Failure(HardwareErrors.InvalidData(Device, "the receipt has no lines."));
 
         byte[] bytes;

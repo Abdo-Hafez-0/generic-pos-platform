@@ -192,6 +192,7 @@ public sealed class EscPosReceiptTests
         Assert.DoesNotContain(lines, l => l.Contains("TOTAL") || l.Contains("Receipt  ") || l.Contains("signature"));
         Assert.EndsWith("40.00", lines.Single(l => l.Contains("In your favour")).TrimEnd());
         Assert.Contains(lines, l => l.Contains("Note: deposit"));
+        Assert.DoesNotContain(lines.Zip(lines.Skip(1)), pair => pair.First.StartsWith("---") && pair.Second.StartsWith("---"));   // no empty item block
     }
 
     [Fact]
@@ -305,6 +306,19 @@ public sealed class EscPosReceiptTests
         Assert.Equal(HardwareErrors.InvalidDataCode, result.Error.Code);
         Assert.Empty(transport.Sent);
         Assert.Equal(HardwareErrors.InvalidDataCode, (await printer.PrintAsync(null!)).Error.Code);
+    }
+
+    [Fact]
+    public async Task A_payment_receipt_has_no_lines_and_is_printed()
+    {
+        // MISS-12b, found on the real application: the payment towards a customer's account was refused as "no lines"
+        var transport = new RecordingTransport();
+        var printer = new EscPosReceiptPrinter(transport);
+
+        var payment = Receipt() with { Lines = [], Account = new ReceiptAccount("C001 Sara Ahmed", -50m, IsPayment: true) };
+
+        Assert.True((await printer.PrintAsync(payment)).IsSuccess);
+        Assert.Single(transport.Sent);
     }
 
     [Fact]

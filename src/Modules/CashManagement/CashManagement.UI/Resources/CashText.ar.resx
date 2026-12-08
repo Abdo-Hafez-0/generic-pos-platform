@@ -47,7 +47,7 @@
     <value>استرداد نقدي</value>
   </data>
   <data name="AccountPayment" xml:space="preserve">
-    <value>سداد عميل من حسابه</value>
+    <value>سداد حساب</value>
   </data>
   <data name="Amount" xml:space="preserve">
     <value>المبلغ</value>

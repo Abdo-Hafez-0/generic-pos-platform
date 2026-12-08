@@ -58,6 +58,7 @@ public sealed class CustomerAccountDomainTests
         Assert.True(allowed.IsSuccess);
         Assert.Equal((550m, 0m), (account.Balance, account.Available));
         Assert.Equal([1, 2], account.Entries.Select(e => e.Number).ToArray());
+        Assert.All(account.Entries, e => Assert.Equal(e.ReferenceId, e.SaleId));   // a sale entry names its sale both ways
         Assert.Equal(550m, allowed.Value.BalanceAfter);
     }
 

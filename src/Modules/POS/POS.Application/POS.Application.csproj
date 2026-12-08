@@ -20,5 +20,7 @@
     <ProjectReference Include="..\..\CashManagement\CashManagement.Contracts\CashManagement.Contracts.csproj" />
     <!-- MISS-11a-2: the fiscal document of each sale and return (optional Fiscal module) -->
     <ProjectReference Include="..\..\Fiscal\Fiscal.Contracts\Fiscal.Contracts.csproj" />
+    <!-- MISS-12b: sales on the customer's account, payments towards it, returns to it (the CustomerAccounts module is optional) -->
+    <ProjectReference Include="..\..\CustomerAccounts\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
   </ItemGroup>
 </Project>

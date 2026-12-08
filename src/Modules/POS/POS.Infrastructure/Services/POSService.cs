@@ -26,6 +26,7 @@ internal sealed class POSService(
     FindSaleCustomersQueryHandler findCustomersHandler,
     SetSaleCustomerCommandHandler setCustomerHandler,
     RefundSaleCommandHandler refundHandler,
+    ReceiveAccountPaymentCommandHandler accountPaymentHandler,
     ILogger<POSService>? logger = null) : IPOSService
 {
     private readonly ILogger _logger = logger ?? NullLogger<POSService>.Instance;
@@ -152,7 +153,8 @@ internal sealed class POSService(
         foreach (var notice in result.Value.HardwareNotices ?? [])
             _logger.LogWarning("Sale {SaleId} completed but a peripheral failed ({Device}, {Code}): {Message}", result.Value.SaleId, notice.Device, notice.ErrorCode, notice.Message);
 
-        return POSCheckoutResult.Success(result.Value.SaleId, result.Value.PaymentId, result.Value.ChangeDue, result.Value.HardwareNotices, result.Value.PaymentIds);
+        return POSCheckoutResult.Success(result.Value.SaleId, result.Value.PaymentId, result.Value.ChangeDue, result.Value.HardwareNotices, result.Value.PaymentIds)
+            with { OnAccount = result.Value.OnAccount, AccountBalanceAfter = result.Value.AccountBalanceAfter };
     }
 
     public Task<POSRefundResult> RefundSaleAsync(Guid saleId, IReadOnlyList<POSRefundLineRequest> lines, string reason, POSPaymentMethod method,
@@ -163,7 +165,18 @@ internal sealed class POSService(
                 (lines ?? []).Select(l => new RefundLine(l.SaleItemId, l.Quantity, l.BackToStock)).ToList(), reason ?? string.Empty, method, methodDetail, buyer), cancellationToken);
             return result.IsSuccess
                 ? POSRefundResult.Success(result.Value.ReturnId, result.Value.RefundTotal, result.Value.HardwareNotices)
+                    with { ToAccount = result.Value.ToAccount, AccountBalanceAfter = result.Value.AccountBalanceAfter }
                 : POSRefundResult.Failure(result.Error.Code, result.Error.Description);
+        });
+
+    public Task<POSAccountPaymentResult> ReceiveAccountPaymentAsync(Guid customerId, decimal amount, POSPaymentMethod method, string? methodDetail = null,
+        string? note = null, CancellationToken cancellationToken = default)
+        => GuardAsync("receive account payment", POSAccountPaymentResult.Failure, async () =>
+        {
+            var result = await accountPaymentHandler.HandleAsync(new ReceiveAccountPaymentCommand(customerId, amount, method, methodDetail, note), cancellationToken);
+            return result.IsSuccess
+                ? POSAccountPaymentResult.Success(result.Value.PaymentId, result.Value.Amount, result.Value.BalanceAfter, result.Value.HardwareNotices)
+                : POSAccountPaymentResult.Failure(result.Error.Code, result.Error.Description);
         });
 
     private static POSOperationResult ToOperation(Result result)
@@ -180,9 +193,16 @@ internal sealed class POSReader(
     GetOpenSessionForCashierQueryHandler openSessionHandler,
     GetSaleWarehousesQueryHandler warehousesHandler,
     ReturnableSaleQueryHandler returnableHandler,
+    GetTillCustomerAccountQueryHandler accountHandler,
     Fiscal.Contracts.Interfaces.IFiscalNotices? fiscalNotices = null,
     Fiscal.Contracts.Interfaces.IFiscalSetupReader? fiscalSetup = null) : IPOSReader
 {
+    public async Task<POSCustomerAccount?> GetCustomerAccountAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        var account = await accountHandler.HandleAsync(new GetTillCustomerAccountQuery(customerId), cancellationToken);
+        return account.IsSuccess ? account.Value : null;
+    }
+
     public async Task<POSFiscalBuyerRule?> GetFiscalBuyerRuleAsync(CancellationToken cancellationToken = default)
         => fiscalSetup is not null && await fiscalSetup.GetBuyerRuleAsync(cancellationToken) is { } rule
             ? new POSFiscalBuyerRule(rule.Threshold, rule.NationalIdLength)

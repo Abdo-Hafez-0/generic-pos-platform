@@ -35,4 +35,7 @@ public sealed record ReturnableSaleResult(Guid SaleId, DateTime CompletedAtUtc, 
     IReadOnlyList<ReturnableLineResult> Lines)
 {
     public bool HasAnythingLeft => Lines.Any(l => l.RemainingQuantity > 0m);
+
+    /// <summary>MISS-12b: the customer the sale was made to (null: none), so a return can go to their account.</summary>
+    public Guid? CustomerId { get; init; }
 }

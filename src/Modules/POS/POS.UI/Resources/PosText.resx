@@ -374,4 +374,82 @@
   </data>
   <data name="FiscalCertificateExpiring" xml:space="preserve"><value>The till's e-invoicing certificate expires on {0} - tell the person who manages e-receipts to renew it.</value></data>
   <data name="FiscalCertificateExpired" xml:space="preserve"><value>The till's e-invoicing certificate expired on {0} - tell the person who manages e-receipts to renew it.</value></data>
+  <data name="OnAccount" xml:space="preserve">
+    <value>On account</value>
+  </data>
+  <data name="FromAccount" xml:space="preserve">
+    <value>From account</value>
+  </data>
+  <data name="KeepOnAccount" xml:space="preserve">
+    <value>Keep on account</value>
+  </data>
+  <data name="AccountOwesOfLimit" xml:space="preserve">
+    <value>Owes {0:N2} of {1:N2}</value>
+  </data>
+  <data name="AccountOwes" xml:space="preserve">
+    <value>Owes {0:N2}</value>
+  </data>
+  <data name="AccountOwesNothing" xml:space="preserve">
+    <value>Owes nothing</value>
+  </data>
+  <data name="AccountInFavour" xml:space="preserve">
+    <value>{0:N2} in their favour</value>
+  </data>
+  <data name="AccountLimit" xml:space="preserve">
+    <value>limit {0:N2}</value>
+  </data>
+  <data name="AccountNoCredit" xml:space="preserve">
+    <value>no credit</value>
+  </data>
+  <data name="AccountOverdue" xml:space="preserve">
+    <value>{0:N2} overdue since {1}</value>
+  </data>
+  <data name="ReceiveAccountPayment" xml:space="preserve">
+    <value>Receive payment…</value>
+  </data>
+  <data name="PaymentModeTitle" xml:space="preserve">
+    <value>Receive payment from {0}</value>
+  </data>
+  <data name="AccountPaymentAmount" xml:space="preserve">
+    <value>Amount paid</value>
+  </data>
+  <data name="AccountPaymentBy" xml:space="preserve">
+    <value>Paid by</value>
+  </data>
+  <data name="AccountPaymentNote" xml:space="preserve">
+    <value>Note (for Other: how they paid)</value>
+  </data>
+  <data name="TakePayment" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="AccountPaymentReceived" xml:space="preserve">
+    <value>Payment of {0:N2} received ({1}), receipt {2}. {3}</value>
+  </data>
+  <data name="BalanceNowOwes" xml:space="preserve">
+    <value>They owe {0:N2} now.</value>
+  </data>
+  <data name="BalanceNowNothing" xml:space="preserve">
+    <value>They owe nothing now.</value>
+  </data>
+  <data name="BalanceNowInFavour" xml:space="preserve">
+    <value>{0:N2} is in their favour now.</value>
+  </data>
+  <data name="SaleOnAccount" xml:space="preserve">
+    <value>Sale completed: {0:N2}, of which {1:N2} on the customer's account. {2}</value>
+  </data>
+  <data name="RefundToAccount" xml:space="preserve">
+    <value>Refund given: {0:N2}, of which {1:N2} went to the customer's account. {2}</value>
+  </data>
+  <data name="ReturnPartToAccount" xml:space="preserve">
+    <value>{0:N2} comes off what the customer owes; {1:N2} goes back by {2}.</value>
+  </data>
+  <data name="ReturnAllToAccount" xml:space="preserve">
+    <value>All {0:N2} comes off what the customer owes.</value>
+  </data>
+  <data name="ReturnKeptOnAccount" xml:space="preserve">
+    <value>All {0:N2} is kept on the customer's account.</value>
+  </data>
+  <data name="PaymentScanIgnored" xml:space="preserve">
+    <value>A scan is not added to the sale while a payment is being taken.</value>
+  </data>
 </root>

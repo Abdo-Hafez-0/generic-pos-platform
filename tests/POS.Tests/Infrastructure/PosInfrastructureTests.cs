@@ -194,6 +194,8 @@ public sealed class PosInfrastructureTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<POS.Application.Queries.GetCurrentCartQueryHandler>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<POS.Application.Commands.RefundSaleCommandHandler>());   // MISS-10
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<POS.Application.Queries.ReturnableSaleQueryHandler>());   // MISS-10b
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<POS.Application.Commands.ReceiveAccountPaymentCommandHandler>());   // MISS-12b
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<POS.Application.Queries.GetTillCustomerAccountQueryHandler>());   // MISS-12b
         Assert.IsType<POSModule>(provider.GetServices<IModule>().Single(m => m is POSModule));
         Assert.Contains(provider.GetServices<IHostedService>(), s => s is POSDatabaseInitializer);
     }

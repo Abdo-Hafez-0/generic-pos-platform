@@ -30,6 +30,21 @@ public sealed record POSReturnableSale(Guid SaleId, string ReceiptNumber, DateTi
 
     /// <summary>MISS-11e: what the electronic receipt of a return of this sale needs (null when receipts are off or it needs nothing).</summary>
     public POSFiscalReturnRule? Fiscal { get; init; }
+
+    /// <summary>MISS-12b: the customer the sale was made to (null: none).</summary>
+    public Guid? CustomerId { get; init; }
+
+    /// <summary>
+    /// MISS-12b: the most of a refund that goes to the customer's account first (what is still owed of this sale's charge, never more than
+    /// they owe now); the rest goes back the way the cashier chooses.
+    /// </summary>
+    public decimal AccountPart { get; init; }
+
+    /// <summary>MISS-12b: the refund can be kept on the customer's account ("Keep on account": a customer and the accounts module).</summary>
+    public bool CanKeepOnAccount { get; init; }
+
+    /// <summary>The part of a refund of <paramref name="refund"/> that goes to the account first.</summary>
+    public decimal AccountPartOf(decimal refund) => Math.Max(0m, Math.Min(refund, AccountPart));
 }
 
 /// <summary>
@@ -81,6 +96,11 @@ public sealed record POSRefundLineRequest(Guid SaleItemId, decimal Quantity, boo
 public sealed record POSRefundResult(bool IsSuccess, Guid ReturnId, decimal RefundTotal, string? ErrorCode, string? ErrorMessage,
     IReadOnlyList<POSHardwareNotice>? HardwareNotices = null)
 {
+    /// <summary>MISS-12b: the part of the refund that went to the customer's account (0: none), and their balance after it (null: none went).</summary>
+    public decimal ToAccount { get; init; }
+
+    public decimal? AccountBalanceAfter { get; init; }
+
     public static POSRefundResult Success(Guid returnId, decimal refundTotal, IReadOnlyList<POSHardwareNotice>? hardwareNotices = null)
         => new(true, returnId, refundTotal, null, null, hardwareNotices);
 

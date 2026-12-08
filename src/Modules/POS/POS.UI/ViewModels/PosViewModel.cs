@@ -27,7 +27,7 @@ public sealed record RecentReceiptRow(POSRecentReceipt Receipt, string WhenText,
 /// Barcode scanner (FIX-02): while the screen is shown it listens to <see cref="IPOSBarcodeInput"/>, which adds every scan to the open cart
 /// exactly like a typed code; the screen then shows the cart again, or the reason a scan was refused. No scanner: the cashier types codes.
 /// </summary>
-public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenRequestHandler
+public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScreenRequestHandler
 {
     private readonly IUiActionRunner _runner;
     private readonly ICurrentUser _currentUser;
@@ -101,13 +101,16 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         HideRecentCommand = Command(() => { IsRecentShown = false; return Task.CompletedTask; }, () => IsRecentShown);
         // MISS-10b: returns - by the receipt number, from the recent sales, or asked for by Sales history (OnRequestAsync)
         _refundMethod = PaymentMethods[0];
-        StartReturnCommand = Command(() => { EnterReturnMode(); return Task.CompletedTask; }, () => !IsReturnMode);
+        StartReturnCommand = Command(() => { EnterReturnMode(); return Task.CompletedTask; }, () => !IsReturnMode && !IsPaymentMode);
         FindReturnCommand = Command(FindReturnAsync, () => IsReturnMode && !string.IsNullOrWhiteSpace(ReceiptNumberText));
         ReturnRecentCommand = Command(() => LoadReturnAsync(SelectedRecent!.Receipt.SaleId, CancellationToken.None), () => SelectedRecent is not null);
         ReturnEverythingCommand = Command(() => { foreach (var row in ReturnLines) row.Quantity = row.Line.RemainingQuantity; return Task.CompletedTask; },
             () => ReturnLines.Any(r => r.Quantity < r.Line.RemainingQuantity));
         GiveRefundCommand = Command(GiveRefundAsync, () => CanGiveRefund);
-        BackToSellingCommand = Command(() => { LeaveReturnMode(); return Task.CompletedTask; }, () => IsReturnMode);
+        BackToSellingCommand = Command(() => { if (IsPaymentMode) LeavePaymentMode(); else LeaveReturnMode(); return Task.CompletedTask; },
+            () => IsReturnMode || IsPaymentMode);
+        RefundMethods = [.. PaymentMethods];
+        InitAccount();   // MISS-12b
     }
 
     // ---- MISS-10b: returns
@@ -132,7 +135,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
     }
 
     /// <summary>The sale in progress is shown (a till is open and no return is).</summary>
-    public bool IsSelling => HasOpenSession && !IsReturnMode;
+    public bool IsSelling => HasOpenSession && !IsReturnMode && !IsPaymentMode;
 
     /// <summary>The warehouse choice is shown (no till is open and no return is).</summary>
     public bool ShowsWarehouseChoice => NeedsSession && !IsReturnMode;
@@ -196,7 +199,10 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
     public decimal RefundTotal => ReturnLines.Sum(r => r.Refund);
 
     /// <summary>How the money goes back - the cashier's choice, whatever the customer paid with (owner's decision).</summary>
-    public PaymentChoice RefundMethod { get => _refundMethod; set { if (Set(ref _refundMethod, value)) Raise(nameof(RefundNeedsNote)); } }
+    public PaymentChoice RefundMethod { get => _refundMethod; set { if (Set(ref _refundMethod, value)) { Raise(nameof(RefundNeedsNote)); Raise(nameof(ReturnAccountText)); } } }
+
+    /// <summary>How the money may go back: cash, card, other; MISS-12b: and "Keep on account" for a sale made to a customer.</summary>
+    public ObservableCollection<PaymentChoice> RefundMethods { get; }
 
     public bool RefundNeedsNote => RefundMethod.Method == POSPaymentMethod.Other;
 
@@ -282,9 +288,14 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
             ReturnLines.Add(row);
         }
 
+        RefundMethods.Clear();   // MISS-12b: "Keep on account" only for a sale made to a customer (with the accounts module)
+        foreach (var choice in PaymentMethods) RefundMethods.Add(choice);
+        if (sale is { CanKeepOnAccount: true }) RefundMethods.Add(KeepOnAccountChoice);
+        if (!RefundMethods.Contains(RefundMethod)) RefundMethod = PaymentMethods[0];
         ReturnSale = sale;
         Raise(nameof(RefundTotal));
         Raise(nameof(ReturnNeedsBuyer));
+        Raise(nameof(ReturnAccountText));
     }
 
     private void OnReturnLineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -294,6 +305,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
             Raise(nameof(RefundTotal));
             Raise(nameof(ReturnNeedsBuyer));
             Raise(nameof(CanGiveRefund));
+            Raise(nameof(ReturnAccountText));   // MISS-12b
         }
     }
 
@@ -322,7 +334,10 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         LeaveReturnMode();
         // MISS-10c: the refund stands whatever the printer or the drawer did; what must be done by hand is said
         HardwareMessage = refunded.Value.HardwareNotices is { Count: > 0 } notices ? string.Join(" ", notices.Select(n => n.Message)) : null;
-        StatusMessage = string.Format(CultureInfo.CurrentCulture, PosText.RefundGiven, refunded.Value.RefundTotal, method.Text);
+        StatusMessage = refunded.Value.ToAccount > 0m   // MISS-12b: the part that went to the customer's account, and their balance now
+            ? string.Format(CultureInfo.CurrentCulture, PosText.RefundToAccount, refunded.Value.RefundTotal, refunded.Value.ToAccount,
+                BalanceNow(refunded.Value.AccountBalanceAfter ?? 0m))
+            : string.Format(CultureInfo.CurrentCulture, PosText.RefundGiven, refunded.Value.RefundTotal, method.Text);
     }
 
     /// <summary>Keeps a receipt number or a date in its order inside an Arabic sentence.</summary>
@@ -582,10 +597,14 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         var mayReprint = await _runner.QueryAsync(async (scope, ct) =>
             scope.Find<IAuthorizationService>() is { } authorization && await authorization.IsAllowedAsync(POS.Application.Security.POSCapabilities.ReprintReceipt, ct), cancellationToken);
         CanReprint = mayReprint.IsSuccess && mayReprint.Value;
+        var mayCredit = await _runner.QueryAsync(async (scope, ct) =>   // MISS-12b: the "On account" button uses credit only for someone allowed
+            scope.Find<IAuthorizationService>() is { } authorization && await authorization.IsAllowedAsync(POS.Application.Security.POSCapabilities.SellOnCredit, ct), cancellationToken);
+        CanSellOnCredit = mayCredit.IsSuccess && mayCredit.Value;
 
         if (HasOpenSession)
         {
             await RefreshCartAsync(cancellationToken);
+            await RefreshAccountAsync(cancellationToken);
             return;
         }
 
@@ -612,6 +631,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         if (resumed.Value.SessionId is { } sessionId)
         {
             SetSession(sessionId, resumed.Value.Cart);
+            await RefreshAccountAsync(cancellationToken);
             if (resumed.Value.Error is { } error) Fail(error);
             else StatusMessage = PosText.SessionResumed;
             return;
@@ -641,7 +661,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
     }
 
     /// <summary>Scans go to the cart on the screen, and nowhere while no cart is open or the screen is not shown.</summary>
-    private void BindScanner() => _scanner?.BindCart(_listening && !IsReturnMode ? _cartId : null);   // MISS-10b: never into the sale during a return
+    private void BindScanner() => _scanner?.BindCart(_listening && !IsReturnMode && !IsPaymentMode ? _cartId : null);   // MISS-10b/12b: never during a return or a payment
 
     /// <summary>Raised by the scanner input once a scan has been added (or refused); shown on the UI thread.</summary>
     private void OnScanProcessed(object? sender, POSScanOutcome outcome)
@@ -653,9 +673,9 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
     private async Task ShowScanAsync(POSScanOutcome outcome)
     {
         if (!_listening) return;
-        if (IsReturnMode)
+        if (IsReturnMode || IsPaymentMode)
         {
-            Fail(PosText.ReturnScanIgnored);
+            Fail(IsReturnMode ? PosText.ReturnScanIgnored : PosText.PaymentScanIgnored);
             return;
         }
 
@@ -763,7 +783,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         _scanner?.BindCart(null);   // a scan must not land in the cart that is being sold
         try
         {
-            await SellAsync(cartId, sessionId, total);
+            await SellAsync(cartId, sessionId, total, null);
         }
         finally
         {
@@ -771,7 +791,8 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         }
     }
 
-    private async Task SellAsync(Guid cartId, Guid sessionId, decimal total)
+    /// <param name="onAccount">MISS-12b: what is still due goes on the customer's account (the "On account" button), after the parts entered.</param>
+    private async Task SellAsync(Guid cartId, Guid sessionId, decimal total, POSPaymentRequest? onAccount)
     {
         var buyer = Buyer;
         if (NeedsBuyer && !_buyerRule!.IsSatisfiedBy(buyer))
@@ -781,6 +802,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         }
 
         var parts = Payments.Select(p => p.Request).ToList();
+        if (onAccount is not null) parts.Add(onAccount);
         var checkedOut = await _runner.QueryAsync(async (scope, ct) =>
         {
             var service = scope.Get<IPOSService>();
@@ -813,7 +835,10 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         (BuyerName, BuyerNationalId) = (string.Empty, string.Empty);
         ShowCart(nextCart);
         await RefreshFiscalNoticeAsync(CancellationToken.None);
-        StatusMessage = sale.ChangeDue > 0m
+        await RefreshAccountAsync(CancellationToken.None);
+        StatusMessage = sale.AccountBalanceAfter is { } balance   // MISS-12b: what went on the account and the customer's balance now
+            ? string.Format(CultureInfo.CurrentCulture, PosText.SaleOnAccount, total, sale.OnAccount, BalanceNow(balance))
+            : sale.ChangeDue > 0m
             ? string.Format(CultureInfo.CurrentCulture, PosText.SaleCompletedWithChange, total, sale.ChangeDue)
             : string.Format(CultureInfo.CurrentCulture, PosText.SaleCompleted, total);
     }
@@ -938,6 +963,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         TaxTotal = cart?.TaxTotal ?? 0m;
         DiscountTotal = cart?.DiscountTotal ?? 0m;
         CustomerText = cart?.CustomerId is null ? null : $"{cart.CustomerCode} {cart.CustomerName}";
+        OnCartCustomer(cart?.CustomerId);   // MISS-12b: another customer (or none): their account line is read again
         if (NeedsBuyer && BuyerName.Length == 0 && cart?.CustomerName is { Length: > 0 } customer) BuyerName = customer;   // the customer chosen
         SelectedItem = SelectedItem is { } chosen ? Items.FirstOrDefault(i => i.ProductId == chosen.ProductId) : null;
         RaisePayments();
@@ -981,6 +1007,7 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
         if (!Accept(changed)) return;
 
         ShowCart(changed.Value.Cart);
+        await RefreshAccountAsync(CancellationToken.None);   // MISS-12b
         if (!changed.Value.IsSuccess) { Fail(changed.Value.ErrorMessage); return; }
 
         FoundCustomers.Clear();
@@ -1042,7 +1069,8 @@ public sealed class PosViewModel : ViewModelBase, INavigationAware, IScreenReque
 
     private void RaisePayments()
     {
-        foreach (var name in new[] { nameof(HasPayments), nameof(AmountPaid), nameof(AmountDue), nameof(ChangeDue), nameof(CanCheckout) }) Raise(name);
+        foreach (var name in new[] { nameof(HasPayments), nameof(AmountPaid), nameof(AmountDue), nameof(ChangeDue), nameof(CanCheckout), nameof(CanPutOnAccount),
+                     nameof(OnAccountText), nameof(ShowsOnAccount) }) Raise(name);
     }
 
     private Task GiveLineDiscountAsync()

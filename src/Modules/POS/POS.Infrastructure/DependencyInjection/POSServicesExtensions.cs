@@ -91,6 +91,8 @@ public static class POSServicesExtensions
         services.AddTransient<CheckoutCartCommandHandler>();
         services.AddTransient<RefundSaleCommandHandler>();   // MISS-10
         services.AddTransient<ReturnableSaleQueryHandler>();   // MISS-10b
+        services.AddTransient<ReceiveAccountPaymentCommandHandler>();   // MISS-12b
+        services.AddTransient<GetTillCustomerAccountQueryHandler>();   // MISS-12b
         services.AddTransient<SetLineDiscountCommandHandler>();   // FIX-08c
         services.AddTransient<SetCartDiscountCommandHandler>();   // FIX-08c
         services.AddTransient<FindSaleCustomersQueryHandler>();   // FIX-11

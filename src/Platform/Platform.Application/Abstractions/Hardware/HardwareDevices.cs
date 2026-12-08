@@ -60,6 +60,13 @@ public sealed record ReceiptFiscal(string QrPayload, string Title, string Captio
 /// <summary>MISS-11d-2: an invoice's totals as the authority reads them - excluding VAT, the VAT, including VAT.</summary>
 public sealed record ReceiptVatTotals(decimal TotalExcludingVat, decimal Vat, decimal TotalIncludingVat);
 
+/// <summary>
+/// MISS-12b: the customer's account on a receipt - whose it is and their balance after this receipt (positive: what they owe; negative: money
+/// in their favour). <see cref="SignatureLine"/>: a sale on account is signed by the customer (owner's decision). <see cref="IsPayment"/>: the
+/// receipt is a PAYMENT towards the account (no lines; its total is the money received), with an optional <see cref="Note"/>.
+/// </summary>
+public sealed record ReceiptAccount(string Customer, decimal BalanceAfter, bool SignatureLine = false, bool IsPayment = false, string? Note = null);
+
 /// <summary>How the sale was paid, when known.</summary>
 public sealed record ReceiptPayment(string Method, decimal Amount, decimal? Tendered = null, decimal? Change = null);
 
@@ -78,7 +85,8 @@ public sealed record ReceiptDocument(
     IReadOnlyList<ReceiptPayment>? Payments = null,
     bool IsCopy = false,   // MISS-07c: a reprint says so on the paper
     ReceiptReturn? Return = null,   // MISS-10c: a return receipt (Lines are what came back, Total the refund, Payments how it was given)
-    ReceiptFiscal? Fiscal = null)   // MISS-11c-2: the electronic receipt's QR code
+    ReceiptFiscal? Fiscal = null,   // MISS-11c-2: the electronic receipt's QR code
+    ReceiptAccount? Account = null)   // MISS-12b: the customer's account (a sale on account, a return to it, a payment towards it)
 {
     /// <summary>Every payment to print (FIX-10: a split payment has several; a single one may come as <see cref="Payment"/>).</summary>
     public IReadOnlyList<ReceiptPayment> AllPayments => Payments is { Count: > 0 } several ? several : Payment is { } one ? [one] : [];

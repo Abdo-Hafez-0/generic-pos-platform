@@ -156,6 +156,45 @@ public sealed class EscPosReceiptTests
     }
 
     [Fact]
+    public void A_sale_on_account_shows_the_customer_their_balance_now_and_a_signature_line()
+    {
+        // MISS-12b (owner's decision): the credit receipt - the amount on account, the new balance, the customer's signature
+        var receipt = Receipt() with
+        {
+            Payments = [new ReceiptPayment("Cash", 0.75m, 1m, 0.25m), new ReceiptPayment("On account", 4.5m)],   // the total 5.25
+            Account = new ReceiptAccount("C-12 Ahmed Ali", 104.5m, SignatureLine: true),
+        };
+
+        var lines = Render(receipt, width: 32).Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+
+        Assert.EndsWith("4.50", lines.Single(l => l.StartsWith("On account", StringComparison.Ordinal)).TrimEnd());
+        var customer = Array.FindIndex(lines, l => l.Contains("Customer C-12 Ahmed Ali"));
+        Assert.True(customer > Array.FindIndex(lines, l => l.StartsWith("On account", StringComparison.Ordinal)));
+        Assert.EndsWith("104.50", lines[customer + 1].TrimEnd());
+        Assert.Contains("Balance owed", lines[customer + 1]);   // bold: the line starts with the printer's bold command
+        var signature = Array.FindIndex(lines, l => l.Contains("Customer signature"));
+        Assert.True(signature > customer);
+        Assert.Contains(lines.Skip(signature), l => l.Contains(new string('_', 32)));
+    }
+
+    [Fact]
+    public void A_payment_receipt_says_PAYMENT_the_money_received_and_the_balance_after_it_without_lines_or_tax()
+    {
+        // MISS-12b: the receipt of a payment towards the customer's account
+        var receipt = new ReceiptDocument("Corner Shop", [], "P-1A2B3C4D", new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero), "owner", [], 300m,
+            new ReceiptPayment("Cash", 300m), ["Thank you!"], Account: new ReceiptAccount("C-12 Ahmed Ali", -40m, IsPayment: true, Note: "deposit"));
+
+        var lines = Render(receipt, width: 32).Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+
+        Assert.Single(lines, l => l.Contains("*** PAYMENT ***"));
+        Assert.EndsWith("P-1A2B3C4D", lines.Single(l => l.Contains("Payment  ")).TrimEnd());
+        Assert.EndsWith("300.00", lines.Single(l => l.Contains("AMOUNT PAID")).TrimEnd());
+        Assert.DoesNotContain(lines, l => l.Contains("TOTAL") || l.Contains("Receipt  ") || l.Contains("signature"));
+        Assert.EndsWith("40.00", lines.Single(l => l.Contains("In your favour")).TrimEnd());
+        Assert.Contains(lines, l => l.Contains("Note: deposit"));
+    }
+
+    [Fact]
     public void AReprint_SaysItIsACopy_AndTheOriginalDoesNot()
     {
         // MISS-07c: the copy line comes right after the heading, before the items

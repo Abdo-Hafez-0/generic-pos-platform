@@ -97,7 +97,7 @@ internal sealed class SalesReader(SalesDbContext dbContext) : ISalesReader
         }).ToList();
 
         return new ReturnableSaleResult(sale.Id.Value, DateTime.SpecifyKind(sale.CompletedAt ?? sale.CreatedAt, DateTimeKind.Utc), sale.CustomerName,
-            sale.GrandTotal.Amount, lines.Sum(l => l.RefundedAmount), lines);
+            sale.GrandTotal.Amount, lines.Sum(l => l.RefundedAmount), lines) { CustomerId = sale.CustomerId };
     }
 
     public async Task<IReadOnlyList<Guid>> FindCompletedByReceiptNumberAsync(string receiptNumber, CancellationToken cancellationToken = default)

@@ -374,4 +374,82 @@
   </data>
   <data name="FiscalCertificateExpiring" xml:space="preserve"><value>تنتهي شهادة الفوترة الإلكترونية لنقطة البيع في {0} - أبلغ مسؤول الإيصالات الإلكترونية لتجديدها.</value></data>
   <data name="FiscalCertificateExpired" xml:space="preserve"><value>انتهت شهادة الفوترة الإلكترونية لنقطة البيع في {0} - أبلغ مسؤول الإيصالات الإلكترونية لتجديدها.</value></data>
+  <data name="OnAccount" xml:space="preserve">
+    <value>على الحساب</value>
+  </data>
+  <data name="FromAccount" xml:space="preserve">
+    <value>من الحساب</value>
+  </data>
+  <data name="KeepOnAccount" xml:space="preserve">
+    <value>يبقى في الحساب</value>
+  </data>
+  <data name="AccountOwesOfLimit" xml:space="preserve">
+    <value>عليه {0:N2} من {1:N2}</value>
+  </data>
+  <data name="AccountOwes" xml:space="preserve">
+    <value>عليه {0:N2}</value>
+  </data>
+  <data name="AccountOwesNothing" xml:space="preserve">
+    <value>لا شيء عليه</value>
+  </data>
+  <data name="AccountInFavour" xml:space="preserve">
+    <value>{0:N2} رصيد لصالحه</value>
+  </data>
+  <data name="AccountLimit" xml:space="preserve">
+    <value>الحد {0:N2}</value>
+  </data>
+  <data name="AccountNoCredit" xml:space="preserve">
+    <value>بلا آجل</value>
+  </data>
+  <data name="AccountOverdue" xml:space="preserve">
+    <value>{0:N2} متأخر منذ {1}</value>
+  </data>
+  <data name="ReceiveAccountPayment" xml:space="preserve">
+    <value>استلام دفعة…</value>
+  </data>
+  <data name="PaymentModeTitle" xml:space="preserve">
+    <value>استلام دفعة من {0}</value>
+  </data>
+  <data name="AccountPaymentAmount" xml:space="preserve">
+    <value>المبلغ المدفوع</value>
+  </data>
+  <data name="AccountPaymentBy" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="AccountPaymentNote" xml:space="preserve">
+    <value>ملاحظة (لـ«أخرى»: كيف دفع)</value>
+  </data>
+  <data name="TakePayment" xml:space="preserve">
+    <value>استلام الدفعة</value>
+  </data>
+  <data name="AccountPaymentReceived" xml:space="preserve">
+    <value>تم استلام دفعة {0:N2} ({1})، الإيصال {2}. {3}</value>
+  </data>
+  <data name="BalanceNowOwes" xml:space="preserve">
+    <value>عليه الآن {0:N2}.</value>
+  </data>
+  <data name="BalanceNowNothing" xml:space="preserve">
+    <value>لا شيء عليه الآن.</value>
+  </data>
+  <data name="BalanceNowInFavour" xml:space="preserve">
+    <value>له الآن رصيد {0:N2}.</value>
+  </data>
+  <data name="SaleOnAccount" xml:space="preserve">
+    <value>تم البيع: {0:N2}، منها {1:N2} على حساب العميل. {2}</value>
+  </data>
+  <data name="RefundToAccount" xml:space="preserve">
+    <value>تم رد المبلغ: {0:N2}، منها {1:N2} إلى حساب العميل. {2}</value>
+  </data>
+  <data name="ReturnPartToAccount" xml:space="preserve">
+    <value>{0:N2} يُخصم مما على العميل؛ و{1:N2} يُرد بطريقة {2}.</value>
+  </data>
+  <data name="ReturnAllToAccount" xml:space="preserve">
+    <value>كل المبلغ {0:N2} يُخصم مما على العميل.</value>
+  </data>
+  <data name="ReturnKeptOnAccount" xml:space="preserve">
+    <value>كل المبلغ {0:N2} يبقى في حساب العميل.</value>
+  </data>
+  <data name="PaymentScanIgnored" xml:space="preserve">
+    <value>لا يُضاف المسح إلى البيع أثناء استلام دفعة.</value>
+  </data>
 </root>

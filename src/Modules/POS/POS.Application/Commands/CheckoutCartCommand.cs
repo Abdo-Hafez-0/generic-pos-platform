@@ -1,5 +1,7 @@
 using CashManagement.Contracts.Interfaces;
 using CashManagement.Contracts.Models;
+using CustomerAccounts.Contracts.Interfaces;
+using CustomerAccounts.Contracts.Models;
 using Fiscal.Contracts.Interfaces;
 using Fiscal.Contracts.Models;
 using Platform.Application.Abstractions.Auditing;
@@ -61,12 +63,15 @@ namespace POS.Application.Commands;
 /// (FIX-10) is a split payment - every part names its amount and the amounts add up to the total. Give one or the other.
 /// </summary>
 /// MISS-11c: <see cref="Buyer"/> names the buyer when the electronic receipt needs it (Egypt: at or above 150,000 EGP).
+/// MISS-12b: a part paid <see cref="POSPaymentMethod.Account"/> goes on the attached customer's account (at most one such part), in the same
+/// transaction: it needs "Sell on credit" unless the money in the customer's favour pays it, and going over their credit limit needs "Go over
+/// the credit limit" (never possible without a limit).
 public sealed record CheckoutCartCommand(Guid CartId, string? TransactionReference = null, POSPaymentRequest? Payment = null,
     IReadOnlyList<POSPaymentRequest>? Payments = null, POSBuyer? Buyer = null);
 
 /// <summary>A successful checkout: the sale, and the payment/change when a payment was recorded.</summary>
 public sealed record CheckoutOutcome(Guid SaleId, Guid? PaymentId, decimal ChangeDue, IReadOnlyList<POSHardwareNotice>? HardwareNotices = null,
-    IReadOnlyList<Guid>? PaymentIds = null);
+    IReadOnlyList<Guid>? PaymentIds = null, decimal OnAccount = 0m, decimal? AccountBalanceAfter = null);   // MISS-12b
 
 public sealed class CheckoutCartCommandHandler(
     IPosCartRepository cartRepository,
@@ -87,11 +92,16 @@ public sealed class CheckoutCartCommandHandler(
     PosCashOptions? cashOptions = null,
     IBusinessEventSink? businessEvents = null,
     IFiscalRecorder? fiscalRecorder = null,
-    IFiscalSetupReader? fiscalSetup = null)
+    IFiscalSetupReader? fiscalSetup = null,
+    ICustomerAccountReader? accountReader = null,
+    ICustomerAccountLedger? accountLedger = null)
 {
+    /// <summary>MISS-12b: what went on the customer's account, their balance after it, whether credit was used and whether over the limit.</summary>
+    private sealed record AccountCharge(decimal Amount, decimal BalanceAfter, bool UsedCredit, bool OverLimit);
+
     /// <summary>What a committed checkout leaves behind for the peripherals step.</summary>
     private sealed record Committed(PosCart Cart, PosSession Session, Guid SaleId, IReadOnlyList<Guid> PaymentIds, decimal ChangeDue,
-        IReadOnlyList<POSPaymentRequest> Parts, string? FiscalNotBuilt = null, FiscalReceiptMark? FiscalMark = null)
+        IReadOnlyList<POSPaymentRequest> Parts, string? FiscalNotBuilt = null, FiscalReceiptMark? FiscalMark = null, AccountCharge? Account = null)
     {
         public Guid? PaymentId => PaymentIds.Count > 0 ? PaymentIds[0] : null;
     }
@@ -125,7 +135,8 @@ public sealed class CheckoutCartCommandHandler(
         if (done.FiscalNotBuilt is { } reason)   // MISS-11a-2: the sale stands; the electronic receipt needs attention
             notices = [.. notices, new POSHardwareNotice("electronic receipt", "Fiscal.Document.NotBuilt",
                 $"The sale was completed and saved, but its electronic receipt could not be made: {reason} Tell the person who manages electronic receipts.")];
-        return Result.Success(new CheckoutOutcome(done.SaleId, done.PaymentId, done.ChangeDue, notices, done.PaymentIds));
+        return Result.Success(new CheckoutOutcome(done.SaleId, done.PaymentId, done.ChangeDue, notices, done.PaymentIds,
+            done.Account?.Amount ?? 0m, done.Account?.BalanceAfter));
     }
 
     private async Task<Result<Committed>> CommitSaleAsync(CheckoutCartCommand command, CancellationToken cancellationToken)
@@ -159,6 +170,16 @@ public sealed class CheckoutCartCommandHandler(
 
             var checkedParts = CheckParts(parts, cart.Total.Amount);
             if (checkedParts.IsFailure) return Result.Failure<Committed>(checkedParts.Error);
+        }
+
+        // 1b''. MISS-12b: the part on the customer's account - refused before anything is written when it cannot go on it
+        var onAccount = parts.Where(p => p.Method == POSPaymentMethod.Account).Sum(p => p.Amount ?? 0m);
+        var credit = (Used: false, OverLimit: false);
+        if (onAccount > 0m)
+        {
+            var allowed = await CheckAccountAsync(cart, onAccount, cancellationToken);
+            if (allowed.IsFailure) return Result.Failure<Committed>(allowed.Error);
+            credit = allowed.Value;
         }
 
         // 1b'. MISS-11c (owner's decision: asked at the till): the electronic receipt of a large sale names its buyer - refused before anything is written
@@ -313,6 +334,25 @@ public sealed class CheckoutCartCommandHandler(
             }
         }
 
+        // 6b'. MISS-12b: the part on the customer's account, in the same transaction as the sale (once per sale)
+        AccountCharge? accountCharge = null;
+        if (onAccount > 0m)
+        {
+            var charged = await accountLedger!.ChargeSaleAsync(new ChargeSaleToAccountRequest(cart.CustomerId!.Value, saleId, onAccount, credit.OverLimit,
+                session.CashierReference), cancellationToken);
+            if (!charged.IsSuccess)
+            {
+                if (!Transactional)
+                    await VoidQuietlyAsync(paymentIds, "POS checkout failed while putting the sale on the customer's account.", cancellationToken);
+
+                await CancelQuietlyAsync(saleId, "POS checkout failed while putting the sale on the customer's account.", cancellationToken);
+                return Result.Failure<Committed>(Error.Failure("POS.Checkout.AccountFailed",
+                    $"The sale could not go on the customer's account: {Describe(charged.ErrorCode, charged.ErrorMessage)} {Outcome}"));
+            }
+
+            accountCharge = new AccountCharge(onAccount, charged.BalanceAfter, credit.Used, credit.OverLimit);
+        }
+
         // 6c. MISS-11a-2: the fiscal document, in the same transaction as the sale (the Fiscal module is optional). Not saved = no sale.
         string? fiscalNotBuilt = null;
         FiscalReceiptMark? fiscalMark = null;
@@ -349,7 +389,39 @@ public sealed class CheckoutCartCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(new Committed(cart, session, saleId, paymentIds, changeDue, parts, fiscalNotBuilt, fiscalMark));
+        return Result.Success(new Committed(cart, session, saleId, paymentIds, changeDue, parts, fiscalNotBuilt, fiscalMark, accountCharge));
+    }
+
+    /// <summary>
+    /// MISS-12b (owner's decisions 2026-12-07): a part on the account needs an attached customer and the customer accounts module; the money in
+    /// the customer's favour is spent without any permission; anything more is credit ("Sell on credit"), within the limit unless the seller may
+    /// go over it - and never without a limit (no credit until a manager sets one). The ledger applies the same rule again when it charges.
+    /// </summary>
+    private async Task<Result<(bool Used, bool OverLimit)>> CheckAccountAsync(PosCart cart, decimal onAccount, CancellationToken cancellationToken)
+    {
+        if (accountReader is null || accountLedger is null)
+            return Result.Failure<(bool, bool)>(Error.Conflict("POS.Checkout.AccountsUnavailable",
+                "Selling on a customer's account needs the customer accounts module, which is not installed."));
+        if (cart.CustomerId is not { } customerId)
+            return Result.Failure<(bool, bool)>(Error.Validation("POS.Checkout.AccountNeedsCustomer",
+                "Choose the customer first: a sale goes on the account of the customer attached to it."));
+
+        var account = await accountReader.GetAccountAsync(customerId, cancellationToken);
+        if (onAccount <= account.InFavour) return Result.Success((false, false));   // paid from the money in their favour
+
+        var mayCredit = await authorization.AuthorizeAsync(POS.Application.Security.POSCapabilities.SellOnCredit, cancellationToken);
+        if (mayCredit.IsFailure) return Result.Failure<(bool, bool)>(mayCredit.Error);
+
+        var after = account.Balance + onAccount;
+        if (after <= account.CreditLimit) return Result.Success((true, false));
+        if (account.CreditLimit <= 0m)
+            return Result.Failure<(bool, bool)>(Error.Conflict("POS.Checkout.NoCredit", account.InFavour > 0m
+                ? $"This customer has no credit; only the {Money(account.InFavour)} in their favour can be used."
+                : "This customer has no credit. A manager sets a credit limit on the Customers screen."));
+        if (!await authorization.IsAllowedAsync(POS.Application.Security.POSCapabilities.OverCreditLimit, cancellationToken))
+            return Result.Failure<(bool, bool)>(Error.Conflict("POS.Checkout.OverLimit",
+                $"This would take the customer over their credit limit of {Money(account.CreditLimit)}: {Money(account.Available)} is available. Going over it needs someone allowed to go over credit limits."));
+        return Result.Success((true, true));
     }
 
     /// <summary>MISS-11a-2: the sale as the tax authority's document needs it - the priced lines (tax included), the total, how it was paid.</summary>
@@ -395,6 +467,9 @@ public sealed class CheckoutCartCommandHandler(
                     "POS.Checkout.TenderInsufficient", $"The cash tendered ({Money(tendered)}) does not cover {(parts.Count == 1 ? "the total" : "its part")} ({Money(amount)})."));
         }
 
+        if (parts.Count(p => p.Method == POSPaymentMethod.Account) > 1)
+            return Result.Failure(Error.Validation("POS.Checkout.OneAccountPart", "Only one part of a sale can go on the customer's account."));
+
         var paid = parts.Sum(p => p.Amount!.Value);
         if (paid != total)
             return Result.Failure(Error.Validation("POS.Checkout.PaymentsDoNotMatchTotal",
@@ -423,7 +498,14 @@ public sealed class CheckoutCartCommandHandler(
             var payments = done.Parts.Select(PosReceiptFactory.ToReceiptPayment).ToList();
             var clock = timeProvider ?? TimeProvider.System;
             var receipt = PosReceiptFactory.CreateWithPayments(done.Cart, done.Session, done.SaleId, payments, options, clock.GetUtcNow(), clock.LocalTimeZone)
-                with { Fiscal = PosReceiptFactory.ToReceiptFiscal(done.FiscalMark) };
+                with
+                {
+                    Fiscal = PosReceiptFactory.ToReceiptFiscal(done.FiscalMark),
+                    // MISS-12b (owner's decision): a sale on account shows the customer's new balance and is signed when credit was used
+                    Account = done.Account is { } account
+                        ? new ReceiptAccount(PosReceiptFactory.CustomerName(done.Cart.CustomerCode, done.Cart.CustomerName), account.BalanceAfter, SignatureLine: account.UsedCredit)
+                        : null,
+                };
             await NoticeIfFailedAsync(notices, "receipt printer", "the receipt could not be printed",
                 () => receiptPrinter.PrintAsync(receipt, CancellationToken.None));
         }
@@ -448,8 +530,12 @@ public sealed class CheckoutCartCommandHandler(
         };
         var discount = done.Cart.DiscountTotal.Amount;
         var discounted = discount > 0m ? $" after a discount of {discount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}" : string.Empty;
+        // MISS-12b: whose account it went on and the balance after it; going over the limit is said plainly (owner: an audited permission)
+        var account = done.Account is { } a
+            ? $" {Money(a.Amount)} on the account of {PosReceiptFactory.CustomerName(done.Cart.CustomerCode, done.Cart.CustomerName)}, balance now {Money(a.BalanceAfter)}{(a.OverLimit ? ", OVER the credit limit" : string.Empty)}."
+            : string.Empty;
         return BusinessEvent.Create("pos", "sale.completed", "sale", done.SaleId.ToString(),
-            $"Sale of {done.Cart.Items.Count} line(s), total {total}{discounted}, {paid}.",
+            $"Sale of {done.Cart.Items.Count} line(s), total {total}{discounted}, {paid}.{account}",
             $"cart={done.Cart.Id.Value};session={done.Session.Id.Value};warehouse={done.Session.WarehouseId};payment={done.PaymentId?.ToString() ?? "none"}");
     }
 

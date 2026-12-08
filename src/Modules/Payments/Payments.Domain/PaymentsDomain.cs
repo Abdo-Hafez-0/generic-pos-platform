@@ -28,7 +28,10 @@ namespace Payments.Domain.Enums
         Card = 2,
 
         /// <summary>Any other/manual method (bank transfer, voucher...). MethodDetail describes it.</summary>
-        Other = 3
+        Other = 3,
+
+        /// <summary>MISS-12b: put on the customer's account (or paid from the money in their favour) - recorded so the sale shows how it was paid; never money taken.</summary>
+        Account = 4
     }
 
     /// <summary>MISS-10: which way the money went - received from the customer, or paid back to them (a refund).</summary>

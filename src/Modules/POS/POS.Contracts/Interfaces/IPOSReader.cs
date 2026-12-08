@@ -30,6 +30,9 @@ public interface IPOSReader
     /// <summary>MISS-11a-3: the till's line about electronic receipts waiting too long (null when none, or without the Fiscal module).</summary>
     Task<POSFiscalNotice?> GetFiscalNoticeAsync(CancellationToken cancellationToken = default) => Task.FromResult<POSFiscalNotice?>(null);
 
+    /// <summary>MISS-12b: the customer's account for the till's line (null without the customer accounts module).</summary>
+    Task<POSCustomerAccount?> GetCustomerAccountAsync(Guid customerId, CancellationToken cancellationToken = default) => Task.FromResult<POSCustomerAccount?>(null);
+
     /// <summary>MISS-11c: when a sale must name its buyer for the electronic receipt (null when never, or without the Fiscal module).</summary>
     Task<POSFiscalBuyerRule?> GetFiscalBuyerRuleAsync(CancellationToken cancellationToken = default) => Task.FromResult<POSFiscalBuyerRule?>(null);
 }

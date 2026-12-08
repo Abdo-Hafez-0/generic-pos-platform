@@ -39,6 +39,12 @@ internal sealed class FakeTill
     public POSFiscalBuyerRule? BuyerRule { get; set; }
     public POSBuyer? LastBuyer { get; set; }
 
+    // MISS-12b: customers' accounts (absent = no customer accounts module for that customer), the payments taken, the refunds' account part
+    public Dictionary<Guid, POSCustomerAccount> Accounts { get; } = [];
+    public List<(Guid CustomerId, decimal Amount, POSPaymentMethod Method, string? Detail, string? Note)> AccountPayments { get; } = [];
+    public string? AccountPaymentRefusal { get; set; }
+    public decimal RefundToAccount { get; set; }
+
     public POSReturnableSale AddReturnableSale(params (string Name, decimal Sold, decimal Returned, decimal LineTotal, decimal Refunded)[] lines)
     {
         var id = Guid.NewGuid();
@@ -200,8 +206,34 @@ internal sealed class FakePosService : IPOSService, IPOSReader
             return Task.FromResult(POSCheckoutResult.Failure("POS.Checkout.Refused", refusal));
 
         _till.CheckedOut.Add(cartId);
-        return Task.FromResult(POSCheckoutResult.Success(Guid.NewGuid(), changeDue: _till.ChangeDue, hardwareNotices: _till.HardwareNotices));
+        var result = POSCheckoutResult.Success(Guid.NewGuid(), changeDue: _till.ChangeDue, hardwareNotices: _till.HardwareNotices);
+        // MISS-12b: the part on the customer's account moves their balance
+        if (payments.FirstOrDefault(p => p.Method == POSPaymentMethod.Account) is { Amount: { } onAccount } && _till.CartCustomer.GetValueOrDefault(cartId) is { } customer
+            && _till.Accounts.TryGetValue(customer.CustomerId, out var account))
+        {
+            var balance = account.Balance + onAccount;
+            _till.Accounts[customer.CustomerId] = account with { Balance = balance, InFavour = Math.Max(0m, -balance), Available = Math.Max(0m, account.CreditLimit - balance) };
+            result = result with { OnAccount = onAccount, AccountBalanceAfter = balance };
+        }
+
+        return Task.FromResult(result);
     }
+
+    public Task<POSAccountPaymentResult> ReceiveAccountPaymentAsync(Guid customerId, decimal amount, POSPaymentMethod method, string? methodDetail = null,
+        string? note = null, CancellationToken cancellationToken = default)
+    {
+        Enter("account-payment");
+        if (_till.AccountPaymentRefusal is { } refusal) return Task.FromResult(POSAccountPaymentResult.Failure("POS.AccountPayment.CashDrawerNotOpen", refusal));
+        _till.AccountPayments.Add((customerId, amount, method, methodDetail, note));
+        var account = _till.Accounts[customerId];
+        var balance = account.Balance - amount;
+        _till.Accounts[customerId] = account with { Balance = balance, InFavour = Math.Max(0m, -balance), Available = Math.Max(0m, account.CreditLimit - balance),
+            Overdue = 0m, DueSince = balance > 0m ? account.DueSince : null };
+        return Task.FromResult(POSAccountPaymentResult.Success(Guid.NewGuid(), amount, balance));
+    }
+
+    public Task<POSCustomerAccount?> GetCustomerAccountAsync(Guid customerId, CancellationToken cancellationToken = default)
+        => Task.FromResult(_till.Accounts.TryGetValue(customerId, out var account) ? account : null);
 
     public Task<POSRefundResult> RefundSaleAsync(Guid saleId, IReadOnlyList<POSRefundLineRequest> lines, string reason, POSPaymentMethod method,
         string? methodDetail = null, CancellationToken cancellationToken = default, POSBuyer? buyer = null)
@@ -211,7 +243,9 @@ internal sealed class FakePosService : IPOSService, IPOSReader
         _till.Refunds.Add((saleId, lines, reason, method, methodDetail, buyer));
         var sale = _till.ReturnableSales[saleId];
         var total = lines.Sum(l => sale.Lines.Single(s => s.SaleItemId == l.SaleItemId).RefundFor(l.Quantity));
-        return Task.FromResult(POSRefundResult.Success(Guid.NewGuid(), total, _till.RefundHardwareNotices));
+        var result = POSRefundResult.Success(Guid.NewGuid(), total, _till.RefundHardwareNotices);
+        var toAccount = method == POSPaymentMethod.Account ? total : Math.Min(total, _till.RefundToAccount);
+        return Task.FromResult(toAccount > 0m ? result with { ToAccount = toAccount, AccountBalanceAfter = 100m - toAccount } : result);
     }
 
     public Task<POSFiscalNotice?> GetFiscalNoticeAsync(CancellationToken cancellationToken = default) => Task.FromResult(_till.FiscalNotice);

@@ -344,6 +344,19 @@ namespace CustomerAccounts.Application.Commands
             if (request.RefundAmount <= 0m)
                 return Result.Failure<(AccountEntry?, decimal)>(Error.Validation("CustomerAccounts.Entry.AmountInvalid", "The amount must be greater than zero."));
 
+            if (request.KeepInFavour)
+            {
+                // MISS-12b: the customer keeps the whole refund on the account (an account is opened for it if they have none)
+                var opened = await GetOrOpenAsync(request.CustomerId, cancellationToken);
+                if (opened.IsFailure) return Result.Failure<(AccountEntry?, decimal)>(opened.Error);
+                if (!opened.Value.IsNew && await Duplicate(opened.Value.Account, AccountEntryKind.Return, "return", request.ReturnId, cancellationToken) is { } again)
+                    return Result.Failure<(AccountEntry?, decimal)>(again);
+
+                var kept = opened.Value.Account.Return(request.RefundAmount, request.SaleId, request.ReturnId, Actor(request.RecordedBy), Now(),
+                    await ChargesIfOwingAsync(opened.Value, cancellationToken), keepInFavour: true);
+                return await SaveAsync(opened.Value, kept, cancellationToken);
+            }
+
             var account = await accounts.GetByCustomerAsync(request.CustomerId, cancellationToken);
             if (account is null) return Result.Success<(AccountEntry?, decimal)>((null, 0m));   // nothing was ever put on an account
             if (await Duplicate(account, AccountEntryKind.Return, "return", request.ReturnId, cancellationToken) is { } duplicate)

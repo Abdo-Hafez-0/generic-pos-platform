@@ -105,14 +105,21 @@ public static class PosReceiptFactory
         };
 
     public static ReceiptPayment ToReceiptPayment(POSPaymentRequest payment, decimal total, decimal changeDue)
-        => new(payment.Method.ToString(), total, payment.TenderedAmount, payment.Method == POSPaymentMethod.Cash ? changeDue : null);
+        => new(MethodName(payment.Method), total, payment.TenderedAmount, payment.Method == POSPaymentMethod.Cash ? changeDue : null);
+
+    /// <summary>A payment method as the receipt names it (MISS-12b: a sale's part on the customer's account is "On account").</summary>
+    public static string MethodName(POSPaymentMethod method) => method == POSPaymentMethod.Account ? "On account" : method.ToString();
+
+    /// <summary>MISS-12b: the customer as the receipt names them ("C-0012 Ahmed Ali").</summary>
+    public static string CustomerName(string? code, string? name) => string.Join(" ", new[] { code, name }.Where(t => !string.IsNullOrWhiteSpace(t)));
 
     /// <summary>A part of a (split) payment as the receipt prints it: its amount, and for cash what was tendered and the change.</summary>
     public static ReceiptPayment ToReceiptPayment(POSPaymentRequest part)
     {
         var amount = part.Amount ?? 0m;
         var change = part.Method == POSPaymentMethod.Cash && part.TenderedAmount is { } tendered ? Math.Max(0m, tendered - amount) : (decimal?)null;
-        var method = string.IsNullOrWhiteSpace(part.MethodDetail) || part.Method == POSPaymentMethod.Cash ? part.Method.ToString() : $"{part.Method} ({part.MethodDetail!.Trim()})";
+        var method = string.IsNullOrWhiteSpace(part.MethodDetail) || part.Method is POSPaymentMethod.Cash or POSPaymentMethod.Account
+            ? MethodName(part.Method) : $"{part.Method} ({part.MethodDetail!.Trim()})";
         return new(method, amount, part.TenderedAmount, part.Method == POSPaymentMethod.Cash ? change ?? 0m : null);
     }
 }

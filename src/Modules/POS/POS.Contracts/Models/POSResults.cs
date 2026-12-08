@@ -47,6 +47,11 @@ public sealed record POSCheckoutResult(
     bool IsSuccess, Guid SaleId, string? ErrorCode, string? ErrorMessage, Guid? PaymentId = null, decimal ChangeDue = 0m,
     IReadOnlyList<POSHardwareNotice>? HardwareNotices = null, IReadOnlyList<Guid>? PaymentIds = null)
 {
+    /// <summary>MISS-12b: what went on the customer's account (0: nothing), and their balance after it (null: nothing went on it).</summary>
+    public decimal OnAccount { get; init; }
+
+    public decimal? AccountBalanceAfter { get; init; }
+
     public static POSCheckoutResult Success(Guid saleId, Guid? paymentId = null, decimal changeDue = 0m, IReadOnlyList<POSHardwareNotice>? hardwareNotices = null,
         IReadOnlyList<Guid>? paymentIds = null) =>
         new(true, saleId, null, null, paymentId, changeDue, hardwareNotices, paymentIds);
@@ -60,7 +65,10 @@ public enum POSPaymentMethod
 {
     Cash = 1,
     Card = 2,
-    Other = 3
+    Other = 3,
+
+    /// <summary>MISS-12b: on the attached customer's account (or from the money in their favour); never money taken. A return: kept on the account.</summary>
+    Account = 4
 }
 
 /// <summary>A payment to record at checkout: the whole cart total, or one part of a split payment (FIX-10).</summary>

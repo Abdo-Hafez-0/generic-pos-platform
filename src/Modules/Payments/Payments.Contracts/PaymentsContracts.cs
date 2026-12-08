@@ -4,7 +4,8 @@ namespace Payments.Contracts.Models
     {
         Cash = 1,
         Card = 2,
-        Other = 3
+        Other = 3,
+        Account = 4   // MISS-12b: on the customer's account - how the sale was paid, never money taken
     }
 
     public enum PaymentStatusContract

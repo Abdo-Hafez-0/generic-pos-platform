@@ -64,8 +64,11 @@ namespace CustomerAccounts.Contracts.Models
     /// </summary>
     public sealed record AccountMoneyRequest(Guid CustomerId, string ReferenceType, Guid ReferenceId, decimal Amount, string? Note = null, string? RecordedBy = null);
 
-    /// <summary>A return of goods from <see cref="SaleId"/>: the part of <see cref="RefundAmount"/> that lowers what is owed goes to the account.</summary>
-    public sealed record AccountReturnRequest(Guid CustomerId, Guid SaleId, Guid ReturnId, decimal RefundAmount, string? RecordedBy = null);
+    /// <summary>
+    /// A return of goods from <see cref="SaleId"/>: the part of <see cref="RefundAmount"/> that lowers what is owed goes to the account. MISS-12b:
+    /// <see cref="KeepInFavour"/> - the customer keeps the whole refund on the account (what is above the debt stays in their favour).
+    /// </summary>
+    public sealed record AccountReturnRequest(Guid CustomerId, Guid SaleId, Guid ReturnId, decimal RefundAmount, string? RecordedBy = null, bool KeepInFavour = false);
 
     /// <summary>
     /// The outcome of a change to an account. <see cref="Amount"/> is what went on the account (for a return: the part that lowered what is

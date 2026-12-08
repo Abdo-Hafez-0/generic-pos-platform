@@ -18,6 +18,7 @@
   <data name="PayOut" xml:space="preserve"><value>Pay out</value></data>
   <data name="CashSale" xml:space="preserve"><value>Cash sale</value></data>
   <data name="CashRefund" xml:space="preserve"><value>Cash refund</value></data>
+  <data name="AccountPayment" xml:space="preserve"><value>Customer paid their account</value></data>
   <data name="Amount" xml:space="preserve"><value>Amount</value></data>
   <data name="Reason" xml:space="preserve"><value>Reason</value></data>
   <data name="Record" xml:space="preserve"><value>Record</value></data>

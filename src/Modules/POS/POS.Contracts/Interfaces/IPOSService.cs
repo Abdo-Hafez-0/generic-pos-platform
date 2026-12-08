@@ -63,8 +63,17 @@ public interface IPOSService
     /// MISS-10: takes items of a completed sale back and gives the money back the way the cashier chose (cash from this till's drawer, card,
     /// or other with <paramref name="methodDetail"/>); lines go back on the shelf or are written off as damaged. One transaction: all or nothing.
     /// Anyone who may sell; a sale past the shop's limit also needs the late-returns permission. MISS-11e: <paramref name="buyer"/> names the
-    /// buyer when the return's electronic receipt needs it (see <see cref="POSReturnableSale.Fiscal"/>).
+    /// buyer when the return's electronic receipt needs it (see <see cref="POSReturnableSale.Fiscal"/>). MISS-12b: a sale made to a customer gives
+    /// back to their account first what they still owe of it (<see cref="POSRefundResult.ToAccount"/>); <see cref="POSPaymentMethod.Account"/>
+    /// keeps the whole refund on their account.
     /// </summary>
     Task<POSRefundResult> RefundSaleAsync(Guid saleId, IReadOnlyList<POSRefundLineRequest> lines, string reason, POSPaymentMethod method,
         string? methodDetail = null, CancellationToken cancellationToken = default, POSBuyer? buyer = null);
+
+    /// <summary>
+    /// MISS-12b: a customer pays towards their account at the till - cash (into this till's drawer shift), card, or other with
+    /// <paramref name="methodDetail"/>; anything above what they owe stays in their favour. A payment receipt is printed. Anyone who may sell.
+    /// </summary>
+    Task<POSAccountPaymentResult> ReceiveAccountPaymentAsync(Guid customerId, decimal amount, POSPaymentMethod method, string? methodDetail = null,
+        string? note = null, CancellationToken cancellationToken = default);
 }

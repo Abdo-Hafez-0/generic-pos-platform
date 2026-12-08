@@ -235,6 +235,30 @@ public sealed class CustomerAccountsApplicationTests
     }
 
     [Fact]
+    public async Task Keep_in_favour_puts_the_whole_refund_on_the_account_even_for_a_customer_without_one()
+    {
+        // MISS-12b: "Keep on account" at the till - MISS-10's store credit
+        await using var f = await AccountsFixture.StartAsync();
+        var owing = f.Customers.Add("C1");
+        await f.SetTerms(owing, 1000m);
+        var sale = Guid.NewGuid();
+        await f.Charge(owing, sale, 30m);   // a 100 sale: 30 on the account, 70 paid in cash
+        var ledger = (IServiceProvider sp) => sp.GetRequiredService<ICustomerAccountLedger>();
+        var returnId = Guid.NewGuid();
+
+        var kept = await f.InScope(sp => ledger(sp).RecordReturnAsync(new AccountReturnRequest(owing, sale, returnId, 100m, KeepInFavour: true)));
+        var again = await f.InScope(sp => ledger(sp).RecordReturnAsync(new AccountReturnRequest(owing, sale, returnId, 100m, KeepInFavour: true)));
+        var newcomer = f.Customers.Add("C2");
+        var opened = await f.InScope(sp => ledger(sp).RecordReturnAsync(new AccountReturnRequest(newcomer, Guid.NewGuid(), Guid.NewGuid(), 12.5m, KeepInFavour: true)));
+
+        Assert.Equal((100m, -70m), (kept.Amount, kept.BalanceAfter));   // the 30 owed paid off, 70 in their favour
+        Assert.Equal("CustomerAccounts.Entry.DuplicateReference", again.ErrorCode);
+        Assert.Equal((12.5m, -12.5m), (opened.Amount, opened.BalanceAfter));
+        var account = await f.Account(newcomer);
+        Assert.Equal((true, 12.5m, 0m), (account.HasAccount, account.InFavour, account.CreditLimit));
+    }
+
+    [Fact]
     public async Task The_opening_balance_is_entered_once_and_is_the_statements_first_line()
     {
         await using var f = await AccountsFixture.StartAsync();

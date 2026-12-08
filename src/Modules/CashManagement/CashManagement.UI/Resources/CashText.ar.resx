@@ -46,6 +46,9 @@
   <data name="CashRefund" xml:space="preserve">
     <value>استرداد نقدي</value>
   </data>
+  <data name="AccountPayment" xml:space="preserve">
+    <value>سداد عميل من حسابه</value>
+  </data>
   <data name="Amount" xml:space="preserve">
     <value>المبلغ</value>
   </data>

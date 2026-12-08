@@ -1,6 +1,8 @@
 using System.Globalization;
 using CashManagement.Contracts.Interfaces;
 using CashManagement.Contracts.Models;
+using CustomerAccounts.Contracts.Interfaces;
+using CustomerAccounts.Contracts.Models;
 using Fiscal.Contracts.Interfaces;
 using Fiscal.Contracts.Models;
 using Inventory.Contracts.Interfaces;
@@ -26,6 +28,7 @@ public sealed record RefundLine(Guid SaleItemId, decimal Quantity, bool BackToSt
 /// MISS-10: returns items of a completed sale and gives the money back. <see cref="Method"/> is how the money goes back, chosen by the
 /// cashier whatever the customer paid with (owner's decision); "Other" needs <see cref="MethodDetail"/>. MISS-11e: <see cref="Buyer"/> names
 /// the buyer when the return's electronic receipt needs it (Egypt: a sale made before e-receipts were on, at or above the threshold).
+/// MISS-12b: <see cref="POSPaymentMethod.Account"/> = "Keep on account": the whole refund goes on the customer's account (store credit).
 /// </summary>
 public sealed record RefundSaleCommand(Guid SaleId, IReadOnlyList<RefundLine> Lines, string Reason, POSPaymentMethod Method, string? MethodDetail = null,
     POSBuyer? Buyer = null);
@@ -33,7 +36,12 @@ public sealed record RefundSaleCommand(Guid SaleId, IReadOnlyList<RefundLine> Li
 /// <summary>A completed refund: the return, the money given back and how; MISS-10c: what the printer or the drawer could not do.</summary>
 public sealed record RefundOutcome(Guid ReturnId, Guid SaleId, decimal RefundTotal, POSPaymentMethod Method, IReadOnlyList<ReturnedLineResult> Lines,
     Guid? RefundPaymentId, IReadOnlyList<POSHardwareNotice>? HardwareNotices = null, string? FiscalNotBuilt = null,
-    Fiscal.Contracts.Models.FiscalReceiptMark? FiscalMark = null);   // MISS-11c-2: the electronic receipt's QR on the return receipt
+    Fiscal.Contracts.Models.FiscalReceiptMark? FiscalMark = null,   // MISS-11c-2: the electronic receipt's QR on the return receipt
+    decimal ToAccount = 0m, decimal? AccountBalanceAfter = null, string? CustomerName = null)   // MISS-12b: the part that went to the customer's account
+{
+    /// <summary>MISS-12b: what was given back the way the cashier chose (the refund less the part that went to the account).</summary>
+    public decimal GivenBack => RefundTotal - ToAccount;
+}
 
 /// <summary>
 /// MISS-10 - returns and refunds (owner's decisions 2026-10-19).
@@ -48,6 +56,9 @@ public sealed record RefundOutcome(Guid ReturnId, Guid SaleId, decimal RefundTot
 ///   4. The refund is recorded (money paid back, by the method the cashier chose) -> Payments.Contracts (optional module).
 ///   5. A cash refund leaves this till's drawer shift as a CashRefund movement -> CashManagement.Contracts (optional module); it needs an
 ///      open shift holding at least the refund.
+///   MISS-12b (owner, 2026-12-07): a return of a sale made to a customer lowers what they owe first - the part still owed of that sale's
+///      charge goes to their account (CustomerAccounts.Contracts, optional module) and only the rest is given back by the method chosen;
+///      "Keep on account" puts the whole refund on the account (what is above the debt stays in their favour).
 /// CONSISTENCY: 2-5 run as ONE database transaction (IAtomicOperation): the return, the stock, the refund and the cash movement are saved
 /// together or not at all. The audit entry is written after the commit.
 /// PERIPHERALS (MISS-10c, after the commit): the RETURN receipt is always printed when a receipt printer is set up (owner's decision), and
@@ -73,7 +84,8 @@ public sealed class RefundSaleCommandHandler(
     IReceiptPrinter? receiptPrinter = null,
     ICashDrawer? cashDrawer = null,
     IFiscalRecorder? fiscalRecorder = null,
-    IFiscalSetupReader? fiscalSetup = null)
+    IFiscalSetupReader? fiscalSetup = null,
+    ICustomerAccountLedger? accountLedger = null)
 {
     private bool TracksCash => cashRecorder is not null && cashShifts is not null;
 
@@ -93,6 +105,14 @@ public sealed class RefundSaleCommandHandler(
         var sale = await salesReader.GetReturnableAsync(command.SaleId, cancellationToken);
         if (sale is null)
             return Result.Failure<RefundOutcome>(Error.NotFound("POS.Refund.SaleNotFound", "No completed sale was found to return."));
+
+        // MISS-12b: "Keep on account" needs the customer accounts module and a sale made to a customer
+        if (command.Method == POSPaymentMethod.Account && accountLedger is null)
+            return Result.Failure<RefundOutcome>(Error.Conflict("POS.Refund.AccountsUnavailable",
+                "Keeping the refund on the customer's account needs the customer accounts module, which is not installed."));
+        if (command.Method == POSPaymentMethod.Account && sale.CustomerId is null)
+            return Result.Failure<RefundOutcome>(Error.Validation("POS.Refund.AccountNeedsCustomer",
+                "This sale was not made to a customer, so the refund cannot be kept on an account. Give it back in cash or by card."));
 
         var days = Math.Max(0, (returnOptions ?? new PosReturnOptions()).DaysAllowed);
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime;
@@ -139,7 +159,7 @@ public sealed class RefundSaleCommandHandler(
             await NoticeIfFailedAsync(notices, "receipt printer", "the return receipt could not be printed", () => receiptPrinter.PrintAsync(receipt, CancellationToken.None));
         }
 
-        if (options.AutoOpenDrawerOnCashSale && cashDrawer is not null && done.Method == POSPaymentMethod.Cash && done.RefundTotal > 0m)
+        if (options.AutoOpenDrawerOnCashSale && cashDrawer is not null && done.Method == POSPaymentMethod.Cash && done.GivenBack > 0m)
             await NoticeIfFailedAsync(notices, "cash drawer", "the cash drawer could not be opened", () => cashDrawer.OpenAsync(CancellationToken.None));
 
         return notices;
@@ -152,6 +172,10 @@ public sealed class RefundSaleCommandHandler(
         var method = command.Method == POSPaymentMethod.Other && !string.IsNullOrWhiteSpace(command.MethodDetail)
             ? $"{command.Method} ({command.MethodDetail.Trim()})"
             : command.Method.ToString();
+        // MISS-12b: the part that went to the customer's account, then the part given back the way chosen
+        List<ReceiptPayment> given = [];
+        if (done.ToAccount > 0m) given.Add(new ReceiptPayment("To account", done.ToAccount));
+        if (done.GivenBack > 0m || given.Count == 0) given.Add(new ReceiptPayment(method, done.GivenBack));
         return new ReceiptDocument(
             options.StoreName,
             options.HeaderLines ?? [],
@@ -160,10 +184,12 @@ public sealed class RefundSaleCommandHandler(
             currentUser is { IsAuthenticated: true } me ? me.UserName : null,
             done.Lines.Select(l => new ReceiptLine(l.ProductName, l.Quantity, l.UnitPrice, l.Refund, WrittenOff: !l.BackToStock)).ToList(),
             done.RefundTotal,
-            new ReceiptPayment(method, done.RefundTotal),
+            given.Count == 1 ? given[0] : null,
             options.FooterLines ?? [],
+            Payments: given.Count > 1 ? given : null,
             Return: new ReceiptReturn("S-" + done.SaleId.ToString("N")[..8].ToUpperInvariant(), command.Reason.Trim()),
-            Fiscal: PosReceiptFactory.ToReceiptFiscal(done.FiscalMark));
+            Fiscal: PosReceiptFactory.ToReceiptFiscal(done.FiscalMark),
+            Account: done.AccountBalanceAfter is { } balance ? new ReceiptAccount(done.CustomerName ?? string.Empty, balance) : null);
     }
 
     private static async Task NoticeIfFailedAsync(List<POSHardwareNotice> notices, string device, string what, Func<Task<Result>> call)
@@ -203,11 +229,37 @@ public sealed class RefundSaleCommandHandler(
                     $"'{line.ProductName}' could not go back into stock: {received.ErrorMessage} Nothing was saved."));
         }
 
-        // 4. The refund (money paid back) - only when the Payments module is installed and there is money to give back
-        Guid? refundId = null;
-        if (paymentService is not null && recorded.RefundTotal > 0m)
+        // 3b. MISS-12b: the part that lowers what the customer owes goes to their account first ("Keep on account": all of it)
+        var toAccount = 0m;
+        decimal? balanceAfter = null;
+        if (accountLedger is not null && sale.CustomerId is { } customerId && recorded.RefundTotal > 0m)
         {
-            var refund = await paymentService.RecordRefundAsync(new RecordRefundRequest("return", recorded.ReturnId, recorded.RefundTotal,
+            var account = await accountLedger.RecordReturnAsync(new AccountReturnRequest(customerId, command.SaleId, recorded.ReturnId, recorded.RefundTotal, by,
+                KeepInFavour: command.Method == POSPaymentMethod.Account), cancellationToken);
+            if (!account.IsSuccess)
+                return Result.Failure<RefundOutcome>(Error.Failure("POS.Refund.AccountFailed",
+                    $"The return could not go to the customer's account: {account.ErrorMessage} Nothing was saved."));
+            toAccount = account.Amount;
+            if (account.EntryId is not null) balanceAfter = account.BalanceAfter;
+        }
+
+        var givenBack = recorded.RefundTotal - toAccount;
+
+        // 4. The refund (money paid back) - only when the Payments module is installed and there is money to give back; MISS-12b: the part
+        //    to the account is recorded as its own refund by "Account" (never money paid out)
+        Guid? refundId = null;
+        if (paymentService is not null && toAccount > 0m)
+        {
+            var refund = await paymentService.RecordRefundAsync(new RecordRefundRequest("return", recorded.ReturnId, toAccount,
+                PaymentMethodContract.Account, null, by), cancellationToken);
+            if (!refund.IsSuccess)
+                return Result.Failure<RefundOutcome>(Error.Failure("POS.Refund.PaymentFailed", $"The refund could not be recorded: {refund.ErrorMessage} Nothing was saved."));
+            refundId = refund.PaymentId;
+        }
+
+        if (paymentService is not null && givenBack > 0m)
+        {
+            var refund = await paymentService.RecordRefundAsync(new RecordRefundRequest("return", recorded.ReturnId, givenBack,
                 (PaymentMethodContract)(int)command.Method, command.MethodDetail, by), cancellationToken);
             if (!refund.IsSuccess)
                 return Result.Failure<RefundOutcome>(Error.Failure("POS.Refund.PaymentFailed", $"The refund could not be recorded: {refund.ErrorMessage} Nothing was saved."));
@@ -215,19 +267,19 @@ public sealed class RefundSaleCommandHandler(
         }
 
         // 5. Cash out of this till's drawer shift
-        if (command.Method == POSPaymentMethod.Cash && TracksCash && recorded.RefundTotal > 0m)
+        if (command.Method == POSPaymentMethod.Cash && TracksCash && givenBack > 0m)
         {
             var drawer = (cashOptions ?? new PosCashOptions()).DrawerCode;
             var shift = await cashShifts!.GetOpenSessionAsync(drawer, cancellationToken);
             if (shift is null)
                 return Result.Failure<RefundOutcome>(Error.Conflict("POS.Refund.CashDrawerNotOpen",
                     $"The cash drawer '{drawer}' has no open shift. Open it on the Cash drawer screen, or give the money back by card. Nothing was saved."));
-            if (shift.Balance < recorded.RefundTotal)
+            if (shift.Balance < givenBack)
                 return Result.Failure<RefundOutcome>(Error.Conflict("POS.Refund.NotEnoughCash",
-                    $"The drawer holds {Money(shift.Balance)}, less than the refund of {Money(recorded.RefundTotal)}. Nothing was saved."));
+                    $"The drawer holds {Money(shift.Balance)}, less than the refund of {Money(givenBack)}. Nothing was saved."));
 
             var cash = await cashRecorder!.RecordMovementAsync(new RecordCashMovementRequest(shift.SessionId, CashMovementKindContract.CashRefund,
-                recorded.RefundTotal, Reason: command.Reason.Trim(), ReferenceType: "return", ReferenceId: recorded.ReturnId, RecordedBy: by), cancellationToken);
+                givenBack, Reason: command.Reason.Trim(), ReferenceType: "return", ReferenceId: recorded.ReturnId, RecordedBy: by), cancellationToken);
             if (!cash.IsSuccess)
                 return Result.Failure<RefundOutcome>(Error.Failure("POS.Refund.CashFailed", $"The cash could not be taken from the drawer: {cash.ErrorMessage} Nothing was saved."));
         }
@@ -243,7 +295,7 @@ public sealed class RefundSaleCommandHandler(
                 return Result.Failure<RefundOutcome>(Error.Validation("POS.Refund.BuyerRequired",
                     $"A return of {Money(buyerRule.Threshold)} or more must name the buyer for the electronic receipt: a name and a {buyerRule.NationalIdLength}-digit national ID. Nothing was saved."));
 
-            var fiscal = await fiscalRecorder.RecordAsync(FiscalReturn(command, sale, recorded, by), cancellationToken);
+            var fiscal = await fiscalRecorder.RecordAsync(FiscalReturn(command, sale, recorded, by, toAccount), cancellationToken);
             if (!fiscal.IsSuccess)
                 return Result.Failure<RefundOutcome>(Error.Failure("POS.Refund.FiscalFailed",
                     $"The electronic receipt of the return could not be saved: {fiscal.ErrorMessage} Nothing was saved."));
@@ -252,12 +304,16 @@ public sealed class RefundSaleCommandHandler(
         }
 
         return Result.Success(new RefundOutcome(recorded.ReturnId, command.SaleId, recorded.RefundTotal, command.Method, recorded.Lines, refundId,
-            FiscalNotBuilt: fiscalNotBuilt, FiscalMark: fiscalMark));
+            FiscalNotBuilt: fiscalNotBuilt, FiscalMark: fiscalMark, ToAccount: toAccount, AccountBalanceAfter: balanceAfter, CustomerName: sale.CustomerName));
     }
 
     /// <summary>MISS-11a-2: the return as the tax authority's document needs it - what came back, the money given back (tax included) and how.</summary>
-    private FiscalDocumentRequest FiscalReturn(RefundSaleCommand command, ReturnableSaleResult sale, RecordReturnResult recorded, string? cashier)
+    private FiscalDocumentRequest FiscalReturn(RefundSaleCommand command, ReturnableSaleResult sale, RecordReturnResult recorded, string? cashier, decimal toAccount)
     {
+        // MISS-12b: how the money went back - to the customer's account, and the rest the way chosen
+        List<FiscalPaymentRequest> paid = [];
+        if (toAccount > 0m) paid.Add(new FiscalPaymentRequest(POSPaymentMethod.Account.ToString(), toAccount));
+        if (recorded.RefundTotal - toAccount > 0m || paid.Count == 0) paid.Add(new FiscalPaymentRequest(command.Method.ToString(), recorded.RefundTotal - toAccount));
         var lines = recorded.Lines.Select(l =>
         {
             var sold = sale.Lines.FirstOrDefault(s => s.SaleItemId == l.SaleItemId);
@@ -268,7 +324,7 @@ public sealed class RefundSaleCommandHandler(
         }).ToList();
         return new FiscalDocumentRequest(FiscalDocumentKindContract.Return, recorded.ReturnId, "R-" + recorded.ReturnId.ToString("N")[..8].ToUpperInvariant(),
             (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime, lines, recorded.RefundTotal, lines.Sum(l => l.Tax),
-            [new FiscalPaymentRequest(command.Method.ToString(), recorded.RefundTotal)], cashier,
+            paid, cashier,
             string.IsNullOrWhiteSpace(command.Buyer?.Name) ? sale.CustomerName : command.Buyer.Name.Trim(),
             command.SaleId, "S-" + command.SaleId.ToString("N")[..8].ToUpperInvariant(),
             BuyerNationalId: string.IsNullOrWhiteSpace(command.Buyer?.NationalId) ? null : command.Buyer.NationalId.Trim(),   // MISS-11e
@@ -282,8 +338,17 @@ public sealed class RefundSaleCommandHandler(
         var damaged = done.Lines.Where(l => !l.BackToStock).Sum(l => l.Quantity);
         var note = damaged > 0m ? $", {damaged.ToString("0.###", CultureInfo.InvariantCulture)} written off as damaged" : string.Empty;
         return BusinessEvent.Create("pos", "sale.returned", "sale", done.SaleId.ToString(),
-            $"Return of {units} unit(s) on {done.Lines.Count} line(s){note}; {Money(done.RefundTotal)} given back by {done.Method.ToString().ToLowerInvariant()}. Reason: {command.Reason.Trim()}",
+            $"Return of {units} unit(s) on {done.Lines.Count} line(s){note}; {GivenText(done)}. Reason: {command.Reason.Trim()}",
             $"return={done.ReturnId};refund={done.RefundPaymentId?.ToString() ?? "none"}");
+    }
+
+    /// <summary>MISS-12b: "12.00 given back by cash", "30.00 to the customer's account (balance now 70.00) and 12.00 given back by cash".</summary>
+    private static string GivenText(RefundOutcome done)
+    {
+        var back = $"{Money(done.GivenBack)} given back by {done.Method.ToString().ToLowerInvariant()}";
+        if (done.ToAccount <= 0m) return back;
+        var account = $"{Money(done.ToAccount)} to the account of {done.CustomerName} (balance now {Money(done.AccountBalanceAfter ?? 0m)})";
+        return done.GivenBack > 0m ? $"{account} and {back}" : account;
     }
 
     private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);

@@ -155,7 +155,8 @@
                 </Grid>
 
                 <!-- FIX-11: the customer of the sale (optional; code and name only); FIX-08c: discounts, for those who may give them -->
-                <WrapPanel Grid.Row="1" Margin="0,0,0,10" x:Name="CustomerPanel">
+                <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                <WrapPanel x:Name="CustomerPanel">
                     <TextBlock Text="{x:Static res:PosText.Customer}" Style="{StaticResource Muted}" Margin="0,0,8,0"/>
                     <TextBlock x:Name="CustomerText" Text="{Binding CustomerText}" FontWeight="SemiBold" FontSize="14" Margin="0,0,8,0"
                                Visibility="{Binding HasCustomer, Converter={StaticResource VisibleWhenTrue}}"/>
@@ -197,6 +198,15 @@
                         <Button x:Name="CartDiscountButton" Content="{x:Static res:PosText.DiscountOnCart}" Margin="6,0,0,0" Command="{Binding CartDiscountCommand}"/>
                     </StackPanel>
                 </WrapPanel>
+                <!-- MISS-12b (owner's choice): the attached customer's account on one line - what they owe, the limit, what is overdue in the warning
+                     colour - and "Receive payment..." on the same line -->
+                <WrapPanel x:Name="AccountLine" Margin="0,8,0,0" Visibility="{Binding HasAccountLine, Converter={StaticResource VisibleWhenTrue}}">
+                    <TextBlock x:Name="AccountText" Text="{Binding AccountText}" FontSize="14" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="AccountOverdueText" Text="{Binding AccountOverdueText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Warning}"
+                               Margin="0,0,10,0" Visibility="{Binding IsAccountOverdue, Converter={StaticResource VisibleWhenTrue}}"/>
+                    <Button x:Name="ReceivePaymentButton" Content="{x:Static res:PosText.ReceiveAccountPayment}" Command="{Binding StartAccountPaymentCommand}"/>
+                </WrapPanel>
+                </StackPanel>
 
                 <!-- the cart: rows large enough for a finger -->
                 <DataGrid Grid.Row="2" x:Name="CartGrid" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
@@ -226,8 +236,15 @@
             <!-- ======== the totals, the payment and Checkout -->
             <Border Grid.Column="2" Style="{StaticResource Panel}">
                 <DockPanel LastChildFill="True">
-                    <Button x:Name="CheckoutButton" DockPanel.Dock="Bottom" Content="{x:Static res:PosText.Checkout}" Style="{StaticResource Button.Checkout}"
-                            MinHeight="64" FontSize="19" HorizontalAlignment="Stretch" Margin="0,14,0,0" Command="{Binding CheckoutCommand}"/>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <!-- MISS-12b (owner's choice): everything still due on the attached customer's account in one tap ("From account" when the
+                             money in their favour pays it all) -->
+                        <Button x:Name="OnAccountButton" DockPanel.Dock="Left" Content="{Binding OnAccountText}" MinHeight="64" MinWidth="130" FontSize="17"
+                                Margin="0,0,10,0" Command="{Binding PutOnAccountCommand}" AutomationProperties.Name="{Binding OnAccountText}"
+                                Visibility="{Binding ShowsOnAccount, Converter={StaticResource VisibleWhenTrue}}"/>
+                        <Button x:Name="CheckoutButton" Content="{x:Static res:PosText.Checkout}" Style="{StaticResource Button.Checkout}"
+                                MinHeight="64" FontSize="19" HorizontalAlignment="Stretch" Command="{Binding CheckoutCommand}"/>
+                    </DockPanel>
                     <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="{Binding HasPayments, Converter={StaticResource VisibleWhenTrue}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -444,8 +461,10 @@
                         <ScrollViewer x:Name="RefundFields" VerticalScrollBarVisibility="Auto" Focusable="False">
                             <StackPanel>
                                 <TextBlock Text="{x:Static res:PosText.RefundBy}" Style="{StaticResource Label.Field}" FontSize="13" Margin="0,16,0,4"/>
-                                <ComboBox x:Name="RefundMethodBox" ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding RefundMethod}"
+                                <ComboBox x:Name="RefundMethodBox" ItemsSource="{Binding RefundMethods}" SelectedItem="{Binding RefundMethod}"
                                           DisplayMemberPath="Text" AutomationProperties.Name="{x:Static res:PosText.RefundBy}"/>
+                                <!-- MISS-12b: a sale made to a customer - what comes off their account first, or all kept on it -->
+                                <TextBlock x:Name="ReturnAccountText" Text="{Binding ReturnAccountText}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                 <TextBox x:Name="RefundNoteBox" Margin="0,8,0,0" Text="{Binding RefundNote, UpdateSourceTrigger=PropertyChanged}"
                                          Tag="{x:Static res:PosText.RefundNote}" AutomationProperties.Name="{x:Static res:PosText.RefundNote}"
                                          Visibility="{Binding RefundNeedsNote, Converter={StaticResource VisibleWhenTrue}}"/>
@@ -466,6 +485,49 @@
                     </DockPanel>
                 </Border>
             </Grid>
+        </Grid>
+
+        <!-- MISS-12b (owner's choice): "Receive payment..." is a till mode like return mode - the amount, Cash | Card | Other, a note, Take payment.
+             The sale in progress is kept meanwhile. -->
+        <Grid Grid.Row="1" Grid.RowSpan="2" x:Name="AccountPaymentPanel" Visibility="{Binding IsPaymentMode, Converter={StaticResource VisibleWhenTrue}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                <Button x:Name="PaymentBackToSellingButton" DockPanel.Dock="Right" Content="{x:Static res:PosText.BackToSelling}" Margin="10,0,0,0" Command="{Binding BackToSellingCommand}"/>
+                <StackPanel>
+                    <TextBlock x:Name="PaymentModeTitleText" Text="{Binding PaymentModeTitle}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PaymentModeAccountText" Text="{Binding PaymentModeAccountText}" FontSize="14" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+            <Border Grid.Row="1" Style="{StaticResource Panel}" Width="440" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:PosText.AccountPaymentAmount}" Style="{StaticResource Label.Field}" FontSize="13" Margin="0,0,0,4"/>
+                    <TextBox x:Name="AccountPaymentAmountBox" MinHeight="52" FontSize="22" Text="{Binding AccountPaymentAmountText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{x:Static res:PosText.AccountPaymentAmount}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding TakeAccountPaymentCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <TextBlock Text="{x:Static res:PosText.AccountPaymentBy}" Style="{StaticResource Label.Field}" FontSize="13" Margin="0,14,0,4"/>
+                    <Border Style="{StaticResource Segments}" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static res:PosText.AccountPaymentBy}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="AccountPaymentCashChoice" Style="{StaticResource Segment}" MinHeight="44" Padding="18,6" FontSize="15"
+                                         Content="{x:Static res:PosText.PayCash}" IsChecked="{Binding IsAccountPaymentCash}"/>
+                            <RadioButton x:Name="AccountPaymentCardChoice" Style="{StaticResource Segment}" MinHeight="44" Padding="18,6" FontSize="15"
+                                         Content="{x:Static res:PosText.PayCard}" IsChecked="{Binding IsAccountPaymentCard}"/>
+                            <RadioButton x:Name="AccountPaymentOtherChoice" Style="{StaticResource Segment}" MinHeight="44" Padding="18,6" FontSize="15"
+                                         Content="{x:Static res:PosText.PayOther}" IsChecked="{Binding IsAccountPaymentOther}"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{x:Static res:PosText.AccountPaymentNote}" Style="{StaticResource Label.Field}" FontSize="13" Margin="0,14,0,4"/>
+                    <TextBox x:Name="AccountPaymentNoteBox" Text="{Binding AccountPaymentNote, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{x:Static res:PosText.AccountPaymentNote}"/>
+                    <Button x:Name="TakePaymentButton" Content="{x:Static res:PosText.TakePayment}" Style="{StaticResource Button.Checkout}" MinHeight="64" FontSize="19"
+                            HorizontalAlignment="Stretch" Margin="0,18,0,0" Command="{Binding TakeAccountPaymentCommand}"/>
+                </StackPanel>
+            </Border>
         </Grid>
 
         <!-- What happened -->

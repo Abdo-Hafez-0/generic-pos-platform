@@ -192,6 +192,17 @@ public sealed class POSBoundaryTests
             Assert.DoesNotContain(assembly.GetReferencedAssemblies(), a => a.Name!.StartsWith("POS.", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "ARCH-POS-022: POS reaches customer accounts only through CustomerAccounts.Contracts, and that module never depends on POS")]
+    public void POS_ReachesCustomerAccountsOnlyThroughItsContracts()
+    {
+        foreach (var assembly in Assemblies.AllPOSAssemblies)
+            Assert.DoesNotContain(assembly.GetReferencedAssemblies(),
+                a => a.Name!.StartsWith("CustomerAccounts.", StringComparison.Ordinal) && a.Name != "CustomerAccounts.Contracts");
+        Assert.Contains(Assemblies.POSApplication.GetReferencedAssemblies(), a => a.Name == "CustomerAccounts.Contracts");   // MISS-12b: sales on account, payments, returns
+        foreach (var assembly in Assemblies.AllCustomerAccountsAssemblies)
+            Assert.DoesNotContain(assembly.GetReferencedAssemblies(), a => a.Name!.StartsWith("POS.", StringComparison.Ordinal));
+    }
+
     [Fact(DisplayName = "ARCH-POS-020: The project assembly graph has no circular dependencies")]
     public void ProjectAssemblyGraph_HasNoCycles()
     {

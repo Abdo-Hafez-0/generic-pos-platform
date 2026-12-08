@@ -48,7 +48,10 @@ namespace CashManagement.Domain.Enums
         CashSale = 3,
 
         /// <summary>Cash given back to a customer.</summary>
-        CashRefund = 4
+        CashRefund = 4,
+
+        /// <summary>MISS-12b: cash a customer paid towards what they owe on their account (recorded by the till through the contract).</summary>
+        AccountPayment = 5
     }
 }
 
@@ -260,6 +263,6 @@ namespace CashManagement.Domain.Entities
         public DateTime RecordedAt { get; private set; }
 
         /// <summary>Positive for cash in (pay-in, cash sale), negative for cash out (pay-out, refund).</summary>
-        public decimal SignedAmount => Kind is CashMovementKind.PayIn or CashMovementKind.CashSale ? Amount : -Amount;
+        public decimal SignedAmount => Kind is CashMovementKind.PayIn or CashMovementKind.CashSale or CashMovementKind.AccountPayment ? Amount : -Amount;
     }
 }

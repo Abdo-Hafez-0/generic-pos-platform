@@ -151,6 +151,20 @@ public sealed class CustomerAccountDomainTests
     }
 
     [Fact]
+    public void A_return_kept_in_favour_may_go_beyond_what_is_owed()
+    {
+        var account = Account(limit: 1000m);
+        var sale = Guid.NewGuid();
+        Assert.True(account.ChargeSale(20m, sale, false, "a", T0).IsSuccess);
+
+        Assert.Equal("CustomerAccounts.Return.MoreThanOwed", account.Return(50m, sale, Guid.NewGuid(), "a", T0.AddDays(1), account.Entries).Error.Code);
+        Assert.True(account.Return(50m, sale, Guid.NewGuid(), "a", T0.AddDays(1), account.Entries, keepInFavour: true).IsSuccess);
+
+        Assert.Equal((-30m, 30m), (account.Balance, account.InFavour));
+        Assert.Null(account.OldestUnpaidAt);
+    }
+
+    [Fact]
     public void Only_money_in_the_customers_favour_can_be_paid_out()
     {
         var account = Account();

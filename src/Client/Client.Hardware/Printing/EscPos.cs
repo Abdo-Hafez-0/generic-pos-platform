@@ -72,7 +72,8 @@ public static class EscPosReceiptFormatter
             : english + " " + arabic;
 
         // a payment method ("Card (Visa)"): its first word in Arabic too
-        string Method(string method) => method.Split(' ', 2) is [var word, var rest] ? L(word) + " " + rest : L(method);
+        string Method(string method) => Arabic.ContainsKey(method) ? L(method) : method.Split(' ', 2) is [var word, var rest] ? L(word) + " " + rest : L(method);
+        var isPayment = receipt.Account is { IsPayment: true };   // MISS-12b: a payment towards the customer's account
 
         if (!string.IsNullOrWhiteSpace(receipt.StoreName))
             foreach (var l in Wrap(receipt.StoreName!, width)) lines.Add(new ReceiptImageLine(l, Bold: true, Center: true));
@@ -86,7 +87,12 @@ public static class EscPosReceiptFormatter
 
         Rule();
         if (receipt.IsCopy) lines.Add(new ReceiptImageLine(L("*** COPY ***"), Bold: true, Center: true));   // MISS-07c: a reprint
-        if (receipt.Return is { } returned)
+        if (isPayment)
+        {
+            lines.Add(new ReceiptImageLine(L("*** PAYMENT ***"), Bold: true, Center: true));
+            lines.Add(new ReceiptImageLine(L("Payment"), receipt.Reference));
+        }
+        else if (receipt.Return is { } returned)
         {
             // MISS-10c: a return receipt - its own number and the receipt of the sale it returns
             lines.Add(new ReceiptImageLine(L("*** RETURN ***"), Bold: true, Center: true));
@@ -115,7 +121,9 @@ public static class EscPosReceiptFormatter
             lines.Add(new ReceiptImageLine(L("Discount"), "-" + Money(discountTotal)));
         }
 
-        if (receipt.Fiscal?.VatTotals is { } vat)
+        if (isPayment)
+            lines.Add(new ReceiptImageLine(L("AMOUNT PAID"), Money(receipt.Total), Bold: true));
+        else if (receipt.Fiscal?.VatTotals is { } vat)
         {
             // MISS-11d-2 (owner's choice A): the invoice's own totals - excluding VAT, the VAT, including VAT - and the halala of rounding when
             // what was charged differs from them (ZATCA's payable rounding amount)
@@ -147,6 +155,28 @@ public static class EscPosReceiptFormatter
             lines.Add(new ReceiptImageLine(Method(payment.Method), Money(payment.Amount)));
             if (payment.Tendered is { } tendered) lines.Add(new ReceiptImageLine(L("Tendered"), Money(tendered)));
             if (payment.Change is { } change) lines.Add(new ReceiptImageLine(L("Change"), Money(change)));
+        }
+
+        // MISS-12b (owner's decision): whose account, the balance after this receipt, and the customer's signature for a sale on account
+        if (receipt.Account is { } account)
+        {
+            Rule();
+            foreach (var l in Wrap(L("Customer") + " " + account.Customer, width)) lines.Add(new ReceiptImageLine(l));
+            lines.Add(account.BalanceAfter switch
+            {
+                > 0m => new ReceiptImageLine(L("Balance owed"), Money(account.BalanceAfter), Bold: true),
+                < 0m => new ReceiptImageLine(L("In your favour"), Money(-account.BalanceAfter), Bold: true),
+                _ => new ReceiptImageLine(L("Balance"), Money(0m), Bold: true),
+            });
+            if (!string.IsNullOrWhiteSpace(account.Note))
+                foreach (var l in Wrap(L("Note:") + " " + account.Note, width)) lines.Add(new ReceiptImageLine(l));
+            if (account.SignatureLine && receipt.Return is null)
+            {
+                lines.Add(new ReceiptImageLine(""));
+                lines.Add(new ReceiptImageLine(L("Customer signature")));
+                lines.Add(new ReceiptImageLine(""));
+                lines.Add(new ReceiptImageLine(new string('_', width)));
+            }
         }
 
         if (receipt.Return is { } refund)
@@ -190,6 +220,8 @@ public static class EscPosReceiptFormatter
         ["Discount"] = "الخصم", ["Total excl. VAT"] = "الإجمالي بدون الضريبة", ["VAT"] = "ضريبة القيمة المضافة", ["Total incl. VAT"] = "الإجمالي شامل الضريبة",
         ["Rounding"] = "التقريب", ["TOTAL"] = "الإجمالي", ["REFUND TOTAL"] = "إجمالي المسترد", ["Tendered"] = "المدفوع", ["Change"] = "الباقي",
         ["Reason:"] = "السبب", ["Customer signature"] = "توقيع العميل", ["Cash"] = "نقدًا", ["Card"] = "بطاقة", ["Other"] = "أخرى",
+        ["On account"] = "على الحساب", ["To account"] = "إلى الحساب", ["*** PAYMENT ***"] = "سداد", ["Payment"] = "رقم السداد", ["AMOUNT PAID"] = "المبلغ المسدد",
+        ["Customer"] = "العميل", ["Balance owed"] = "الرصيد المستحق", ["In your favour"] = "رصيد لصالحك", ["Balance"] = "الرصيد", ["Note:"] = "ملاحظة",
     };
 
     public static string Quantity(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);

@@ -215,14 +215,19 @@ namespace CustomerAccounts.Domain.Entities
             return decimal.Round(Math.Min(refund, Math.Min(leftOfSale, Math.Max(0m, Balance))), 4, MidpointRounding.AwayFromZero);
         }
 
-        /// <summary>Records the part of a return that lowers what is owed (see <see cref="AccountPartOfReturn"/>).</summary>
-        public Result<AccountEntry> Return(decimal amount, Guid saleId, Guid returnId, string? by, DateTime at, IReadOnlyCollection<AccountEntry> earlierCharges)
+        /// <summary>
+        /// Records the part of a return that lowers what is owed (see <see cref="AccountPartOfReturn"/>). MISS-12b: with
+        /// <paramref name="keepInFavour"/> the whole refund is kept on the account (the customer chose store credit): what is above the debt stays
+        /// in their favour.
+        /// </summary>
+        public Result<AccountEntry> Return(decimal amount, Guid saleId, Guid returnId, string? by, DateTime at, IReadOnlyCollection<AccountEntry> earlierCharges,
+            bool keepInFavour = false)
         {
             var positive = Positive(amount);
             if (positive.IsFailure) return Result.Failure<AccountEntry>(positive.Error);
             if (saleId == Guid.Empty || returnId == Guid.Empty)
                 return Result.Failure<AccountEntry>(Error.Validation("CustomerAccounts.Return.ReferenceRequired", "The sale and the return are required."));
-            if (positive.Value > Math.Max(0m, Balance))
+            if (!keepInFavour && positive.Value > Math.Max(0m, Balance))
                 return Result.Failure<AccountEntry>(Error.Conflict("CustomerAccounts.Return.MoreThanOwed",
                     $"Only what the customer owes ({Money(Math.Max(0m, Balance))}) can be taken off the account."));
 

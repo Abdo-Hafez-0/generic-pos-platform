@@ -23,6 +23,18 @@ namespace Reporting.Application.DTOs
         decimal RefundTotal = 0m)
     {
         public decimal NetTotal => GrandTotal - RefundTotal;
+
+        /// <summary>MISS-12c: the customer accounts module is installed - the overview shows the three lines below.</summary>
+        public bool HasAccounts { get; init; }
+
+        /// <summary>MISS-12c: put on customers' accounts by sales in the range, less what returns gave back to accounts.</summary>
+        public decimal SoldOnAccount { get; init; }
+
+        /// <summary>MISS-12c: received for customers' accounts in the range (payments, deposits) less what was paid back out of them.</summary>
+        public decimal AccountPayments { get; init; }
+
+        /// <summary>MISS-12c (owner's formula): the money that came in - net takings, less what was sold on account, plus the payments on accounts.</summary>
+        public decimal MoneyTaken => NetTotal - SoldOnAccount + AccountPayments;
     }
 
     public sealed record InventorySnapshotDto(int StockItemCount, int ProductCount, decimal TotalOnHand, int OutOfStockCount);
@@ -74,7 +86,8 @@ namespace Reporting.Application.Queries
     /// </summary>
     public sealed record GetSalesReportQuery(DateTime From, DateTime To);
 
-    public sealed class GetSalesReportQueryHandler(IAuthorizationService authorization, ISalesReader? salesReader = null, TimeProvider? clock = null)
+    public sealed class GetSalesReportQueryHandler(IAuthorizationService authorization, ISalesReader? salesReader = null, TimeProvider? clock = null,
+        CustomerAccounts.Contracts.Interfaces.ICustomerAccountReader? accounts = null)
     {
         public async Task<Result<SalesReportDto>> HandleAsync(GetSalesReportQuery query, CancellationToken cancellationToken = default)
         {
@@ -93,9 +106,16 @@ namespace Reporting.Application.Queries
             var figures = SalesCalculator.Calculate(facts, range.Value, (clock ?? TimeProvider.System).LocalTimeZone,
                 refunds.Select(r => new RefundFact(r.ProcessedAtUtc, r.Amount)));
 
+            // MISS-12c: sales on account apart from the money taken (the till's snapshots in Sales; the payments from the accounts module)
+            var money = accounts is null ? null : await accounts.GetMoneyBetweenAsync(range.Value.From, range.Value.To, cancellationToken);
             return Result.Success(new SalesReportDto(
                 range.Value.From, range.Value.To, figures.SaleCount, figures.GrandTotal, figures.AverageSale,
-                figures.Days.Select(d => new DailySalesDto(d.Date, d.SaleCount, d.Total, d.Refunds)).ToList(), IsTruncated: false, figures.RefundTotal));
+                figures.Days.Select(d => new DailySalesDto(d.Date, d.SaleCount, d.Total, d.Refunds)).ToList(), IsTruncated: false, figures.RefundTotal)
+            {
+                HasAccounts = accounts is not null,
+                SoldOnAccount = accounts is null ? 0m : completed.Sum(s => s.OnAccount) - refunds.Sum(r => r.ToAccount),   // without the module: money taken = net takings
+                AccountPayments = money?.Net ?? 0m,
+            });
         }
     }
 

@@ -34,6 +34,7 @@ internal sealed class ReturnConfiguration : IEntityTypeConfiguration<Return>
         builder.Property(r => r.CreatedAt).IsRequired();
         builder.Property(r => r.UpdatedAt).IsRequired();
         builder.Property(r => r.ProcessedAt);
+        builder.Property(r => r.ToAccount).HasColumnType("TEXT").HasDefaultValue(0m);   // MISS-12c
 
         builder.HasIndex(r => r.OriginalSaleId);
         builder.HasIndex(r => r.Status);

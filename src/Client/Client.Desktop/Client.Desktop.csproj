@@ -41,6 +41,7 @@
     <!-- Fiscal module (MISS-11) - electronic receipts for the tax authority; FiscalHostingModule lives in Fiscal.Infrastructure -->
     <ProjectReference Include="..\..\Modules\Fiscal\Fiscal.Infrastructure\Fiscal.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Fiscal\Fiscal.UI\Fiscal.UI.csproj" />
+    <ProjectReference Include="..\..\Modules\CustomerAccounts\CustomerAccounts.UI\CustomerAccounts.UI.csproj" />
     <!-- Audit module (Stage 8) - AuditHostingModule lives in Audit.Infrastructure -->
     <ProjectReference Include="..\..\Modules\Audit\Audit.Infrastructure\Audit.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Audit\Audit.UI\Audit.UI.csproj" />

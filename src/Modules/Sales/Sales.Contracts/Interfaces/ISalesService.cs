@@ -38,7 +38,9 @@ public interface ISalesService
     Task<SaleOperationResult> ConfirmSaleAsync(Guid saleId, CancellationToken cancellationToken = default);
 
     /// <summary>Completes a Confirmed Sale and records the SalesTransaction.</summary>
-    Task<SaleOperationResult> CompleteSaleAsync(Guid saleId, string? transactionReference = null, CancellationToken cancellationToken = default);
+    /// MISS-12c: <paramref name="onAccount"/> - how much of it went on the customer's account (a snapshot; 0 = all paid).
+    Task<SaleOperationResult> CompleteSaleAsync(Guid saleId, string? transactionReference = null, CancellationToken cancellationToken = default,
+        decimal onAccount = 0m);
 
     /// <summary>Cancels a Draft or Confirmed Sale.</summary>
     Task<SaleOperationResult> CancelSaleAsync(Guid saleId, string reason, CancellationToken cancellationToken = default);
@@ -50,4 +52,7 @@ public interface ISalesService
     /// </summary>
     Task<RecordReturnResult> RecordReturnAsync(Guid saleId, IReadOnlyList<ReturnLineRequest> lines, string reason,
         CancellationToken cancellationToken = default);
+
+    /// <summary>MISS-12c: how much of a recorded return's refund went back to the customer's account (a snapshot from the till).</summary>
+    Task<SaleOperationResult> RecordReturnToAccountAsync(Guid returnId, decimal amount, CancellationToken cancellationToken = default);
 }

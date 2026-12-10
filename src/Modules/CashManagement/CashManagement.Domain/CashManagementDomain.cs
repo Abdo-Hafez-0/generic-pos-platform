@@ -51,7 +51,10 @@ namespace CashManagement.Domain.Enums
         CashRefund = 4,
 
         /// <summary>MISS-12b: cash a customer paid towards what they owe on their account (recorded by the till through the contract).</summary>
-        AccountPayment = 5
+        AccountPayment = 5,
+
+        /// <summary>MISS-12c: money in a customer's favour given back to them in cash (recorded by the till through the contract).</summary>
+        AccountPayout = 6
     }
 }
 

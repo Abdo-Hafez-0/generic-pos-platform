@@ -259,6 +259,28 @@ public sealed class CustomerAccountsApplicationTests
     }
 
     [Fact]
+    public async Task The_money_through_all_accounts_in_a_period_is_what_was_received_and_paid_out()
+    {
+        // MISS-12c: the Business overview's "Payments on accounts"
+        await using var f = await AccountsFixture.StartAsync();
+        var sara = f.Customers.Add("C1");
+        var omar = f.Customers.Add("C2");
+        await f.SetTerms(sara, 1000m);
+        await f.Charge(sara, Guid.NewGuid(), 80m);   // a sale is not money
+        await f.Pay(sara, 30m);
+        await f.Pay(omar, 50m);                       // a deposit
+        var ledger = (IServiceProvider sp) => sp.GetRequiredService<ICustomerAccountLedger>();
+        Assert.True((await f.InScope(sp => ledger(sp).PayOutAsync(new AccountMoneyRequest(omar, "payout", Guid.NewGuid(), 20m)))).IsSuccess);
+        var now = f.Clock.GetUtcNow().UtcDateTime;
+
+        var money = await f.InScope(sp => sp.GetRequiredService<ICustomerAccountReader>().GetMoneyBetweenAsync(now.AddHours(-1), now.AddHours(1)));
+        var before = await f.InScope(sp => sp.GetRequiredService<ICustomerAccountReader>().GetMoneyBetweenAsync(now.AddDays(-2), now.AddDays(-1)));
+
+        Assert.Equal((80m, 20m, 60m), (money.Received, money.PaidOut, money.Net));
+        Assert.Equal(0m, before.Net);
+    }
+
+    [Fact]
     public async Task The_opening_balance_is_entered_once_and_is_the_statements_first_line()
     {
         await using var f = await AccountsFixture.StartAsync();

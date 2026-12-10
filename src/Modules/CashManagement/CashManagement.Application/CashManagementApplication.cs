@@ -124,7 +124,7 @@ namespace CashManagement.Application.Commands
                 var kind = command.Kind switch
                 {
                     CashMovementKind.PayIn => "pay-in", CashMovementKind.PayOut => "pay-out",
-                    CashMovementKind.CashSale => "cash-sale", CashMovementKind.AccountPayment => "account-payment", _ => "cash-refund"
+                    CashMovementKind.CashSale => "cash-sale", CashMovementKind.AccountPayment => "account-payment", CashMovementKind.AccountPayout => "account-payout", _ => "cash-refund"
                 };
                 await CashAudit.RecordAsync(businessEvents, "cash." + kind, command.SessionId,
                     $"{kind} of {CashAudit.Money(command.Amount)}{(string.IsNullOrWhiteSpace(command.Reason) ? string.Empty : ": " + command.Reason)}; balance {CashAudit.Money(recorded.Value.BalanceAfter)}.",

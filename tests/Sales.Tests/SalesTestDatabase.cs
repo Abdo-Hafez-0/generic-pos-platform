@@ -70,6 +70,7 @@ public sealed class SalesTestDatabase : IAsyncDisposable
         services.AddTransient<CompleteSaleCommandHandler>();
         services.AddTransient<CancelSaleCommandHandler>();
         services.AddTransient<RecordReturnCommandHandler>();   // MISS-10
+        services.AddTransient<RecordReturnToAccountCommandHandler>();   // MISS-12c
 
         // Application: Query handlers
         services.AddTransient<GetSaleByIdQueryHandler>();

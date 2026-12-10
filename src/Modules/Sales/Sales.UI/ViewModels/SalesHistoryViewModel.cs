@@ -17,6 +17,9 @@ public sealed record SaleRow(SaleDto Sale, string TimeText, string StatusText, i
     /// <summary>MISS-10c: what was refunded of the sale, or "–".</summary>
     public string RefundedText => Refunded > 0m ? Refunded.ToString("N2", CultureInfo.CurrentCulture) : "–";
 
+    /// <summary>MISS-12c (owner's choice): what of the sale went on the customer's account, or "–" (paid).</summary>
+    public string OnAccountText => Sale.OnAccount > 0m ? Sale.OnAccount.ToString("N2", CultureInfo.CurrentCulture) : "–";
+
     public bool IsCompleted => Sale.Status == SaleStatus.Completed;
 
     /// <summary>The customer snapshot taken at the sale (FIX-11): "C-001 Jane Doe", or empty.</summary>

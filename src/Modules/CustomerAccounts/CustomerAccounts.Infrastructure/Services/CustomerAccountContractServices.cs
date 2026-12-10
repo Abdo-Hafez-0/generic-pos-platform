@@ -12,7 +12,7 @@ namespace CustomerAccounts.Infrastructure.Services;
 /// <summary>Implements ICustomerAccountReader from CustomerAccounts.Contracts (read-only, for operations the calling module already authorized).</summary>
 internal sealed class CustomerAccountReader(
     GetCustomerAccountQueryHandler account, ListCustomerAccountsQueryHandler list, GetAccountStatementQueryHandler statement,
-    GetReturnAccountPartQueryHandler returnPart) : ICustomerAccountReader
+    GetReturnAccountPartQueryHandler returnPart, GetAccountMoneyQueryHandler money) : ICustomerAccountReader
 {
     public Task<CustomerAccountResult> GetAccountAsync(Guid customerId, CancellationToken cancellationToken = default)
         => account.ExecuteAsync(new GetCustomerAccountQuery(customerId), cancellationToken);
@@ -28,6 +28,9 @@ internal sealed class CustomerAccountReader(
 
     public Task<decimal> GetReturnAccountPartAsync(Guid customerId, Guid saleId, decimal refundAmount, CancellationToken cancellationToken = default)
         => returnPart.ExecuteAsync(customerId, saleId, refundAmount, cancellationToken);
+
+    public Task<AccountMoneyTotals> GetMoneyBetweenAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+        => money.ExecuteAsync(from, to, cancellationToken);
 }
 
 /// <summary>

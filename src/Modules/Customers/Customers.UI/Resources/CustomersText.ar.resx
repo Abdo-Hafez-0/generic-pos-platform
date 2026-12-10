@@ -70,4 +70,7 @@
   <data name="EditTitle" xml:space="preserve">
     <value>تعديل العميل</value>
   </data>
+  <data name="RowAccount" xml:space="preserve">
+    <value>الحساب…</value>
+  </data>
 </root>

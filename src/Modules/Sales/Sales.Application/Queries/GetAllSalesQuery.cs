@@ -56,6 +56,7 @@ internal static class SaleDtoMapper
         )).ToList().AsReadOnly(),
         CustomerId: sale.CustomerId,
         CustomerCode: sale.CustomerCode,
-        CustomerName: sale.CustomerName
+        CustomerName: sale.CustomerName,
+        OnAccount: sale.OnAccount
     );
 }

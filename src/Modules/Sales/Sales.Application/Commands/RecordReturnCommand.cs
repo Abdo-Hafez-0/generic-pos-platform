@@ -91,3 +91,23 @@ public sealed class RecordReturnCommandHandler(
         return Result.Success(new RecordedReturn(recorded));
     }
 }
+
+/// <summary>MISS-12c: how much of a processed return's refund went back to the customer's account (the till's snapshot).</summary>
+public sealed record RecordReturnToAccountCommand(Guid ReturnId, decimal Amount);
+
+/// <summary>Only reachable through ISalesService inside the POS refund (authorized there), like <see cref="RecordReturnCommandHandler"/>.</summary>
+public sealed class RecordReturnToAccountCommandHandler(IReturnRepository returnRepository, ISalesUnitOfWork unitOfWork)
+{
+    public async Task<Result> HandleAsync(RecordReturnToAccountCommand command, CancellationToken cancellationToken = default)
+    {
+        var found = await returnRepository.GetByIdAsync(new ReturnId(command.ReturnId), cancellationToken);
+        if (found is null)
+            return Result.Failure(Error.NotFound("Sales.Return.NotFound", $"Return '{command.ReturnId}' was not found."));
+
+        var recorded = found.RecordToAccount(command.Amount);
+        if (recorded.IsFailure) return recorded;
+        returnRepository.Update(found);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+}

@@ -73,7 +73,8 @@ public static class EscPosReceiptFormatter
 
         // a payment method ("Card (Visa)"): its first word in Arabic too
         string Method(string method) => Arabic.ContainsKey(method) ? L(method) : method.Split(' ', 2) is [var word, var rest] ? L(word) + " " + rest : L(method);
-        var isPayment = receipt.Account is { IsPayment: true };   // MISS-12b: a payment towards the customer's account
+        var isPayment = receipt.Account is { IsPayment: true } or { IsPayOut: true };   // MISS-12b/12c: money in or out of the customer's account
+        var isPayOut = receipt.Account is { IsPayOut: true };
 
         if (!string.IsNullOrWhiteSpace(receipt.StoreName))
             foreach (var l in Wrap(receipt.StoreName!, width)) lines.Add(new ReceiptImageLine(l, Bold: true, Center: true));
@@ -89,8 +90,8 @@ public static class EscPosReceiptFormatter
         if (receipt.IsCopy) lines.Add(new ReceiptImageLine(L("*** COPY ***"), Bold: true, Center: true));   // MISS-07c: a reprint
         if (isPayment)
         {
-            lines.Add(new ReceiptImageLine(L("*** PAYMENT ***"), Bold: true, Center: true));
-            lines.Add(new ReceiptImageLine(L("Payment"), receipt.Reference));
+            lines.Add(new ReceiptImageLine(L(isPayOut ? "*** PAID OUT ***" : "*** PAYMENT ***"), Bold: true, Center: true));
+            lines.Add(new ReceiptImageLine(L(isPayOut ? "Paid out" : "Payment"), receipt.Reference));
         }
         else if (receipt.Return is { } returned)
         {
@@ -122,7 +123,7 @@ public static class EscPosReceiptFormatter
         }
 
         if (isPayment)
-            lines.Add(new ReceiptImageLine(L("AMOUNT PAID"), Money(receipt.Total), Bold: true));
+            lines.Add(new ReceiptImageLine(L(isPayOut ? "AMOUNT PAID OUT" : "AMOUNT PAID"), Money(receipt.Total), Bold: true));
         else if (receipt.Fiscal?.VatTotals is { } vat)
         {
             // MISS-11d-2 (owner's choice A): the invoice's own totals - excluding VAT, the VAT, including VAT - and the halala of rounding when
@@ -170,7 +171,7 @@ public static class EscPosReceiptFormatter
             });
             if (!string.IsNullOrWhiteSpace(account.Note))
                 foreach (var l in Wrap(L("Note:") + " " + account.Note, width)) lines.Add(new ReceiptImageLine(l));
-            if (account.SignatureLine && receipt.Return is null)
+            if ((account.SignatureLine || account.IsPayOut) && receipt.Return is null)
             {
                 lines.Add(new ReceiptImageLine(""));
                 lines.Add(new ReceiptImageLine(L("Customer signature")));
@@ -220,7 +221,7 @@ public static class EscPosReceiptFormatter
         ["Discount"] = "الخصم", ["Total excl. VAT"] = "الإجمالي بدون الضريبة", ["VAT"] = "ضريبة القيمة المضافة", ["Total incl. VAT"] = "الإجمالي شامل الضريبة",
         ["Rounding"] = "التقريب", ["TOTAL"] = "الإجمالي", ["REFUND TOTAL"] = "إجمالي المسترد", ["Tendered"] = "المدفوع", ["Change"] = "الباقي",
         ["Reason:"] = "السبب", ["Customer signature"] = "توقيع العميل", ["Cash"] = "نقدًا", ["Card"] = "بطاقة", ["Other"] = "أخرى",
-        ["On account"] = "على الحساب", ["To account"] = "إلى الحساب", ["*** PAYMENT ***"] = "سداد", ["Payment"] = "رقم السداد", ["AMOUNT PAID"] = "المبلغ المسدد",
+        ["On account"] = "على الحساب", ["To account"] = "إلى الحساب", ["*** PAYMENT ***"] = "سداد", ["Payment"] = "رقم السداد", ["AMOUNT PAID"] = "المبلغ المسدد", ["*** PAID OUT ***"] = "صرف", ["Paid out"] = "رقم الصرف", ["AMOUNT PAID OUT"] = "المبلغ المصروف",
         ["Customer"] = "العميل", ["Balance owed"] = "الرصيد المستحق", ["In your favour"] = "رصيد لصالحك", ["Balance"] = "الرصيد", ["Note:"] = "ملاحظة",
     };
 
@@ -339,7 +340,7 @@ public sealed class EscPosReceiptPrinter(IDeviceTransport transport, int charact
     public async Task<Result> PrintAsync(ReceiptDocument receipt, CancellationToken cancellationToken = default)
     {
         // MISS-12b: a payment towards a customer's account has no lines - the money received is the receipt
-        if (receipt is null || ((receipt.Lines is null || receipt.Lines.Count == 0) && receipt.Account is not { IsPayment: true }))
+        if (receipt is null || ((receipt.Lines is null || receipt.Lines.Count == 0) && receipt.Account is not ({ IsPayment: true } or { IsPayOut: true })))
             return Result.Failure(HardwareErrors.InvalidData(Device, "the receipt has no lines."));
 
         byte[] bytes;

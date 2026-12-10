@@ -38,6 +38,9 @@ public sealed class PosAccountTests
         public Task<decimal> GetReturnAccountPartAsync(Guid customerId, Guid saleId, decimal refundAmount, CancellationToken cancellationToken = default)
             => Task.FromResult(0m);
 
+        public Task<AccountMoneyTotals> GetMoneyBetweenAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         public Task<AccountEntryOutcome> ChargeSaleAsync(ChargeSaleToAccountRequest request, CancellationToken cancellationToken = default)
         {
             Charges.Add(request);
@@ -131,6 +134,7 @@ public sealed class PosAccountTests
 
         Assert.True(sale.IsSuccess, sale.ErrorMessage);
         Assert.Equal((20m, 60m), (sale.OnAccount, sale.AccountBalanceAfter));
+        Assert.Equal(20m, till.Db.Sales.CompletedOnAccount);   // MISS-12c: Sales keeps the part on account
         var charge = Assert.Single(till.Accounts.Charges);
         Assert.Equal((Jane.CustomerId, sale.SaleId, 20m, false), (charge.CustomerId, charge.SaleId, charge.Amount, charge.AllowOverLimit));
         Assert.Contains(till.Payments.Recorded, p => p.Method == PaymentMethodContract.Account && p.Amount == 20m);

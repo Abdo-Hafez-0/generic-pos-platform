@@ -35,6 +35,7 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.Property(s => s.CustomerId);
         builder.Property(s => s.CustomerCode).HasMaxLength(30);
         builder.Property(s => s.CustomerName).HasMaxLength(200);
+        builder.Property(s => s.OnAccount).HasColumnType("TEXT").HasDefaultValue(0m);   // MISS-12c
         builder.HasIndex(s => s.CustomerId);
 
         builder.Property(s => s.CancellationReason)

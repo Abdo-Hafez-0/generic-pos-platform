@@ -109,4 +109,7 @@
   <data name="DrawerRequired" xml:space="preserve">
     <value>أدخل رمز الدرج.</value>
   </data>
+  <data name="AccountPayout" xml:space="preserve">
+    <value>صرف من حساب</value>
+  </data>
 </root>

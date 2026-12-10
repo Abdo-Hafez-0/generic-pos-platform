@@ -92,6 +92,10 @@
                                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGrid}}">
                                     <Button.ContextMenu>
                                         <ContextMenu>
+                                            <!-- MISS-12c: the customer's account (only when a screen shows accounts) -->
+                                            <MenuItem x:Name="RowAccountItem" Header="{x:Static res:CustomersText.RowAccount}" CommandParameter="{Binding}"
+                                                      Command="{Binding PlacementTarget.Tag.AccountRowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      Visibility="{Binding PlacementTarget.Tag.HasAccounts, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource VisibleWhenTrue}}"/>
                                             <MenuItem x:Name="RowDeactivateItem" Header="{x:Static pres:PresentationText.RowDeactivate}" CommandParameter="{Binding}"
                                                       Command="{Binding PlacementTarget.Tag.DeactivateRowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                             <MenuItem x:Name="RowReactivateItem" Header="{x:Static pres:PresentationText.RowReactivate}" CommandParameter="{Binding}"

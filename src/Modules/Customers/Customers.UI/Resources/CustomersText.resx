@@ -28,4 +28,7 @@
   <data name="EditTitle" xml:space="preserve">
     <value>Edit customer</value>
   </data>
+  <data name="RowAccount" xml:space="preserve">
+    <value>Account…</value>
+  </data>
 </root>

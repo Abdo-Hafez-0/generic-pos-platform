@@ -272,6 +272,26 @@ public sealed class SaleDomainTests
     }
 
     [Fact]
+    public void Complete_keeps_the_part_on_the_customers_account_given_by_the_till()
+    {
+        // MISS-12c: a snapshot - never more than the total, and only for a sale made to a customer
+        var sale = NewSale();
+        Assert.True(sale.AssignCustomer(Guid.NewGuid(), "C-1", "Sara").IsSuccess);
+        Assert.True(AddItem(sale).IsSuccess);   // 20.00
+        Assert.True(sale.Confirm().IsSuccess);
+
+        Assert.Equal("Sales.Sale.OnAccountInvalid", sale.Complete(20.01m).Error.Code);
+        Assert.Equal("Sales.Sale.OnAccountInvalid", sale.Complete(-1m).Error.Code);
+        Assert.True(sale.Complete(12m).IsSuccess);
+        Assert.Equal(12m, sale.OnAccount);
+
+        var nobody = ConfirmedSale();
+        Assert.Equal("Sales.Sale.OnAccountNeedsCustomer", nobody.Complete(5m).Error.Code);
+        Assert.True(nobody.Complete().IsSuccess);
+        Assert.Equal(0m, nobody.OnAccount);
+    }
+
+    [Fact]
     public void Complete_FromDraft_Fails()
     {
         var sale = NewSale();

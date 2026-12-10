@@ -71,7 +71,7 @@ internal sealed class SalesReader(SalesDbContext dbContext) : ISalesReader
             .OrderBy(s => s.CompletedAt)
             .ToListAsync(cancellationToken);
 
-        return sales.Select(s => new CompletedSaleResult(s.Id.Value, DateTime.SpecifyKind(s.CompletedAt!.Value, DateTimeKind.Utc), s.GrandTotal.Amount, s.TaxTotal.Amount))
+        return sales.Select(s => new CompletedSaleResult(s.Id.Value, DateTime.SpecifyKind(s.CompletedAt!.Value, DateTimeKind.Utc), s.GrandTotal.Amount, s.TaxTotal.Amount, s.OnAccount))
             .ToList().AsReadOnly();
     }
 
@@ -126,7 +126,7 @@ internal sealed class SalesReader(SalesDbContext dbContext) : ISalesReader
             .OrderBy(r => r.ProcessedAt)
             .ToListAsync(cancellationToken);
         return returns.Select(r => new RefundGivenResult(r.Id.Value, r.OriginalSaleId.Value, DateTime.SpecifyKind(r.ProcessedAt!.Value, DateTimeKind.Utc),
-            r.TotalRefundAmount.Amount)).ToList().AsReadOnly();
+            r.TotalRefundAmount.Amount, r.ToAccount)).ToList().AsReadOnly();
     }
 
     private static DateTime AsUtc(DateTime value)

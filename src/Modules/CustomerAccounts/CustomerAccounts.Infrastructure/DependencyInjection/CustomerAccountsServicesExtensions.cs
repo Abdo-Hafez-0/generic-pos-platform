@@ -50,6 +50,8 @@ public static class CustomerAccountsServicesExtensions
         services.AddTransient<CustomerAccounts.Application.Queries.ListCustomerAccountsQueryHandler>();
         services.AddTransient<CustomerAccounts.Application.Queries.GetAccountStatementQueryHandler>();
         services.AddTransient<CustomerAccounts.Application.Queries.GetReturnAccountPartQueryHandler>();
+        services.AddTransient<CustomerAccounts.Application.Queries.GetAccountMoneyQueryHandler>();   // MISS-12c
+        services.AddTransient<CustomerAccounts.Application.Queries.ListAccountRowsQueryHandler>();   // MISS-12c
         services.AddTransient<CustomerAccounts.Application.Commands.SetCreditTermsCommandHandler>();
         services.AddTransient<CustomerAccounts.Application.Commands.SetOpeningBalanceCommandHandler>();
         services.AddTransient<CustomerAccounts.Application.Commands.CustomerAccountLedgerOperations>();

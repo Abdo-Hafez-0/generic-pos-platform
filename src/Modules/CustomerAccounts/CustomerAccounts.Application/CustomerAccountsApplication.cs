@@ -41,6 +41,9 @@ namespace CustomerAccounts.Application.Repositories
 
         /// <summary>The accounts of these customers, or every account when <paramref name="customerIds"/> is null (without entries).</summary>
         Task<IReadOnlyList<CustomerAccount>> ListAsync(IReadOnlyCollection<Guid>? customerIds, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-12c: the entries of these kinds on every account, recorded from <paramref name="from"/> (included) to <paramref name="to"/> (included).</summary>
+        Task<IReadOnlyList<AccountEntry>> GetEntriesOfKindsAsync(IReadOnlyCollection<AccountEntryKind> kinds, DateTime from, DateTime to, CancellationToken cancellationToken = default);
     }
 }
 
@@ -85,7 +88,7 @@ namespace CustomerAccounts.Application.Queries
     {
         public static CustomerAccountResult ToResult(this CustomerAccount account, IEnumerable<AccountEntry> charges, DateTime now) => new(
             account.CustomerId, true, account.CreditLimit, account.DaysToPay, account.Balance, account.Available, account.InFavour,
-            account.OverdueAmount(charges, now), account.Balance > 0m ? account.OldestUnpaidAt : null, account.DueSince(now));
+            account.OverdueAmount(charges, now), account.Balance > 0m ? account.OldestUnpaidAt : null, account.DueSince(now)) { HasOpening = account.HasOpening };
 
         public static CustomerAccountResult NoAccount(Guid customerId) => new(
             customerId, false, 0m, CustomerAccount.DefaultDaysToPay, 0m, 0m, 0m, 0m, null, null);
@@ -145,6 +148,61 @@ namespace CustomerAccounts.Application.Queries
         }
     }
 
+    /// <summary>MISS-12c: a customer and their account, as the Customer accounts screen lists them.</summary>
+    public sealed record AccountRowResult(Guid CustomerId, string Code, string Name, bool IsActive, CustomerAccountResult Account);
+
+    /// <summary>
+    /// MISS-12c (owner's choices 2026-12-10): the Customer accounts screen's list - customers with their accounts. <see cref="Text"/> searches
+    /// customers (code, name, e-mail, phone); without it the first <see cref="ListAccountRowsQueryHandler.PageSize"/> active customers by code.
+    /// <see cref="OnlyOwing"/> / <see cref="OnlyOverdue"/>: the overdue list - only accounts that owe / are overdue, most owed first.
+    /// </summary>
+    public sealed record ListAccountRowsQuery(string? Text = null, bool OnlyOwing = false, bool OnlyOverdue = false, IReadOnlyCollection<Guid>? CustomerIds = null);
+
+    public sealed class ListAccountRowsQueryHandler(ListCustomerAccountsQueryHandler accounts, IAuthorizationService authorization,
+        Customers.Contracts.Interfaces.ICustomerReader? customers = null)
+    {
+        public const int PageSize = 200;
+
+        public async Task<Result<IReadOnlyList<AccountRowResult>>> HandleAsync(ListAccountRowsQuery query, CancellationToken cancellationToken = default)
+        {
+            var allowed = await authorization.AuthorizeAsync(CustomerAccountsCapabilities.ViewAccounts, cancellationToken);
+            if (allowed.IsFailure) return Result.Failure<IReadOnlyList<AccountRowResult>>(allowed.Error);
+            if (customers is null) return Result.Success<IReadOnlyList<AccountRowResult>>([]);
+
+            var text = query.Text?.Trim() ?? string.Empty;
+            IReadOnlyList<Customers.Contracts.Models.CustomerLookupResult> people;
+            IReadOnlyList<CustomerAccountResult> found;
+            if (query.CustomerIds is { Count: > 0 } ids)
+            {
+                people = await customers.FindByIdsAsync(ids, cancellationToken);
+                found = await accounts.ExecuteAsync(new ListCustomerAccountsQuery(ids), cancellationToken);
+            }
+            else if (query.OnlyOwing || query.OnlyOverdue)
+            {
+                found = await accounts.ExecuteAsync(new ListCustomerAccountsQuery(null, query.OnlyOwing, query.OnlyOverdue), cancellationToken);
+                people = await customers.FindByIdsAsync(found.Select(a => a.CustomerId).ToList(), cancellationToken);
+                if (text.Length > 0) people = people.Where(p => Matches(p, text)).ToList();
+            }
+            else
+            {
+                people = text.Length > 0 ? await customers.SearchAsync(text, PageSize, cancellationToken) : await customers.ListAsync(0, PageSize, true, cancellationToken);
+                found = await accounts.ExecuteAsync(new ListCustomerAccountsQuery(people.Select(p => p.CustomerId).ToList()), cancellationToken);
+            }
+
+            var byCustomer = found.ToDictionary(a => a.CustomerId);
+            var rows = people.Select(p => new AccountRowResult(p.CustomerId, p.Code, p.Name, p.Status == Customers.Contracts.Models.CustomerStatusContract.Active,
+                byCustomer.TryGetValue(p.CustomerId, out var a) ? a : AccountMapping.NoAccount(p.CustomerId)));
+            rows = query.OnlyOwing || query.OnlyOverdue
+                ? rows.OrderByDescending(r => query.OnlyOverdue ? r.Account.Overdue : r.Account.Balance).ThenBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
+                : rows.OrderBy(r => r.Code, StringComparer.OrdinalIgnoreCase);
+            return Result.Success<IReadOnlyList<AccountRowResult>>(rows.ToList());
+        }
+
+        private static bool Matches(Customers.Contracts.Models.CustomerLookupResult p, string text)
+            => p.Code.Contains(text, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+               || (p.Phone ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase) || (p.Email ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>A customer's statement from <see cref="From"/> to <see cref="To"/> (UTC; To excluded).</summary>
     public sealed record GetAccountStatementQuery(Guid CustomerId, DateTime From, DateTime To);
 
@@ -168,6 +226,21 @@ namespace CustomerAccounts.Application.Queries
             var opening = await accounts.GetBalanceBeforeAsync(account.Id, query.From, cancellationToken);
             var lines = (await accounts.GetEntriesAsync(account.Id, query.From, query.To, cancellationToken)).Select(e => e.ToLine()).ToList();
             return Result.Success(new AccountStatementResult(query.CustomerId, query.From, query.To, opening, lines, lines.Count > 0 ? lines[^1].BalanceAfter : opening));
+        }
+    }
+
+    /// <summary>
+    /// MISS-12c: the money that moved through all accounts in a period (the Business overview's "Payments on accounts"): payments and
+    /// deposits received, and money in customers' favour paid back. Amounts are TEXT in SQLite, so they are added up here.
+    /// </summary>
+    public sealed class GetAccountMoneyQueryHandler(ICustomerAccountRepository accounts)
+    {
+        internal async Task<AccountMoneyTotals> ExecuteAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+        {
+            var entries = await accounts.GetEntriesOfKindsAsync([AccountEntryKind.Payment, AccountEntryKind.PaidOut], from, to, cancellationToken);
+            return new AccountMoneyTotals(
+                -entries.Where(e => e.Kind == AccountEntryKind.Payment).Sum(e => e.Amount),
+                entries.Where(e => e.Kind == AccountEntryKind.PaidOut).Sum(e => e.Amount));
         }
     }
 

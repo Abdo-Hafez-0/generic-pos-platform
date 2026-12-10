@@ -196,6 +196,22 @@ public sealed class EscPosReceiptTests
     }
 
     [Fact]
+    public void A_paid_out_receipt_says_PAID_OUT_the_money_given_back_the_balance_and_is_signed()
+    {
+        // MISS-12c: money in the customer's favour given back to them
+        var receipt = new ReceiptDocument("Corner Shop", [], "P-0A1B2C3D", new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero), "owner", [], 10m,
+            new ReceiptPayment("Cash", 10m), ["Thank you!"], Account: new ReceiptAccount("C-2 Omar Hassan", -20m) { IsPayOut = true });
+
+        var lines = Render(receipt, width: 32).Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+
+        Assert.Single(lines, l => l.Contains("*** PAID OUT ***"));
+        Assert.EndsWith("P-0A1B2C3D", lines.Single(l => l.Contains("Paid out  ")).TrimEnd());
+        Assert.EndsWith("10.00", lines.Single(l => l.Contains("AMOUNT PAID OUT")).TrimEnd());
+        Assert.EndsWith("20.00", lines.Single(l => l.Contains("In your favour")).TrimEnd());
+        Assert.Contains(lines, l => l.Contains("Customer signature"));
+    }
+
+    [Fact]
     public void AReprint_SaysItIsACopy_AndTheOriginalDoesNot()
     {
         // MISS-07c: the copy line comes right after the heading, before the items

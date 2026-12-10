@@ -40,4 +40,16 @@ internal sealed class CustomerReader(ICustomerRepository repository) : ICustomer
         var inactive = await repository.CountAsync(CustomerStatus.Inactive, cancellationToken);
         return new CustomerSummaryResult(active + inactive, active, inactive);
     }
+
+    public async Task<IReadOnlyList<CustomerLookupResult>> ListAsync(int skip, int take, bool activeOnly = true, CancellationToken cancellationToken = default)
+        => (await repository.ListAsync(Math.Max(0, skip), Math.Clamp(take, 1, 500), activeOnly ? CustomerStatus.Active : null, cancellationToken))
+            .Select(c => c.ToLookup()).ToList();
+
+    public async Task<IReadOnlyList<CustomerLookupResult>> FindByIdsAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken = default)
+    {
+        var found = new List<CustomerLookupResult>();
+        foreach (var id in customerIds.Distinct())
+            if (await repository.GetByIdAsync(new CustomerId(id), cancellationToken) is { } customer) found.Add(customer.ToLookup());
+        return found;
+    }
 }

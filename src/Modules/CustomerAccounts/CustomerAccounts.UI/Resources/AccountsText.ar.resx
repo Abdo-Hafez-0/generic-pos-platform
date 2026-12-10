@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ScreenTitle" xml:space="preserve">
+    <value>حسابات العملاء</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>الكود أو الاسم أو الهاتف</value>
+  </data>
+  <data name="OnlyOwing" xml:space="preserve">
+    <value>المدينون فقط</value>
+  </data>
+  <data name="OnlyOverdue" xml:space="preserve">
+    <value>المتأخرون فقط</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>الكود</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Owes" xml:space="preserve">
+    <value>عليه</value>
+  </data>
+  <data name="InFavour" xml:space="preserve">
+    <value>رصيد لصالحه</value>
+  </data>
+  <data name="Limit" xml:space="preserve">
+    <value>الحد</value>
+  </data>
+  <data name="Available" xml:space="preserve">
+    <value>المتاح</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>متأخر</value>
+  </data>
+  <data name="DueSince" xml:space="preserve">
+    <value>مستحق منذ</value>
+  </data>
+  <data name="DaysToPay" xml:space="preserve">
+    <value>أيام السداد</value>
+  </data>
+  <data name="NoCredit" xml:space="preserve">
+    <value>بلا آجل</value>
+  </data>
+  <data name="OverdueSince" xml:space="preserve">
+    <value>{0:N2} متأخر منذ {1}</value>
+  </data>
+  <data name="NoResults" xml:space="preserve">
+    <value>لا يوجد عملاء.</value>
+  </data>
+  <data name="NoneOwing" xml:space="preserve">
+    <value>لا يوجد عميل عليه مبالغ.</value>
+  </data>
+  <data name="NoneOverdue" xml:space="preserve">
+    <value>لا توجد حسابات متأخرة.</value>
+  </data>
+  <data name="Statement" xml:space="preserve">
+    <value>كشف الحساب</value>
+  </data>
+  <data name="ReceivePayment" xml:space="preserve">
+    <value>استلام دفعة…</value>
+  </data>
+  <data name="PayOut" xml:space="preserve">
+    <value>صرف…</value>
+  </data>
+  <data name="CreditTerms" xml:space="preserve">
+    <value>شروط الآجل…</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>الرصيد الافتتاحي…</value>
+  </data>
+  <data name="TermsTitle" xml:space="preserve">
+    <value>شروط الآجل</value>
+  </data>
+  <data name="OpeningTitle" xml:space="preserve">
+    <value>الرصيد الافتتاحي</value>
+  </data>
+  <data name="ReceiveTitle" xml:space="preserve">
+    <value>استلام دفعة أو إيداع</value>
+  </data>
+  <data name="PayOutTitle" xml:space="preserve">
+    <value>رد الرصيد الذي لصالحه</value>
+  </data>
+  <data name="CreditLimit" xml:space="preserve">
+    <value>حد الآجل (0 = بلا آجل)</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="OpeningHint" xml:space="preserve">
+    <value>ما عليه من قبل؛ بإشارة سالب إذا كان الرصيد لصالحه. يُدخل مرة واحدة.</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>ملاحظة</value>
+  </data>
+  <data name="PaidBy" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Cash" xml:space="preserve">
+    <value>نقدًا</value>
+  </data>
+  <data name="Card" xml:space="preserve">
+    <value>بطاقة</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="CashNote" xml:space="preserve">
+    <value>النقد يدخل درج النقود في هذا الجهاز (أو يخرج منه).</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="TakePayment" xml:space="preserve">
+    <value>استلام الدفعة</value>
+  </data>
+  <data name="PayOutButton" xml:space="preserve">
+    <value>صرف</value>
+  </data>
+  <data name="TermsInvalid" xml:space="preserve">
+    <value>أدخل حد الآجل (صفر أو أكثر، بحد أقصى منزلتين عشريتين) وأيام السداد (من 1 إلى 365).</value>
+  </data>
+  <data name="AmountInvalid" xml:space="preserve">
+    <value>أدخل مبلغًا بحد أقصى منزلتين عشريتين.</value>
+  </data>
+  <data name="TermsSaved" xml:space="preserve">
+    <value>تم حفظ شروط الآجل لـ {0}.</value>
+  </data>
+  <data name="OpeningSaved" xml:space="preserve">
+    <value>تم إدخال الرصيد الافتتاحي لـ {0}.</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>تم استلام {0:N2}، الإيصال {1}. {2}</value>
+  </data>
+  <data name="PaidOut" xml:space="preserve">
+    <value>تم صرف {0:N2}، الإيصال {1}. {2}</value>
+  </data>
+  <data name="BalanceNowOwes" xml:space="preserve">
+    <value>عليه الآن {0:N2}.</value>
+  </data>
+  <data name="BalanceNowNothing" xml:space="preserve">
+    <value>لا شيء عليه الآن.</value>
+  </data>
+  <data name="BalanceNowInFavour" xml:space="preserve">
+    <value>له الآن رصيد {0:N2}.</value>
+  </data>
+  <data name="StatementOf" xml:space="preserve">
+    <value>كشف حساب - {0}</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>إلى</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>عرض</value>
+  </data>
+  <data name="BackToAccounts" xml:space="preserve">
+    <value>العودة إلى الحسابات</value>
+  </data>
+  <data name="OpeningLine" xml:space="preserve">
+    <value>الرصيد في البداية</value>
+  </data>
+  <data name="ClosingLine" xml:space="preserve">
+    <value>الرصيد في النهاية</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="What" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Charged" xml:space="preserve">
+    <value>مدين</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>دائن</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
+  <data name="By" xml:space="preserve">
+    <value>بواسطة</value>
+  </data>
+  <data name="KindOpening" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="KindSale" xml:space="preserve">
+    <value>بيع</value>
+  </data>
+  <data name="KindPayment" xml:space="preserve">
+    <value>سداد</value>
+  </data>
+  <data name="KindReturn" xml:space="preserve">
+    <value>إرجاع</value>
+  </data>
+  <data name="KindPaidOut" xml:space="preserve">
+    <value>صرف</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>لا حركة على هذا الحساب في هذه الفترة.</value>
+  </data>
+  <data name="PeriodInvalid" xml:space="preserve">
+    <value>نهاية الفترة قبل بدايتها.</value>
+  </data>
+  <data name="ActionFailed" xml:space="preserve">
+    <value>لم ينجح ذلك. حاول مرة أخرى.</value>
+  </data>
+</root>

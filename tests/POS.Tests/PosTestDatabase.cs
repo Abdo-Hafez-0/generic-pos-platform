@@ -262,16 +262,24 @@ public sealed class StubSales : ISalesService
             : SaleOperationResult.Success());
     }
 
-    public Task<SaleOperationResult> CompleteSaleAsync(Guid saleId, string? transactionReference = null, CancellationToken cancellationToken = default)
+    /// <summary>MISS-12c: the part on account the till handed over at the last completion.</summary>
+    public decimal CompletedOnAccount { get; private set; }
+
+    public Task<SaleOperationResult> CompleteSaleAsync(Guid saleId, string? transactionReference = null, CancellationToken cancellationToken = default,
+        decimal onAccount = 0m)
     {
         Calls.Add("complete");
         if (FailAt == "complete") return Task.FromResult(SaleOperationResult.Failure("Sales.Stub", "complete failed"));
         CompletedTransactionReference = transactionReference;
+        CompletedOnAccount = onAccount;
         return Task.FromResult(SaleOperationResult.Success());
     }
 
     public Task<RecordReturnResult> RecordReturnAsync(Guid saleId, IReadOnlyList<ReturnLineRequest> lines, string reason, CancellationToken cancellationToken = default)
         => Task.FromResult(RecordReturnResult.Failure("Stub.NotUsed", "Returns are not used by these tests."));   // MISS-10
+
+    public Task<SaleOperationResult> RecordReturnToAccountAsync(Guid returnId, decimal amount, CancellationToken cancellationToken = default)
+        => Task.FromResult(SaleOperationResult.Failure("Stub.NotUsed", "Returns are not used by these tests."));   // MISS-12c
 
     public Task<SaleOperationResult> CancelSaleAsync(Guid saleId, string reason, CancellationToken cancellationToken = default)
     {

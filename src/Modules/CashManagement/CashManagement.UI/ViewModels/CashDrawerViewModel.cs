@@ -176,6 +176,7 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
         CashMovementKind.PayOut => CashText.PayOut,
         CashMovementKind.CashSale => CashText.CashSale,
         CashMovementKind.AccountPayment => CashText.AccountPayment,   // MISS-12b
+        CashMovementKind.AccountPayout => CashText.AccountPayout,     // MISS-12c
         _ => CashText.CashRefund,
     };
 

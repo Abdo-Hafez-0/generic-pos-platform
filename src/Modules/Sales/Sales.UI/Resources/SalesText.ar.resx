@@ -99,4 +99,7 @@
   <data name="SummaryWithRefunds" xml:space="preserve">
     <value>المبيعات المكتملة: {0}، الإجمالي {1:N2} · المردود {2:N2} · الصافي {3:N2}</value>
   </data>
+  <data name="OnAccount" xml:space="preserve">
+    <value>على الحساب</value>
+  </data>
 </root>

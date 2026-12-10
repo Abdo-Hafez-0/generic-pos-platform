@@ -85,4 +85,13 @@
   <data name="NetTakings" xml:space="preserve">
     <value>صافي الإيرادات</value>
   </data>
+  <data name="SoldOnAccount" xml:space="preserve">
+    <value>مبيعات على الحساب</value>
+  </data>
+  <data name="AccountPayments" xml:space="preserve">
+    <value>مدفوعات على الحسابات</value>
+  </data>
+  <data name="MoneyTaken" xml:space="preserve">
+    <value>النقود المحصلة</value>
+  </data>
 </root>

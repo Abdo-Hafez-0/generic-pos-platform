@@ -87,6 +87,7 @@ public static class SalesServicesExtensions
         services.AddTransient<CompleteSaleCommandHandler>();
         services.AddTransient<CancelSaleCommandHandler>();
         services.AddTransient<RecordReturnCommandHandler>();   // MISS-10
+        services.AddTransient<RecordReturnToAccountCommandHandler>();   // MISS-12c
 
         // Query handlers (Transient — stateless)
         services.AddTransient<GetSaleByIdQueryHandler>();

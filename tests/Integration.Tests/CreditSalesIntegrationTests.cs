@@ -95,6 +95,7 @@ public sealed class CreditSalesIntegrationTests
         Assert.Equal(53m, await DrawerAsync(host));                                       // only the cash part
         Assert.Equal(1, await CountAsync(host, "pay_Payments", "Method = 4 AND ReferenceType = 'sale'"));   // "Account": how it was paid
         Assert.Equal(1, await CountAsync(host, "cacc_Entries", "Kind = 2"));
+        Assert.Equal(7m, Convert.ToDecimal(await ScalarAsync(host, "SELECT OnAccount FROM sal_Sales"), System.Globalization.CultureInfo.InvariantCulture));   // MISS-12c: Sales keeps it
     }
 
     [Fact]
@@ -206,6 +207,7 @@ public sealed class CreditSalesIntegrationTests
         Assert.Equal(0m, (await AccountAsync(host, customer))!.Balance);
         Assert.Equal(1, await CountAsync(host, "pay_Payments", "Direction = 2 AND Method = 4"));
         Assert.Equal(1, await CountAsync(host, "pay_Payments", "Direction = 2 AND Method = 1"));
+        Assert.Equal(7m, Convert.ToDecimal(await ScalarAsync(host, "SELECT ToAccount FROM sal_Returns"), System.Globalization.CultureInfo.InvariantCulture));   // MISS-12c
     }
 
     [Fact]

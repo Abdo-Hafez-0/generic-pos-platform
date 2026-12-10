@@ -187,6 +187,20 @@ public sealed class SalesValueObjectAndEntityTests
     }
 
     [Fact]
+    public void A_processed_return_keeps_the_part_back_to_the_account_never_more_than_its_refund()
+    {
+        // MISS-12c: the till's snapshot
+        var r = NewReturn();
+        AddReturnItem(r);   // 10.00
+        Assert.Equal("Sales.Return.NotProcessed", r.RecordToAccount(5m).Error.Code);
+        Assert.True(r.Process().IsSuccess);
+
+        Assert.Equal("Sales.Return.ToAccountInvalid", r.RecordToAccount(10.01m).Error.Code);
+        Assert.True(r.RecordToAccount(7m).IsSuccess);
+        Assert.Equal(7m, r.ToAccount);
+    }
+
+    [Fact]
     public void Return_Reject_RequiresReason_AndIsTerminal()
     {
         var r = NewReturn();

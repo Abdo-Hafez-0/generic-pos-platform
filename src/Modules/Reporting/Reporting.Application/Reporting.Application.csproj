@@ -15,5 +15,7 @@
     <ProjectReference Include="..\..\Purchasing\Purchasing.Contracts\Purchasing.Contracts.csproj" />
     <ProjectReference Include="..\..\Customers\Customers.Contracts\Customers.Contracts.csproj" />
     <ProjectReference Include="..\..\Suppliers\Suppliers.Contracts\Suppliers.Contracts.csproj" />
+    <!-- MISS-12c: payments on customers' accounts for the overview (the module is optional) -->
+    <ProjectReference Include="..\..\CustomerAccounts\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
   </ItemGroup>
 </Project>

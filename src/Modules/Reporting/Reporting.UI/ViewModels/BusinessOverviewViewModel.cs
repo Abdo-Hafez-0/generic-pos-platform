@@ -46,6 +46,14 @@ public sealed class BusinessOverviewViewModel : ViewModelBase, INavigationAware
 
     public Task OnNavigatedToAsync(CancellationToken cancellationToken = default) => BusyAsync(() => LoadAsync(cancellationToken));
 
+    /// <summary>MISS-12c: "Sold on account", "Payments on accounts" and "Money taken", only when the customer accounts module is installed.</summary>
+    private static IEnumerable<ReportLine> AccountLines(SalesReportDto s) => !s.HasAccounts ? [] :
+    [
+        new(ReportsText.SoldOnAccount, Minus(s.SoldOnAccount)),
+        new(ReportsText.AccountPayments, s.AccountPayments.ToString("N2", CultureInfo.CurrentCulture)),
+        new(ReportsText.MoneyTaken, s.MoneyTaken.ToString("N2", CultureInfo.CurrentCulture)),
+    ];
+
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
         if (ToDate < FromDate) { ErrorMessage = ReportsText.RangeInvalid; return; }
@@ -64,6 +72,7 @@ public sealed class BusinessOverviewViewModel : ViewModelBase, INavigationAware
             new(ReportsText.SalesTotal, s.GrandTotal.ToString("N2", CultureInfo.CurrentCulture)),
             new(ReportsText.Refunds, Minus(s.RefundTotal)),             // MISS-10c: refunds given in the period, on their own day
             new(ReportsText.NetTakings, s.NetTotal.ToString("N2", CultureInfo.CurrentCulture)),
+            .. AccountLines(s),   // MISS-12c (owner's choice): sales on account apart from the money taken
             new(ReportsText.AverageSale, s.AverageSale.ToString("N2", CultureInfo.CurrentCulture)),
         ], s => s.IsTruncated ? ReportsText.SalesTruncated : null));
         Cards.Add(Card(ReportsText.InventoryCard, o.Inventory, i =>

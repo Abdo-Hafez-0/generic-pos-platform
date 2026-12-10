@@ -65,7 +65,11 @@ public sealed record ReceiptVatTotals(decimal TotalExcludingVat, decimal Vat, de
 /// in their favour). <see cref="SignatureLine"/>: a sale on account is signed by the customer (owner's decision). <see cref="IsPayment"/>: the
 /// receipt is a PAYMENT towards the account (no lines; its total is the money received), with an optional <see cref="Note"/>.
 /// </summary>
-public sealed record ReceiptAccount(string Customer, decimal BalanceAfter, bool SignatureLine = false, bool IsPayment = false, string? Note = null);
+public sealed record ReceiptAccount(string Customer, decimal BalanceAfter, bool SignatureLine = false, bool IsPayment = false, string? Note = null)
+{
+    /// <summary>MISS-12c: the receipt is money PAID OUT of the account to the customer (like a payment receipt, signed by the customer).</summary>
+    public bool IsPayOut { get; init; }
+}
 
 /// <summary>How the sale was paid, when known.</summary>
 public sealed record ReceiptPayment(string Method, decimal Amount, decimal? Tendered = null, decimal? Change = null);

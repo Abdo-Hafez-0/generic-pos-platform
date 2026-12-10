@@ -35,4 +35,13 @@
   <data name="NetTakings" xml:space="preserve">
     <value>Net takings</value>
   </data>
+  <data name="SoldOnAccount" xml:space="preserve">
+    <value>Sold on account</value>
+  </data>
+  <data name="AccountPayments" xml:space="preserve">
+    <value>Payments on accounts</value>
+  </data>
+  <data name="MoneyTaken" xml:space="preserve">
+    <value>Money taken</value>
+  </data>
 </root>

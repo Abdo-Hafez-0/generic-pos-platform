@@ -41,6 +41,21 @@ public sealed class Return
     /// <summary>Read-only view of return line items.</summary>
     public IReadOnlyList<ReturnItem> Items => _items.AsReadOnly();
 
+    /// <summary>MISS-12c: how much of the refund went back to the customer's account instead of being paid out (a snapshot from the till).</summary>
+    public decimal ToAccount { get; private set; }
+
+    /// <summary>MISS-12c: records how much of the processed refund went back to the customer's account (never more than the refund).</summary>
+    public Result RecordToAccount(decimal amount)
+    {
+        if (Status != ReturnStatus.Processed)
+            return Result.Failure(Error.Conflict("Sales.Return.NotProcessed", "Only a processed return has a refund."));
+        if (amount < 0m || amount > TotalRefundAmount.Amount)
+            return Result.Failure(Error.Validation("Sales.Return.ToAccountInvalid", "The part back to the customer's account must be between 0 and the refund."));
+        ToAccount = amount;
+        UpdatedAt = DateTime.UtcNow;
+        return Result.Success();
+    }
+
     /// <summary>Total refund amount: the sum of the lines' refunds (MISS-10: what the customer paid for the returned units).</summary>
     public Money TotalRefundAmount => _items.Aggregate(
         Money.Zero,

@@ -186,3 +186,152 @@ public sealed class ReceiveAccountPaymentCommandHandler(
 
     private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 }
+
+/// <summary>
+/// MISS-12c: money in the customer's favour given back to them - Cash (out of this till's drawer shift), Card, or Other (bank transfer;
+/// <see cref="MethodDetail"/> says how). <see cref="Note"/> is printed and kept on the account's entry.
+/// </summary>
+public sealed record PayOutAccountCommand(Guid CustomerId, decimal Amount, POSPaymentMethod Method, string? MethodDetail = null, string? Note = null);
+
+/// <summary>
+/// MISS-12c - "Pay out..." on the Customer accounts screen (owner's decisions 2026-12-10: through the till's own operations; anyone who may
+/// sell, as with refunds). Payments records the money paid back (reference "account-payout"); cash leaves this till's drawer shift as an
+/// AccountPayout movement (an open shift holding the amount); the ledger pays it out of the money in the customer's favour - one transaction.
+/// The paid-out receipt is always printed when a printer is set up (signed by the customer); audited.
+/// </summary>
+public sealed class PayOutAccountCommandHandler(
+    IAuthorizationService authorization,
+    ICustomerAccountLedger? accountLedger = null,
+    ICustomerLookup? customers = null,
+    IPaymentService? paymentService = null,
+    ICashMovementRecorder? cashRecorder = null,
+    ICashSessionReader? cashShifts = null,
+    PosCashOptions? cashOptions = null,
+    IAtomicOperation? atomicOperation = null,
+    IBusinessEventSink? businessEvents = null,
+    ICurrentUser? currentUser = null,
+    PosReceiptOptions? receiptOptions = null,
+    IReceiptPrinter? receiptPrinter = null,
+    ICashDrawer? cashDrawer = null,
+    TimeProvider? timeProvider = null)
+{
+    public const string ReferenceType = "account-payout";
+
+    public async Task<Result<AccountPaymentOutcome>> HandleAsync(PayOutAccountCommand command, CancellationToken cancellationToken = default)
+    {
+        var allowed = await authorization.AuthorizeAsync(POS.Application.Security.POSCapabilities.CreateSale, cancellationToken);
+        if (allowed.IsFailure) return Result.Failure<AccountPaymentOutcome>(allowed.Error);
+
+        if (accountLedger is null)
+            return Result.Failure<AccountPaymentOutcome>(Error.Conflict("POS.AccountPayout.AccountsUnavailable",
+                "Paying money out of a customer's account needs the customer accounts module, which is not installed."));
+        if (command.Amount <= 0m || decimal.Round(command.Amount, 2) != command.Amount)
+            return Result.Failure<AccountPaymentOutcome>(Error.Validation("POS.AccountPayout.AmountInvalid", "Enter the amount to give back: more than zero, at most 2 decimals."));
+        if (command.Method is not (POSPaymentMethod.Cash or POSPaymentMethod.Card or POSPaymentMethod.Other))
+            return Result.Failure<AccountPaymentOutcome>(Error.Validation("POS.AccountPayout.MethodInvalid", "Choose how the money goes back: cash, card or other."));
+        if (command.Method == POSPaymentMethod.Other && string.IsNullOrWhiteSpace(command.MethodDetail))
+            return Result.Failure<AccountPaymentOutcome>(Error.Validation("POS.AccountPayout.MethodDetailRequired", "Describe how the money goes back (for example: bank transfer)."));
+
+        if (customers is null) return Result.Failure<AccountPaymentOutcome>(PosCustomers.Unavailable());
+        var customer = await customers.FindByIdAsync(command.CustomerId, cancellationToken);
+        if (customer is null)
+            return Result.Failure<AccountPaymentOutcome>(Error.NotFound("POS.AccountPayout.CustomerNotFound", "That customer was not found."));
+
+        var payoutId = Guid.NewGuid();
+        Func<Task<Result<decimal>>> commit = () => CommitAsync(command, payoutId, cancellationToken);
+        var committed = atomicOperation is null ? await commit() : await atomicOperation.ExecuteAsync(commit, cancellationToken);
+        if (committed.IsFailure) return Result.Failure<AccountPaymentOutcome>(committed.Error);
+
+        var name = PosReceiptFactory.CustomerName(customer.Code, customer.Name);
+        await businessEvents.TryRecordAsync(BusinessEvent.Create("pos", "account.paid-out", "customer", command.CustomerId.ToString(),
+            $"{Money(command.Amount)} given back by {command.Method.ToString().ToLowerInvariant()} out of the account of {name}; balance now {Money(committed.Value)}.",
+            $"payout={payoutId}"));
+
+        var notices = new List<POSHardwareNotice>();
+        var options = receiptOptions ?? new PosReceiptOptions();
+        if (receiptPrinter is not null)
+        {
+            var receipt = PayOutReceipt(command, payoutId, name, committed.Value, options);
+            await AccountDevices.NoticeIfFailedAsync(notices, "receipt printer", "the paid-out receipt could not be printed", "money was given back",
+                () => receiptPrinter.PrintAsync(receipt, CancellationToken.None));
+        }
+
+        if (options.AutoOpenDrawerOnCashSale && cashDrawer is not null && command.Method == POSPaymentMethod.Cash)
+            await AccountDevices.NoticeIfFailedAsync(notices, "cash drawer", "the cash drawer could not be opened", "money was given back",
+                () => cashDrawer.OpenAsync(CancellationToken.None));
+        return Result.Success(new AccountPaymentOutcome(payoutId, command.Amount, committed.Value, notices));
+    }
+
+    private async Task<Result<decimal>> CommitAsync(PayOutAccountCommand command, Guid payoutId, CancellationToken cancellationToken)
+    {
+        var by = currentUser is { IsAuthenticated: true } me ? me.UserName : null;
+        var note = string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim();
+
+        // the account first: it refuses more than the money in the customer's favour
+        var account = await accountLedger!.PayOutAsync(new AccountMoneyRequest(command.CustomerId, "payout", payoutId, command.Amount, note, by), cancellationToken);
+        if (!account.IsSuccess)
+            return Result.Failure<decimal>(Error.Conflict(account.ErrorCode ?? "POS.AccountPayout.AccountFailed", $"{account.ErrorMessage} Nothing was saved."));
+
+        if (paymentService is not null)
+        {
+            var paid = await paymentService.RecordRefundAsync(new RecordRefundRequest(ReferenceType, payoutId, command.Amount,
+                (PaymentMethodContract)(int)command.Method, command.MethodDetail, by), cancellationToken);
+            if (!paid.IsSuccess)
+                return Result.Failure<decimal>(Error.Failure("POS.AccountPayout.PaymentFailed", $"The money given back could not be recorded: {paid.ErrorMessage} Nothing was saved."));
+        }
+
+        if (command.Method == POSPaymentMethod.Cash && cashRecorder is not null && cashShifts is not null)
+        {
+            var drawer = (cashOptions ?? new PosCashOptions()).DrawerCode;
+            var shift = await cashShifts.GetOpenSessionAsync(drawer, cancellationToken);
+            if (shift is null)
+                return Result.Failure<decimal>(Error.Conflict("POS.AccountPayout.CashDrawerNotOpen",
+                    $"The cash drawer '{drawer}' has no open shift. Open it on the Cash drawer screen, or give the money back by card. Nothing was saved."));
+            if (shift.Balance < command.Amount)
+                return Result.Failure<decimal>(Error.Conflict("POS.AccountPayout.NotEnoughCash",
+                    $"The drawer holds {Money(shift.Balance)}, less than {Money(command.Amount)}. Nothing was saved."));
+
+            var cash = await cashRecorder.RecordMovementAsync(new RecordCashMovementRequest(shift.SessionId, CashMovementKindContract.AccountPayout, command.Amount,
+                Reason: note, ReferenceType: ReferenceType, ReferenceId: payoutId, RecordedBy: by), cancellationToken);
+            if (!cash.IsSuccess)
+                return Result.Failure<decimal>(Error.Failure("POS.AccountPayout.CashFailed", $"The cash could not be taken from the drawer: {cash.ErrorMessage} Nothing was saved."));
+        }
+
+        return Result.Success(account.BalanceAfter);
+    }
+
+    /// <summary>The printer-independent paid-out receipt: the customer, the money given back and how, the balance after it, the signature.</summary>
+    public ReceiptDocument PayOutReceipt(PayOutAccountCommand command, Guid payoutId, string customer, decimal balanceAfter, PosReceiptOptions options)
+    {
+        var clock = timeProvider ?? TimeProvider.System;
+        var method = command.Method == POSPaymentMethod.Other && !string.IsNullOrWhiteSpace(command.MethodDetail)
+            ? $"{command.Method} ({command.MethodDetail.Trim()})"
+            : command.Method.ToString();
+        return new ReceiptDocument(options.StoreName, options.HeaderLines ?? [], "P-" + payoutId.ToString("N")[..8].ToUpperInvariant(),
+            TimeZoneInfo.ConvertTime(clock.GetUtcNow(), clock.LocalTimeZone), currentUser is { IsAuthenticated: true } me ? me.UserName : null, [], command.Amount,
+            new ReceiptPayment(method, command.Amount), options.FooterLines ?? [],
+            Account: new ReceiptAccount(customer, balanceAfter, Note: string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim()) { IsPayOut = true });
+    }
+
+    private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
+}
+
+/// <summary>What the receipt printer or the drawer could not do after money moved (the money stands; a missing device is not a problem).</summary>
+internal static class AccountDevices
+{
+    public static async Task NoticeIfFailedAsync(List<POSHardwareNotice> notices, string device, string what, string done, Func<Task<Result>> call)
+    {
+        Result result;
+        try
+        {
+            result = await HardwareGuard.RunAsync(device, call);
+        }
+        catch (Exception ex)
+        {
+            result = HardwareErrors.Failed(device, ex.Message);
+        }
+
+        if (result.IsFailure && !HardwareErrors.IsNotConfigured(result.Error))
+            notices.Add(new POSHardwareNotice(device, result.Error.Code, $"The {done} and saved, but {what}: {result.Error.Description}"));
+    }
+}

@@ -22,7 +22,8 @@ public sealed record SaleDto(
     IReadOnlyList<SaleItemDto> Items,
     Guid? CustomerId = null,
     string? CustomerCode = null,
-    string? CustomerName = null);
+    string? CustomerName = null,
+    decimal OnAccount = 0m);   // MISS-12c: the part on the customer's account
 
 /// <summary>
 /// DTO representing a single line item within a Sale.

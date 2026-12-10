@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- UI depends on Application (use cases) and Contracts only. NO reference to Infrastructure or Domain. -->
+    <ProjectReference Include="..\CustomerAccounts.Application\CustomerAccounts.Application.csproj" />
+    <ProjectReference Include="..\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Platform.Core\Platform.Core.csproj" />
+    <!-- MISS-12c: the screen declarations, the per-action runner and the view-model base of the shell -->
+    <ProjectReference Include="..\..\..\Platform\Platform.Presentation\Platform.Presentation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\AccountsText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="AccountsText"
+                      StronglyTypedNamespace="CustomerAccounts.UI.Resources"
+                      StronglyTypedFileName="$(IntermediateOutputPath)AccountsText.Designer.cs"
+                      PublicClass="true" />
+  </ItemGroup>
+</Project>

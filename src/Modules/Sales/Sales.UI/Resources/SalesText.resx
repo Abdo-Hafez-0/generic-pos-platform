@@ -49,4 +49,7 @@
   <data name="SummaryWithRefunds" xml:space="preserve">
     <value>Completed sales: {0}, total {1:N2} · refunds {2:N2} · net {3:N2}</value>
   </data>
+  <data name="OnAccount" xml:space="preserve">
+    <value>On account</value>
+  </data>
 </root>

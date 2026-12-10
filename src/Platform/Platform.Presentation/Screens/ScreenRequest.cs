@@ -13,6 +13,9 @@ public static class ScreenRequests
 {
     /// <summary>Return items of a completed sale (the id is the sale's).</summary>
     public const string ReturnSale = "sale.return";
+
+    /// <summary>MISS-12c: the account of a customer (the id is the customer's).</summary>
+    public const string CustomerAccount = "customer.account";
 }
 
 /// <summary>A view model whose screen handles requests (<see cref="ScreenDescriptor.Handles"/>): called after the screen is shown.</summary>

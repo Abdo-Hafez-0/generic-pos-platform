@@ -19,7 +19,8 @@ internal sealed class SalesService(
     ConfirmSaleCommandHandler confirmHandler,
     CompleteSaleCommandHandler completeHandler,
     CancelSaleCommandHandler cancelHandler,
-    RecordReturnCommandHandler returnHandler) : ISalesService
+    RecordReturnCommandHandler returnHandler,
+    RecordReturnToAccountCommandHandler returnToAccountHandler) : ISalesService
 {
     public async Task<CreateSaleResult> CreateSaleAsync(
         string? reference = null,
@@ -69,10 +70,11 @@ internal sealed class SalesService(
     public async Task<SaleOperationResult> CompleteSaleAsync(
         Guid saleId,
         string? transactionReference = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        decimal onAccount = 0m)
     {
         var result = await completeHandler.HandleAsync(
-            new CompleteSaleCommand(saleId, transactionReference), cancellationToken);
+            new CompleteSaleCommand(saleId, transactionReference, onAccount), cancellationToken);
 
         return result.IsSuccess
             ? SaleOperationResult.Success()
@@ -104,5 +106,11 @@ internal sealed class SalesService(
         return RecordReturnResult.Success(recorded.Id.Value, recorded.TotalRefundAmount.Amount,
             recorded.Items.Select(i => new ReturnedLineResult(i.OriginalSaleItemId.Value, i.CatalogProductId, i.ProductName, i.Quantity.Value,
                 i.BackToStock, i.RefundAmount.Amount, i.UnitPrice.Amount)).ToList());
+    }
+
+    public async Task<SaleOperationResult> RecordReturnToAccountAsync(Guid returnId, decimal amount, CancellationToken cancellationToken = default)
+    {
+        var result = await returnToAccountHandler.HandleAsync(new RecordReturnToAccountCommand(returnId, amount), cancellationToken);
+        return result.IsSuccess ? SaleOperationResult.Success() : SaleOperationResult.Failure(result.Error.Code, result.Error.Description);
     }
 }

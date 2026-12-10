@@ -62,6 +62,12 @@ internal sealed class EfCustomerAccountRepository(CustomerAccountsDbContext dbCo
             .OrderBy(e => e.Number)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<AccountEntry>> GetEntriesOfKindsAsync(IReadOnlyCollection<AccountEntryKind> kinds, DateTime from, DateTime to,
+        CancellationToken cancellationToken = default)
+        => await dbContext.Entries.AsNoTracking()
+            .Where(e => kinds.Contains(e.Kind) && e.RecordedAt >= from && e.RecordedAt <= to)
+            .ToListAsync(cancellationToken);
+
     public async Task<decimal> GetBalanceBeforeAsync(CustomerAccountId accountId, DateTime at, CancellationToken cancellationToken = default)
     {
         var last = await dbContext.Entries.AsNoTracking()

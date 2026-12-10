@@ -30,6 +30,14 @@ namespace Reporting.Contracts.Models
         decimal RefundTotal = 0m)   // MISS-10c: the refunds given in the range, on their own day
     {
         public decimal NetTotal => GrandTotal - RefundTotal;
+
+        /// <summary>MISS-12c: put on customers' accounts (less returns back to them) and received for them (less paid out) in the range.</summary>
+        public decimal SoldOnAccount { get; init; }
+
+        public decimal AccountPayments { get; init; }
+
+        /// <summary>MISS-12c: the money that came in - net takings, less what was sold on account, plus the payments on accounts.</summary>
+        public decimal MoneyTaken => NetTotal - SoldOnAccount + AccountPayments;
     }
 
     public sealed record InventorySnapshotData(int StockItemCount, int ProductCount, decimal TotalOnHand, int OutOfStockCount);

@@ -28,6 +28,9 @@ namespace CustomerAccounts.Contracts.Models
         DateTime? DueSince)
     {
         public bool IsOverdue => DueSince is not null;
+
+        /// <summary>MISS-12c: the opening balance was entered (it is entered once).</summary>
+        public bool HasOpening { get; init; }
     }
 
     /// <summary>One line of a statement: the entry and the balance right after it.</summary>
@@ -51,6 +54,29 @@ namespace CustomerAccounts.Contracts.Models
         decimal OpeningBalance,
         IReadOnlyList<AccountStatementLine> Lines,
         decimal ClosingBalance);
+
+    /// <summary>MISS-12c: how money is received for an account or paid out of it at the cash desk (the till module's own methods).</summary>
+    public enum AccountMoneyMethodContract
+    {
+        Cash = 1,
+        Card = 2,
+        BankTransfer = 3
+    }
+
+    /// <summary>MISS-12c: money received for or paid out of an account at the cash desk - its receipt number and the balance after it, or why not (nothing saved).</summary>
+    public sealed record AccountCashDeskResult(bool IsSuccess, string? ReceiptNumber, decimal BalanceAfter, string? ErrorCode, string? ErrorMessage, string? DeviceNotice = null)
+    {
+        public static AccountCashDeskResult Success(string receiptNumber, decimal balanceAfter, string? deviceNotice = null)
+            => new(true, receiptNumber, balanceAfter, null, null, deviceNotice);
+
+        public static AccountCashDeskResult Failure(string errorCode, string errorMessage) => new(false, null, 0m, errorCode, errorMessage);
+    }
+
+    /// <summary>MISS-12c: the money that moved through all accounts in a period - received (payments, deposits) and paid back out.</summary>
+    public sealed record AccountMoneyTotals(decimal Received, decimal PaidOut)
+    {
+        public decimal Net => Received - PaidOut;
+    }
 
     /// <summary>
     /// Puts a sale (or the part of one) on the customer's account. <see cref="AllowOverLimit"/>: the seller holds the "over the limit"
@@ -103,6 +129,9 @@ namespace CustomerAccounts.Contracts.Interfaces
 
         /// <summary>How much of a refund from <paramref name="saleId"/> would go to the account (the rest is given back in cash or card).</summary>
         Task<decimal> GetReturnAccountPartAsync(Guid customerId, Guid saleId, decimal refundAmount, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-12c: the money received for and paid out of all accounts between two times (UTC, both included).</summary>
+        Task<AccountMoneyTotals> GetMoneyBetweenAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
     }
 
     /// <summary>
@@ -119,5 +148,24 @@ namespace CustomerAccounts.Contracts.Interfaces
         Task<AccountEntryOutcome> RecordReturnAsync(AccountReturnRequest request, CancellationToken cancellationToken = default);
 
         Task<AccountEntryOutcome> PayOutAsync(AccountMoneyRequest request, CancellationToken cancellationToken = default);
+    }
+
+    /// <summary>
+    /// MISS-12c (owner, 2026-12-10): the cash desk that takes money for an account and pays it out - implemented by the TILL module (POS), which
+    /// records the payment, moves the cash in this computer's drawer and prints the receipt, in one transaction. The Customer accounts screen
+    /// uses it when the till is installed; this module never depends on the till.
+    /// </summary>
+    public interface IAccountCashDesk
+    {
+        /// <summary>The signed-in person may take and pay out money here (the till's own permission).</summary>
+        Task<bool> CanUseAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>A payment or deposit received for the customer's account; anything above what they owe stays in their favour.</summary>
+        Task<AccountCashDeskResult> ReceiveAsync(Guid customerId, decimal amount, AccountMoneyMethodContract method, string? note = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>Money in the customer's favour given back to them (never more than what is in their favour).</summary>
+        Task<AccountCashDeskResult> PayOutAsync(Guid customerId, decimal amount, AccountMoneyMethodContract method, string? note = null,
+            CancellationToken cancellationToken = default);
     }
 }

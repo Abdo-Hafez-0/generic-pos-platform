@@ -29,6 +29,7 @@ public sealed class CustomersViewModel : ViewModelBase, INavigationAware
     public const int PageSize = 200;
 
     private readonly IUiActionRunner _runner;
+    private readonly IShellNavigation? _shell;
     private string _searchText = string.Empty;
     private bool _showInactive;
     private CustomerRow? _selected;
@@ -41,9 +42,13 @@ public sealed class CustomersViewModel : ViewModelBase, INavigationAware
     private string _editPhone = string.Empty;
     private string _editNotes = string.Empty;
 
-    public CustomersViewModel(IUiActionRunner runner)
+    public CustomersViewModel(IUiActionRunner runner, IShellNavigation? shell = null)
     {
         _runner = runner;
+        _shell = shell;
+        // MISS-12c (owner's choice): the customer's account, on the screen that handles it (Customers knows nothing of accounts)
+        AccountRowCommand = Command<CustomerRow>(row => row is null ? Task.CompletedTask : _shell!.OpenForAsync(new ScreenRequest(ScreenRequests.CustomerAccount, row.Customer.CustomerId)),
+            row => row is not null && HasAccounts);
         SearchCommand = Command(() => LoadAsync(CancellationToken.None));
         NewCommand = Command(() => { OpenEditor(null); return Task.CompletedTask; }, () => !IsEditorOpen);
         SaveCommand = Command(SaveAsync, () => IsEditorOpen && !string.IsNullOrWhiteSpace(EditName) && (!IsNew || !string.IsNullOrWhiteSpace(EditCode)));
@@ -63,6 +68,10 @@ public sealed class CustomersViewModel : ViewModelBase, INavigationAware
     public ICommand EditRowCommand { get; }
     public ICommand DeactivateRowCommand { get; }
     public ICommand ReactivateRowCommand { get; }
+    public ICommand AccountRowCommand { get; }
+
+    /// <summary>MISS-12c: a screen the signed-in user may open shows customers' accounts ("Account..." is offered only then).</summary>
+    public bool HasAccounts => _shell?.CanOpenFor(ScreenRequests.CustomerAccount) == true;
 
     public string SearchText { get => _searchText; set => Set(ref _searchText, value); }
     public bool ShowInactive { get => _showInactive; set => Set(ref _showInactive, value); }
@@ -79,7 +88,11 @@ public sealed class CustomersViewModel : ViewModelBase, INavigationAware
     public string EditPhone { get => _editPhone; set => Set(ref _editPhone, value); }
     public string EditNotes { get => _editNotes; set => Set(ref _editNotes, value); }
 
-    public Task OnNavigatedToAsync(CancellationToken cancellationToken = default) => BusyAsync(() => LoadAsync(cancellationToken));
+    public Task OnNavigatedToAsync(CancellationToken cancellationToken = default)
+    {
+        Raise(nameof(HasAccounts));
+        return BusyAsync(() => LoadAsync(cancellationToken));
+    }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {

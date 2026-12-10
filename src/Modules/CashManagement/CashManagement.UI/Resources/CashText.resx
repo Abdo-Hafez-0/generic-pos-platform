@@ -39,4 +39,7 @@
   <data name="FloatInvalid" xml:space="preserve"><value>Enter the opening float as zero or more.</value></data>
   <data name="CountInvalid" xml:space="preserve"><value>Enter the counted cash as zero or more.</value></data>
   <data name="DrawerRequired" xml:space="preserve"><value>Enter the drawer code.</value></data>
+  <data name="AccountPayout" xml:space="preserve">
+    <value>Account pay-out</value>
+  </data>
 </root>

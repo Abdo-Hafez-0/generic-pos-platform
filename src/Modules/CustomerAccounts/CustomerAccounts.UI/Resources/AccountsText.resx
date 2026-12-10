@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ScreenTitle" xml:space="preserve">
+    <value>Customer accounts</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>Code, name or phone</value>
+  </data>
+  <data name="OnlyOwing" xml:space="preserve">
+    <value>Only owing</value>
+  </data>
+  <data name="OnlyOverdue" xml:space="preserve">
+    <value>Only overdue</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Owes" xml:space="preserve">
+    <value>Owes</value>
+  </data>
+  <data name="InFavour" xml:space="preserve">
+    <value>In their favour</value>
+  </data>
+  <data name="Limit" xml:space="preserve">
+    <value>Limit</value>
+  </data>
+  <data name="Available" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="DueSince" xml:space="preserve">
+    <value>Due since</value>
+  </data>
+  <data name="DaysToPay" xml:space="preserve">
+    <value>Days to pay</value>
+  </data>
+  <data name="NoCredit" xml:space="preserve">
+    <value>No credit</value>
+  </data>
+  <data name="OverdueSince" xml:space="preserve">
+    <value>{0:N2} overdue since {1}</value>
+  </data>
+  <data name="NoResults" xml:space="preserve">
+    <value>No customers found.</value>
+  </data>
+  <data name="NoneOwing" xml:space="preserve">
+    <value>No customer owes anything.</value>
+  </data>
+  <data name="NoneOverdue" xml:space="preserve">
+    <value>No account is overdue.</value>
+  </data>
+  <data name="Statement" xml:space="preserve">
+    <value>Statement</value>
+  </data>
+  <data name="ReceivePayment" xml:space="preserve">
+    <value>Receive payment…</value>
+  </data>
+  <data name="PayOut" xml:space="preserve">
+    <value>Pay out…</value>
+  </data>
+  <data name="CreditTerms" xml:space="preserve">
+    <value>Credit terms…</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>Opening balance…</value>
+  </data>
+  <data name="TermsTitle" xml:space="preserve">
+    <value>Credit terms</value>
+  </data>
+  <data name="OpeningTitle" xml:space="preserve">
+    <value>Opening balance</value>
+  </data>
+  <data name="ReceiveTitle" xml:space="preserve">
+    <value>Receive a payment or deposit</value>
+  </data>
+  <data name="PayOutTitle" xml:space="preserve">
+    <value>Give money in their favour back</value>
+  </data>
+  <data name="CreditLimit" xml:space="preserve">
+    <value>Credit limit (0 = no credit)</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="OpeningHint" xml:space="preserve">
+    <value>What they owe from before; a minus for money in their favour. Entered once.</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="PaidBy" xml:space="preserve">
+    <value>Paid by</value>
+  </data>
+  <data name="Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Card" xml:space="preserve">
+    <value>Card</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>Bank transfer</value>
+  </data>
+  <data name="CashNote" xml:space="preserve">
+    <value>Cash goes into (or out of) this computer's cash drawer.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TakePayment" xml:space="preserve">
+    <value>Take payment</value>
+  </data>
+  <data name="PayOutButton" xml:space="preserve">
+    <value>Pay out</value>
+  </data>
+  <data name="TermsInvalid" xml:space="preserve">
+    <value>Enter a credit limit (0 or more, at most 2 decimals) and the days to pay (1 to 365).</value>
+  </data>
+  <data name="AmountInvalid" xml:space="preserve">
+    <value>Enter an amount with at most 2 decimals.</value>
+  </data>
+  <data name="TermsSaved" xml:space="preserve">
+    <value>Credit terms saved for {0}.</value>
+  </data>
+  <data name="OpeningSaved" xml:space="preserve">
+    <value>Opening balance entered for {0}.</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>{0:N2} received, receipt {1}. {2}</value>
+  </data>
+  <data name="PaidOut" xml:space="preserve">
+    <value>{0:N2} paid out, receipt {1}. {2}</value>
+  </data>
+  <data name="BalanceNowOwes" xml:space="preserve">
+    <value>They owe {0:N2} now.</value>
+  </data>
+  <data name="BalanceNowNothing" xml:space="preserve">
+    <value>They owe nothing now.</value>
+  </data>
+  <data name="BalanceNowInFavour" xml:space="preserve">
+    <value>{0:N2} is in their favour now.</value>
+  </data>
+  <data name="StatementOf" xml:space="preserve">
+    <value>Statement - {0}</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="BackToAccounts" xml:space="preserve">
+    <value>Back to accounts</value>
+  </data>
+  <data name="OpeningLine" xml:space="preserve">
+    <value>Balance at the start</value>
+  </data>
+  <data name="ClosingLine" xml:space="preserve">
+    <value>Balance at the end</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="Charged" xml:space="preserve">
+    <value>Charged</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="By" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="KindOpening" xml:space="preserve">
+    <value>Opening balance</value>
+  </data>
+  <data name="KindSale" xml:space="preserve">
+    <value>Sale</value>
+  </data>
+  <data name="KindPayment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="KindReturn" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="KindPaidOut" xml:space="preserve">
+    <value>Paid out</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>Nothing happened on this account in that period.</value>
+  </data>
+  <data name="PeriodInvalid" xml:space="preserve">
+    <value>The end of the period is before its start.</value>
+  </data>
+  <data name="ActionFailed" xml:space="preserve">
+    <value>That did not work. Try again.</value>
+  </data>
+</root>

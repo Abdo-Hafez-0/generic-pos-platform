@@ -6,7 +6,8 @@ namespace CashManagement.Contracts.Models
         PayOut = 2,
         CashSale = 3,
         CashRefund = 4,
-        AccountPayment = 5   // MISS-12b: cash a customer paid towards their account
+        AccountPayment = 5,   // MISS-12b: cash a customer paid towards their account
+        AccountPayout = 6     // MISS-12c: money in a customer's favour given back in cash
     }
 
     /// <summary>Read model of a cash drawer session. Never exposes CashManagement.Domain types.</summary>

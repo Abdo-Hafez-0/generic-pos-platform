@@ -69,7 +69,11 @@ internal sealed class ReportProvider(
 
     private static SalesReportData ToData(SalesReportDto d)
         => new(d.From, d.To, d.SaleCount, d.GrandTotal, d.AverageSale, d.Days.Select(x => new DailySalesData(x.Date, x.SaleCount, x.Total, x.Refunds)).ToList(), d.IsTruncated,
-            d.RefundTotal);
+            d.RefundTotal)
+        {
+            SoldOnAccount = d.SoldOnAccount,   // MISS-12c
+            AccountPayments = d.AccountPayments,
+        };
 
     private static InventorySnapshotData ToData(InventorySnapshotDto d) => new(d.StockItemCount, d.ProductCount, d.TotalOnHand, d.OutOfStockCount);
 

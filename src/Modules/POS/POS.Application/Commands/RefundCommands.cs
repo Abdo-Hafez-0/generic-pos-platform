@@ -241,6 +241,13 @@ public sealed class RefundSaleCommandHandler(
                     $"The return could not go to the customer's account: {account.ErrorMessage} Nothing was saved."));
             toAccount = account.Amount;
             if (account.EntryId is not null) balanceAfter = account.BalanceAfter;
+            if (toAccount > 0m)   // MISS-12c: Sales keeps the part back to the account (Sales history, the overview's money taken)
+            {
+                var noted = await salesService.RecordReturnToAccountAsync(recorded.ReturnId, toAccount, cancellationToken);
+                if (!noted.IsSuccess)
+                    return Result.Failure<RefundOutcome>(Error.Failure("POS.Refund.AccountFailed",
+                        $"The return could not go to the customer's account: {noted.ErrorMessage} Nothing was saved."));
+            }
         }
 
         var givenBack = recorded.RefundTotal - toAccount;

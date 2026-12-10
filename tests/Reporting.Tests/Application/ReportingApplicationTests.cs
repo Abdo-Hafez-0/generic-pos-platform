@@ -22,7 +22,8 @@ public sealed class ReportingApplicationTests
 
     // ------------------------------------------------------------------ stubs of the other modules' read contracts
 
-    private sealed class StubSales(IReadOnlyList<SaleSummaryResult> sales, IReadOnlyList<RefundGivenResult>? refunds = null) : ISalesReader
+    private sealed class StubSales(IReadOnlyList<SaleSummaryResult> sales, IReadOnlyList<RefundGivenResult>? refunds = null,
+        IReadOnlyDictionary<Guid, decimal>? onAccount = null) : ISalesReader
     {
         public (DateTime From, DateTime To)? LastRange { get; private set; }
 
@@ -37,7 +38,7 @@ public sealed class ReportingApplicationTests
             LastRange = (fromUtc, toUtc);
             return Task.FromResult<IReadOnlyList<CompletedSaleResult>>(sales
                 .Where(x => x.Status == SaleStatusContract.Completed && x.CompletedAt is { } at && at >= fromUtc && at <= toUtc)
-                .Select(x => new CompletedSaleResult(x.SaleId, x.CompletedAt!.Value, x.GrandTotal, 0m)).ToList());
+                .Select(x => new CompletedSaleResult(x.SaleId, x.CompletedAt!.Value, x.GrandTotal, 0m, onAccount?.GetValueOrDefault(x.SaleId) ?? 0m)).ToList());
         }
 
         public Task<ReturnableSaleResult?> GetReturnableAsync(Guid saleId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -207,6 +208,42 @@ public sealed class ReportingApplicationTests
 
         Assert.Equal((12m, 2.5m, 9.5m), (r.Value.GrandTotal, r.Value.RefundTotal, r.Value.NetTotal));
         Assert.Equal(2.5m, r.Value.Days.Single(d => d.Date == DateOnly.FromDateTime(Jan1.AddDays(2))).Refunds);
+    }
+
+    /// <summary>MISS-12c: the accounts module as the report sees it - the money through all accounts in a range.</summary>
+    private sealed class StubAccounts(decimal received, decimal paidOut) : CustomerAccounts.Contracts.Interfaces.ICustomerAccountReader
+    {
+        public Task<CustomerAccounts.Contracts.Models.AccountMoneyTotals> GetMoneyBetweenAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
+            => Task.FromResult(new CustomerAccounts.Contracts.Models.AccountMoneyTotals(received, paidOut));
+
+        public Task<CustomerAccounts.Contracts.Models.CustomerAccountResult> GetAccountAsync(Guid customerId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CustomerAccounts.Contracts.Models.CustomerAccountResult>> GetAccountsAsync(IReadOnlyCollection<Guid>? customerIds = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<CustomerAccounts.Contracts.Models.AccountStatementResult> GetStatementAsync(Guid customerId, DateTime from, DateTime to, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<decimal> GetReturnAccountPartAsync(Guid customerId, Guid saleId, decimal refundAmount, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task SalesReport_shows_sales_on_account_apart_from_the_money_taken()
+    {
+        // MISS-12c (owner's formula): money taken = net takings - sold on account + payments on accounts
+        var onAccount = Sale(SaleStatusContract.Completed, 40m, Jan1.AddDays(1));
+        var sales = new[] { onAccount, Sale(SaleStatusContract.Completed, 60m, Jan1.AddDays(2)) };
+        var refunds = new[] { new RefundGivenResult(Guid.NewGuid(), onAccount.SaleId, Jan1.AddDays(3), 10m, ToAccount: 10m) };
+        await using var sp = Build(s =>
+        {
+            s.AddSingleton<ISalesReader>(new StubSales(sales, refunds, new Dictionary<Guid, decimal> { [onAccount.SaleId] = 40m }));
+            s.AddSingleton<CustomerAccounts.Contracts.Interfaces.ICustomerAccountReader>(new StubAccounts(received: 25m, paidOut: 5m));
+        });
+
+        var r = (await sp.GetRequiredService<GetSalesReportQueryHandler>().HandleAsync(new GetSalesReportQuery(Jan1, Jan31))).Value;
+
+        Assert.Equal((90m, 30m, 20m, 80m), (r.NetTotal, r.SoldOnAccount, r.AccountPayments, r.MoneyTaken));
+        Assert.True(r.HasAccounts);
+
+        await using var without = Build(s => s.AddSingleton<ISalesReader>(new StubSales(sales, refunds)));
+        var plain = (await without.GetRequiredService<GetSalesReportQueryHandler>().HandleAsync(new GetSalesReportQuery(Jan1, Jan31))).Value;
+        Assert.False(plain.HasAccounts);
+        Assert.Equal(plain.NetTotal, plain.MoneyTaken);
     }
 
     [Fact]

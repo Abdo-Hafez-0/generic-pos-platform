@@ -29,7 +29,8 @@ namespace Sales.Application.Commands;
 /// </summary>
 public sealed record CompleteSaleCommand(
     Guid SaleId,
-    string? TransactionReference = null);
+    string? TransactionReference = null,
+    decimal OnAccount = 0m);   // MISS-12c: the part on the customer's account (the till's snapshot)
 
 public sealed class CompleteSaleCommandHandler(
     ISaleRepository saleRepository,
@@ -49,7 +50,7 @@ public sealed class CompleteSaleCommandHandler(
                 $"Sale '{command.SaleId}' was not found."));
 
         // 2. Complete the sale (transitions Confirmed -> Completed, freezes historical data)
-        var completeResult = sale.Complete();
+        var completeResult = sale.Complete(command.OnAccount);
         if (completeResult.IsFailure)
             return Result.Failure<Guid>(completeResult.Error);
 

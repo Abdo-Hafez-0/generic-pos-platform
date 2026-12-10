@@ -55,6 +55,12 @@ public sealed class Sale
     public string? CustomerCode { get; private set; }
     public string? CustomerName { get; private set; }
 
+    /// <summary>
+    /// MISS-12c: how much of the sale went on the customer's account - a snapshot handed over by the till at completion (Sales never asks
+    /// the accounts module); 0 = all paid. Sales history and the reports show it apart from the money taken.
+    /// </summary>
+    public decimal OnAccount { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
@@ -217,8 +223,13 @@ public sealed class Sale
     /// Completes the sale. Transitions from Confirmed to Completed.
     /// After completion, the sale and its items are frozen (historical record).
     /// </summary>
-    public Result Complete()
+    public Result Complete(decimal onAccount = 0m)
     {
+        if (onAccount < 0m || onAccount > GrandTotal.Amount)
+            return Result.Failure(Error.Validation("Sales.Sale.OnAccountInvalid", "The part on the customer's account must be between 0 and the sale's total."));
+        if (onAccount > 0m && CustomerId is null)
+            return Result.Failure(Error.Validation("Sales.Sale.OnAccountNeedsCustomer", "Only a sale made to a customer can go on an account."));
+
         if (Status != SaleStatus.Confirmed)
             return Result.Failure(Error.Conflict(
                 "Sales.Sale.CannotComplete",
@@ -231,6 +242,7 @@ public sealed class Sale
 
         var now = DateTime.UtcNow;
         Status = SaleStatus.Completed;
+        OnAccount = onAccount;
         CompletedAt = now;
         UpdatedAt = now;
 

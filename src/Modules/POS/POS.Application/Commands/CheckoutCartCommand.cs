@@ -374,7 +374,7 @@ public sealed class CheckoutCartCommandHandler(
         }
 
         // 7. Complete the sale
-        var completed = await salesService.CompleteSaleAsync(saleId, command.TransactionReference, cancellationToken);
+        var completed = await salesService.CompleteSaleAsync(saleId, command.TransactionReference, cancellationToken, onAccount);   // MISS-12c: Sales keeps the part on account
         if (!completed.IsSuccess)
             return Result.Failure<Committed>(Error.Failure(
                 "POS.Checkout.CompleteSaleFailed",

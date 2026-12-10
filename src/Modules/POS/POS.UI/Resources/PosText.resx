@@ -452,4 +452,10 @@
   <data name="PaymentScanIgnored" xml:space="preserve">
     <value>A scan is not added to the sale while a payment is being taken.</value>
   </data>
+  <data name="PrintStatement" xml:space="preserve">
+    <value>Print statement</value>
+  </data>
+  <data name="StatementPrinted" xml:space="preserve">
+    <value>The statement was printed.</value>
+  </data>
 </root>

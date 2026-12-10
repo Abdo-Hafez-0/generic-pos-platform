@@ -212,6 +212,25 @@ public sealed class EscPosReceiptTests
     }
 
     [Fact]
+    public void A_slip_prints_the_shops_header_its_own_title_and_lines_and_the_footer_but_nothing_of_a_sale()
+    {
+        // MISS-12d: the short statement
+        var slip = new ReceiptSlip("*** STATEMENT ***", [new("Customer", "C001 Sara"), new("", Rule: true), new("BALANCE OWED", "87.50", Bold: true), new("Limit 600.00 - available 512.50")]);
+        var receipt = new ReceiptDocument("Corner Shop", ["12 Main Street"], "ST-1", new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), "owner", [], 87.5m, null,
+            ["Thank you!"], Slip: slip);
+
+        var lines = Render(receipt, width: 32).Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+
+        Assert.Contains(lines, l => l.Contains("12 Main Street"));
+        Assert.Single(lines, l => l.Contains("*** STATEMENT ***"));
+        Assert.EndsWith("C001 Sara", lines.Single(l => l.Contains("Customer")).TrimEnd());
+        Assert.EndsWith("87.50", lines.Single(l => l.Contains("BALANCE OWED")).TrimEnd());
+        Assert.Contains(lines, l => l.Contains("Limit 600.00 - available 512.50"));
+        Assert.True(Array.FindIndex(lines, l => l.Contains("Thank you!")) > Array.FindIndex(lines, l => l.Contains("Limit")));
+        Assert.DoesNotContain(lines, l => l.Contains("TOTAL") || l.Contains("Receipt") || l.Contains("Cashier"));
+    }
+
+    [Fact]
     public void AReprint_SaysItIsACopy_AndTheOriginalDoesNot()
     {
         // MISS-07c: the copy line comes right after the heading, before the items

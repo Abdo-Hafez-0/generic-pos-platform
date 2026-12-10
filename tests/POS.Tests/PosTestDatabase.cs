@@ -111,6 +111,7 @@ public sealed class PosTestDatabase : IAsyncDisposable
         services.AddTransient<ReturnableSaleQueryHandler>();   // MISS-10b
         services.AddTransient<ReceiveAccountPaymentCommandHandler>();   // MISS-12b
         services.AddTransient<GetTillCustomerAccountQueryHandler>();   // MISS-12b
+        services.AddTransient<PrintAccountStatementCommandHandler>();   // MISS-12d
 
         var provider = services.BuildServiceProvider();
 

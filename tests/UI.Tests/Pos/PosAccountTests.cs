@@ -197,6 +197,20 @@ public sealed class PosAccountTests
     }
 
     [Fact]
+    public async Task Print_statement_on_the_account_line_prints_the_attached_customers_short_statement()
+    {
+        // MISS-12d (owner's choice)
+        await SellingToAhmedAsync(Account(limit: 500m, balance: 120m));
+
+        await Run(_vm.PrintStatementCommand);
+
+        Assert.Contains($"statement:{_ahmed.CustomerId}", _till.Calls);
+        Assert.Equal(PosText.StatementPrinted, _vm.StatusMessage);
+        await Run(_vm.RemoveCustomerCommand);
+        Assert.False(_vm.PrintStatementCommand.CanExecute(null));            // no customer, no statement
+    }
+
+    [Fact]
     public async Task A_return_of_a_sale_to_a_customer_says_what_comes_off_the_account_and_offers_Keep_on_account()
     {
         _till.AddWarehouse("Main shop");

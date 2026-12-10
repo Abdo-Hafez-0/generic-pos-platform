@@ -43,6 +43,9 @@ namespace CustomerAccounts.Application.Repositories
         Task<IReadOnlyList<CustomerAccount>> ListAsync(IReadOnlyCollection<Guid>? customerIds, CancellationToken cancellationToken = default);
 
         /// <summary>MISS-12c: the entries of these kinds on every account, recorded from <paramref name="from"/> (included) to <paramref name="to"/> (included).</summary>
+        /// <summary>MISS-12d: the last <paramref name="count"/> entries of the account, oldest first.</summary>
+        Task<IReadOnlyList<AccountEntry>> GetLastEntriesAsync(CustomerAccountId accountId, int count, CancellationToken cancellationToken = default);
+
         Task<IReadOnlyList<AccountEntry>> GetEntriesOfKindsAsync(IReadOnlyCollection<AccountEntryKind> kinds, DateTime from, DateTime to, CancellationToken cancellationToken = default);
     }
 }

@@ -62,6 +62,14 @@ internal sealed class EfCustomerAccountRepository(CustomerAccountsDbContext dbCo
             .OrderBy(e => e.Number)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<AccountEntry>> GetLastEntriesAsync(CustomerAccountId accountId, int count, CancellationToken cancellationToken = default)
+        => (await dbContext.Entries.AsNoTracking()
+                .Where(e => e.AccountId == accountId)
+                .OrderByDescending(e => e.Number)
+                .Take(Math.Max(1, count))
+                .ToListAsync(cancellationToken))
+            .OrderBy(e => e.Number).ToList();
+
     public async Task<IReadOnlyList<AccountEntry>> GetEntriesOfKindsAsync(IReadOnlyCollection<AccountEntryKind> kinds, DateTime from, DateTime to,
         CancellationToken cancellationToken = default)
         => await dbContext.Entries.AsNoTracking()

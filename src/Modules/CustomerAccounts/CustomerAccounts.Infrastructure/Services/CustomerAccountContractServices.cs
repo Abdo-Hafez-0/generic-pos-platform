@@ -72,3 +72,21 @@ internal sealed class CustomerAccountLedger(CustomerAccountLedgerOperations oper
         return AccountEntryOutcome.Success(entry?.Id.Value, entry is null ? 0m : Math.Abs(entry.Amount), balance);
     }
 }
+
+/// <summary>MISS-12d: implements IAccountStatementSlips (the till asks after its own permission check; an unexpected failure is a plain sentence).</summary>
+internal sealed class AccountStatementSlips(CustomerAccounts.Application.Printing.PrintStatementSlipCommandHandler print, ILogger<AccountStatementSlips>? logger = null) : IAccountStatementSlips
+{
+    public async Task<(bool IsSuccess, string? ErrorMessage)> PrintShortAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var printed = await print.ExecuteAsync(new CustomerAccounts.Application.Printing.PrintStatementSlipCommand(customerId), cancellationToken);
+            return printed.IsSuccess ? (true, null) : (false, printed.Error.Description);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            (logger ?? (ILogger)NullLogger.Instance).LogError(ex, "The short statement of customer {CustomerId} could not be printed.", customerId);
+            return (false, "The statement could not be printed. Try again; if it keeps failing, contact support.");
+        }
+    }
+}

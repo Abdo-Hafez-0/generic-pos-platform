@@ -76,4 +76,7 @@ public interface IPOSService
     /// </summary>
     Task<POSAccountPaymentResult> ReceiveAccountPaymentAsync(Guid customerId, decimal amount, POSPaymentMethod method, string? methodDetail = null,
         string? note = null, CancellationToken cancellationToken = default);
+
+    /// <summary>MISS-12d: the customer's short statement on the receipt printer (the balance before, the last 10 entries, the balance now).</summary>
+    Task<POSOperationResult> PrintAccountStatementAsync(Guid customerId, CancellationToken cancellationToken = default);
 }

@@ -151,6 +151,15 @@ namespace CustomerAccounts.Contracts.Interfaces
     }
 
     /// <summary>
+    /// MISS-12d: the customer's short statement on this computer's receipt printer (the till's "Print statement", for the customer attached
+    /// to its sale - the till checks its own permission first). Succeeds, or says why not in a plain sentence.
+    /// </summary>
+    public interface IAccountStatementSlips
+    {
+        Task<(bool IsSuccess, string? ErrorMessage)> PrintShortAsync(Guid customerId, CancellationToken cancellationToken = default);
+    }
+
+    /// <summary>
     /// MISS-12c (owner, 2026-12-10): the cash desk that takes money for an account and pays it out - implemented by the TILL module (POS), which
     /// records the payment, moves the cash in this computer's drawer and prints the receipt, in one transaction. The Customer accounts screen
     /// uses it when the till is installed; this module never depends on the till.

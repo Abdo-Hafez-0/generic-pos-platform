@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>*** كشف حساب ***</value>
+  </data>
+  <data name="Customer" xml:space="preserve">
+    <value>العميل</value>
+  </data>
+  <data name="Printed" xml:space="preserve">
+    <value>طُبع في</value>
+  </data>
+  <data name="BalanceBefore" xml:space="preserve">
+    <value>الرصيد السابق</value>
+  </data>
+  <data name="Opening" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Sale" xml:space="preserve">
+    <value>بيع</value>
+  </data>
+  <data name="Payment" xml:space="preserve">
+    <value>سداد</value>
+  </data>
+  <data name="Return" xml:space="preserve">
+    <value>إرجاع</value>
+  </data>
+  <data name="PaidOut" xml:space="preserve">
+    <value>صرف</value>
+  </data>
+  <data name="BalanceOwed" xml:space="preserve">
+    <value>الرصيد المستحق</value>
+  </data>
+  <data name="InYourFavour" xml:space="preserve">
+    <value>رصيد لصالحك</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
+  <data name="OverdueSince" xml:space="preserve">
+    <value>متأخر منذ {0}</value>
+  </data>
+  <data name="LimitLine" xml:space="preserve">
+    <value>الحد {0} - المتاح {1}</value>
+  </data>
+  <data name="NoCredit" xml:space="preserve">
+    <value>بلا آجل</value>
+  </data>
+  <data name="NoEntries" xml:space="preserve">
+    <value>لا حركات على الحساب بعد.</value>
+  </data>
+</root>

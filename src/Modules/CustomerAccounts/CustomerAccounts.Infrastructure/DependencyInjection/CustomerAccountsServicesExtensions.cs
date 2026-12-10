@@ -32,6 +32,10 @@ public static class CustomerAccountsServicesExtensions
         });
 
         services.AddCustomerAccountsCore();
+        // MISS-12d: the shop's name and receipt lines on the printed statement (the till's "PosReceipt" settings)
+        var printOptions = new CustomerAccounts.Application.Printing.StatementPrintOptions();
+        configuration.GetSection(CustomerAccounts.Application.Printing.StatementPrintOptions.SectionName).Bind(printOptions);
+        services.AddSingleton(printOptions);
 
         services.AddSingleton<IModule, CustomerAccountsModule>();
         services.AddHostedService<CustomerAccountsDatabaseInitializer>();
@@ -52,6 +56,8 @@ public static class CustomerAccountsServicesExtensions
         services.AddTransient<CustomerAccounts.Application.Queries.GetReturnAccountPartQueryHandler>();
         services.AddTransient<CustomerAccounts.Application.Queries.GetAccountMoneyQueryHandler>();   // MISS-12c
         services.AddTransient<CustomerAccounts.Application.Queries.ListAccountRowsQueryHandler>();   // MISS-12c
+        services.AddTransient<CustomerAccounts.Application.Printing.PrintStatementSlipCommandHandler>();   // MISS-12d
+        services.AddScoped<CustomerAccounts.Contracts.Interfaces.IAccountStatementSlips, CustomerAccounts.Infrastructure.Services.AccountStatementSlips>();
         services.AddTransient<CustomerAccounts.Application.Commands.SetCreditTermsCommandHandler>();
         services.AddTransient<CustomerAccounts.Application.Commands.SetOpeningBalanceCommandHandler>();
         services.AddTransient<CustomerAccounts.Application.Commands.CustomerAccountLedgerOperations>();

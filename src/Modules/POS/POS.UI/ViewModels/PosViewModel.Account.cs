@@ -30,6 +30,7 @@ public sealed partial class PosViewModel
     public ICommand PutOnAccountCommand { get; private set; } = null!;
     public ICommand StartAccountPaymentCommand { get; private set; } = null!;
     public ICommand TakeAccountPaymentCommand { get; private set; } = null!;
+    public ICommand PrintStatementCommand { get; private set; } = null!;
 
     private void InitAccount()
     {
@@ -37,6 +38,7 @@ public sealed partial class PosViewModel
         PutOnAccountCommand = Command(PutOnAccountAsync, () => CanPutOnAccount);
         StartAccountPaymentCommand = Command(() => { EnterPaymentMode(); return Task.CompletedTask; }, () => HasAccountLine && !IsReturnMode && !IsPaymentMode);
         TakeAccountPaymentCommand = Command(TakeAccountPaymentAsync, () => CanTakeAccountPayment);
+        PrintStatementCommand = Command(PrintStatementAsync, () => HasAccountLine && !IsReturnMode && !IsPaymentMode);
     }
 
     // ---- the attached customer's account line
@@ -227,6 +229,21 @@ public sealed partial class PosViewModel
         HardwareMessage = taken.Value.HardwareNotices is { Count: > 0 } notices ? string.Join(" ", notices.Select(n => n.Message)) : null;
         StatusMessage = string.Format(CultureInfo.CurrentCulture, PosText.AccountPaymentReceived, taken.Value.Amount, AccountPaymentMethod.Text,
             Ltr(taken.Value.ReceiptNumber), BalanceNow(taken.Value.BalanceAfter));
+    }
+
+    /// <summary>MISS-12d (owner's choice): the attached customer's short statement on the receipt printer.</summary>
+    private async Task PrintStatementAsync()
+    {
+        if (_cartCustomerId is not { } customerId) return;
+        var printed = await _runner.QueryAsync((scope, ct) => scope.Get<IPOSService>().PrintAccountStatementAsync(customerId, ct));
+        if (!Accept(printed)) return;
+        if (!printed.Value.IsSuccess)
+        {
+            Fail(printed.Value.ErrorMessage);
+            return;
+        }
+
+        StatusMessage = PosText.StatementPrinted;
     }
 
     // ---- a return of a sale made to a customer

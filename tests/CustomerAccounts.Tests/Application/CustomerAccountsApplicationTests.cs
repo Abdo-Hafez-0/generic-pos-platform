@@ -55,7 +55,8 @@ internal sealed class SignedIn(string userName) : ICurrentUser
 }
 
 /// <summary>The module's real services on an in-memory database, with the Customers lookup, the audit sink, the clock and the user as stubs.</summary>
-internal sealed class AccountsFixture(TestModuleDatabase<CustomerAccountsDbContext> db, StubCustomers customers, RecordingBusinessEvents events, TestClock clock)
+internal sealed class AccountsFixture(TestModuleDatabase<CustomerAccountsDbContext> db, StubCustomers customers, RecordingBusinessEvents events, TestClock clock,
+    global::Tests.Common.Hardware.FakeReceiptPrinter printer)
     : IAsyncDisposable
 {
     public TestModuleDatabase<CustomerAccountsDbContext> Db { get; } = db;
@@ -63,11 +64,15 @@ internal sealed class AccountsFixture(TestModuleDatabase<CustomerAccountsDbConte
     public RecordingBusinessEvents Events { get; } = events;
     public TestClock Clock { get; } = clock;
 
+    /// <summary>MISS-12d: the receipt printer the short statements go to.</summary>
+    public global::Tests.Common.Hardware.FakeReceiptPrinter Printer { get; } = printer;
+
     public static async Task<AccountsFixture> StartAsync(IAuthorizationService? authorization = null)
     {
         var customers = new StubCustomers();
         var events = new RecordingBusinessEvents();
         var clock = new TestClock(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+        var printer = new global::Tests.Common.Hardware.FakeReceiptPrinter();
         var db = await TestModuleDatabase<CustomerAccountsDbContext>.CreateAsync(s =>
         {
             s.AddCustomerAccountsCore();
@@ -75,9 +80,11 @@ internal sealed class AccountsFixture(TestModuleDatabase<CustomerAccountsDbConte
             s.AddSingleton<IBusinessEventSink>(events);
             s.AddSingleton<TimeProvider>(clock);
             s.AddSingleton<ICurrentUser>(new SignedIn("ann"));
+            s.AddSingleton<Platform.Application.Abstractions.Hardware.IReceiptPrinter>(printer);
+            s.AddSingleton(new CustomerAccounts.Application.Printing.StatementPrintOptions { StoreName = "Corner Shop", FooterLines = ["Thank you"] });
             if (authorization is not null) s.AddSingleton(authorization);
         });
-        return new AccountsFixture(db, customers, events, clock);
+        return new AccountsFixture(db, customers, events, clock, printer);
     }
 
     public Task<T> InScope<T>(Func<IServiceProvider, Task<T>> action) => Db.InScopeAsync(action);

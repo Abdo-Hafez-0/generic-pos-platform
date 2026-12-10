@@ -225,4 +225,31 @@
   <data name="ActionFailed" xml:space="preserve">
     <value>لم ينجح ذلك. حاول مرة أخرى.</value>
   </data>
+  <data name="PrintSlip" xml:space="preserve">
+    <value>طباعة على طابعة الإيصالات</value>
+  </data>
+  <data name="PrintPages" xml:space="preserve">
+    <value>طباعة…</value>
+  </data>
+  <data name="SlipPrinted" xml:space="preserve">
+    <value>تمت طباعة الكشف المختصر لـ {0}.</value>
+  </data>
+  <data name="PagesSent" xml:space="preserve">
+    <value>تم إرسال كشف الحساب إلى الطابعة.</value>
+  </data>
+  <data name="CustomerLabel" xml:space="preserve">
+    <value>العميل</value>
+  </data>
+  <data name="PeriodLabel" xml:space="preserve">
+    <value>الفترة</value>
+  </data>
+  <data name="PrintedLabel" xml:space="preserve">
+    <value>طُبع في</value>
+  </data>
+  <data name="PrintedBy" xml:space="preserve">
+    <value>{0} بواسطة {1}</value>
+  </data>
+  <data name="PageOf" xml:space="preserve">
+    <value>صفحة {0} من {1}</value>
+  </data>
 </root>

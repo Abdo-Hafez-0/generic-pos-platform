@@ -143,7 +143,9 @@ public sealed class HardwareBoundaryTests
     [Fact(DisplayName = "ARCH-HW-007: Only the platform, the adapters and POS use the hardware abstractions (modules cannot reach into each other's hardware)")]
     public void OnlyApprovedAssemblies_UseHardwareAbstractions()
     {
-        string[] approved = ["Platform.Application", "Client.Hardware", "POS.Application", "POS.Infrastructure"];
+        // MISS-12d (owner, 2026-12-10): the customer accounts module prints a customer's short statement on the receipt printer itself
+        // (built once, for the till and for its own screen) - it uses only IReceiptPrinter and the receipt document, never another device
+        string[] approved = ["Platform.Application", "Client.Hardware", "POS.Application", "POS.Infrastructure", "CustomerAccounts.Application"];
 
         foreach (var a in Assemblies.AllProjectAssemblies.Concat(ModuleAssemblies).Distinct())
         {
@@ -155,6 +157,7 @@ public sealed class HardwareBoundaryTests
         // The approved consumers do exist (the rule is not vacuous) and the contracts assembly stays free of them.
         Assert.True(Types.InAssembly(Assemblies.POSApplication).That().HaveDependencyOn(Ns).GetTypes().Any());
         AssertNoDependency(Assemblies.POSContracts, Ns, "POS.Contracts exposes plain records and results, never a device abstraction.");
+        AssertNoDependency(Assemblies.CustomerAccountsContracts, Ns, "CustomerAccounts.Contracts says printed or not, never a device abstraction.");
     }
 
     [Fact(DisplayName = "ARCH-HW-008: Client.Hardware has no WPF, EF Core, ASP.NET Core, HTTP, business-module or server dependency")]

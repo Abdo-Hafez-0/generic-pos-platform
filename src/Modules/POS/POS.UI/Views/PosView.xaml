@@ -205,6 +205,8 @@
                     <TextBlock x:Name="AccountOverdueText" Text="{Binding AccountOverdueText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Warning}"
                                Margin="0,0,10,0" Visibility="{Binding IsAccountOverdue, Converter={StaticResource VisibleWhenTrue}}"/>
                     <Button x:Name="ReceivePaymentButton" Content="{x:Static res:PosText.ReceiveAccountPayment}" Command="{Binding StartAccountPaymentCommand}"/>
+                    <!-- MISS-12d (owner's choice): the short statement on the receipt printer -->
+                    <Button x:Name="PrintStatementButton" Content="{x:Static res:PosText.PrintStatement}" Margin="8,0,0,0" Command="{Binding PrintStatementCommand}"/>
                 </WrapPanel>
                 </StackPanel>
 

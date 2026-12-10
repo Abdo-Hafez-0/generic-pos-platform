@@ -71,6 +71,16 @@ public sealed record ReceiptAccount(string Customer, decimal BalanceAfter, bool 
     public bool IsPayOut { get; init; }
 }
 
+/// <summary>
+/// MISS-12d: a "slip" - a printout that is not a sale (e.g. a customer's short statement): a title and lines already written in the
+/// language chosen by the caller (the printer adds nothing of its own but the shop's header and footer). <see cref="ReceiptSlipLine.Rule"/>
+/// is a separator line.
+/// </summary>
+public sealed record ReceiptSlip(string Title, IReadOnlyList<ReceiptSlipLine> Lines);
+
+/// <summary>One line of a slip: <see cref="Left"/> starts it, <see cref="Right"/> (an amount) ends it.</summary>
+public sealed record ReceiptSlipLine(string Left, string Right = "", bool Bold = false, bool Rule = false);
+
 /// <summary>How the sale was paid, when known.</summary>
 public sealed record ReceiptPayment(string Method, decimal Amount, decimal? Tendered = null, decimal? Change = null);
 
@@ -90,7 +100,8 @@ public sealed record ReceiptDocument(
     bool IsCopy = false,   // MISS-07c: a reprint says so on the paper
     ReceiptReturn? Return = null,   // MISS-10c: a return receipt (Lines are what came back, Total the refund, Payments how it was given)
     ReceiptFiscal? Fiscal = null,   // MISS-11c-2: the electronic receipt's QR code
-    ReceiptAccount? Account = null)   // MISS-12b: the customer's account (a sale on account, a return to it, a payment towards it)
+    ReceiptAccount? Account = null,   // MISS-12b: the customer's account (a sale on account, a return to it, a payment towards it)
+    ReceiptSlip? Slip = null)   // MISS-12d: a printout that is not a sale (a short statement): its own title and lines
 {
     /// <summary>Every payment to print (FIX-10: a split payment has several; a single one may come as <see cref="Payment"/>).</summary>
     public IReadOnlyList<ReceiptPayment> AllPayments => Payments is { Count: > 0 } several ? several : Payment is { } one ? [one] : [];

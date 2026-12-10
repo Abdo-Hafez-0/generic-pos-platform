@@ -232,6 +232,12 @@ internal sealed class FakePosService : IPOSService, IPOSReader
         return Task.FromResult(POSAccountPaymentResult.Success(Guid.NewGuid(), amount, balance));
     }
 
+    public Task<POSOperationResult> PrintAccountStatementAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        Enter($"statement:{customerId}");
+        return Task.FromResult(POSOperationResult.Success());
+    }
+
     public Task<POSCustomerAccount?> GetCustomerAccountAsync(Guid customerId, CancellationToken cancellationToken = default)
         => Task.FromResult(_till.Accounts.TryGetValue(customerId, out var account) ? account : null);
 

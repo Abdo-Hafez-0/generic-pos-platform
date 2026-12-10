@@ -27,6 +27,7 @@ internal sealed class POSService(
     SetSaleCustomerCommandHandler setCustomerHandler,
     RefundSaleCommandHandler refundHandler,
     ReceiveAccountPaymentCommandHandler accountPaymentHandler,
+    PrintAccountStatementCommandHandler statementHandler,
     ILogger<POSService>? logger = null) : IPOSService
 {
     private readonly ILogger _logger = logger ?? NullLogger<POSService>.Instance;
@@ -178,6 +179,10 @@ internal sealed class POSService(
                 ? POSAccountPaymentResult.Success(result.Value.PaymentId, result.Value.Amount, result.Value.BalanceAfter, result.Value.HardwareNotices)
                 : POSAccountPaymentResult.Failure(result.Error.Code, result.Error.Description);
         });
+
+    public Task<POSOperationResult> PrintAccountStatementAsync(Guid customerId, CancellationToken cancellationToken = default)
+        => GuardAsync("print account statement", POSOperationResult.Failure, async () =>
+            ToOperation(await statementHandler.HandleAsync(new PrintAccountStatementCommand(customerId), cancellationToken)));
 
     private static POSOperationResult ToOperation(Result result)
         => result.IsSuccess

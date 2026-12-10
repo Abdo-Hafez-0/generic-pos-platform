@@ -17,4 +17,12 @@
     <ProjectReference Include="..\..\..\Platform\Platform.Core\Platform.Core.csproj" />
     <ProjectReference Include="..\..\..\Platform\Platform.Application\Platform.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- MISS-12d: the printed statement's own texts (English, Arabic), like the receipt's labels in the printer code -->
+    <EmbeddedResource Update="Printing\StatementText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="StatementText"
+                      StronglyTypedNamespace="CustomerAccounts.Application.Printing"
+                      StronglyTypedFileName="$(IntermediateOutputPath)StatementText.Designer.cs" />
+  </ItemGroup>
 </Project>

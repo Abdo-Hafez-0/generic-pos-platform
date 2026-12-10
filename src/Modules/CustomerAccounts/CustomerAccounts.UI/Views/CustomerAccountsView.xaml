@@ -112,6 +112,8 @@
                         <TextBlock x:Name="OverdueLineText" Text="{Binding OverdueLine}" Foreground="{DynamicResource Brush.Warning}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         <WrapPanel Margin="0,14,0,0">
                             <Button x:Name="StatementButton" Content="{x:Static res:AccountsText.Statement}" Style="{StaticResource Button.Primary}" Margin="0,0,8,8" Command="{Binding StatementCommand}"/>
+                            <!-- MISS-12d (owner's choice): the short statement on the receipt printer -->
+                            <Button x:Name="PrintSlipButton" Content="{x:Static res:AccountsText.PrintSlip}" Margin="0,0,8,8" Command="{Binding PrintSlipCommand}"/>
                             <Button x:Name="ReceivePaymentButton" Content="{x:Static res:AccountsText.ReceivePayment}" Margin="0,0,8,8" Command="{Binding ReceiveCommand}"
                                     Visibility="{Binding CanTakeMoney, Converter={StaticResource VisibleWhenTrue}}"/>
                             <Button x:Name="PayOutButton" Content="{x:Static res:AccountsText.PayOut}" Margin="0,0,8,8" Command="{Binding PayOutCommand}"
@@ -187,6 +189,9 @@
         <DockPanel x:Name="StatementPanel" Visibility="{Binding IsStatementShown, Converter={StaticResource VisibleWhenTrue}}">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                 <Button x:Name="BackToAccountsButton" DockPanel.Dock="Right" Content="{x:Static res:AccountsText.BackToAccounts}" Command="{Binding BackToAccountsCommand}"/>
+                <!-- MISS-12d (owner's choice): the full statement on A4 through the Windows print dialog ("Microsoft Print to PDF" makes a PDF) -->
+                <Button x:Name="PrintPagesButton" DockPanel.Dock="Right" Content="{x:Static res:AccountsText.PrintPages}" Style="{StaticResource Button.Primary}" Margin="0,0,8,0"
+                        Command="{Binding PrintPagesCommand}" Visibility="{Binding CanPrintPages, Converter={StaticResource VisibleWhenTrue}}"/>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,16,0">
                     <TextBlock Text="{x:Static res:AccountsText.From}" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
                     <DatePicker x:Name="StatementFromBox" SelectedDate="{Binding StatementFrom}" Width="130" AutomationProperties.Name="{x:Static res:AccountsText.From}"/>

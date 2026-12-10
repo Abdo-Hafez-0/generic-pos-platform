@@ -82,6 +82,25 @@ public static class EscPosReceiptFormatter
         foreach (var header in receipt.HeaderLines ?? [])
             foreach (var l in Wrap(header, width)) lines.Add(new ReceiptImageLine(l, Center: true));
 
+        // MISS-12d: a slip (a short statement) - the shop's header, its own title and lines, the footer; nothing of a sale
+        if (receipt.Slip is { } slip)
+        {
+            Rule();
+            foreach (var l in Wrap(slip.Title, width)) lines.Add(new ReceiptImageLine(l, Bold: true, Center: true));
+            foreach (var line in slip.Lines)
+            {
+                if (line.Rule) Rule();
+                else if (string.IsNullOrEmpty(line.Right))
+                    foreach (var l in Wrap(line.Left, width)) lines.Add(new ReceiptImageLine(l, Bold: line.Bold));
+                else lines.Add(new ReceiptImageLine(line.Left, line.Right, Bold: line.Bold));
+            }
+
+            Rule();
+            foreach (var footer in receipt.FooterLines ?? [])
+                foreach (var l in Wrap(footer, width)) lines.Add(new ReceiptImageLine(l, Center: true));
+            return lines;
+        }
+
         // MISS-11d-2 (owner's choice A): the invoice's title and the VAT number on top
         foreach (var top in receipt.Fiscal?.TopLines ?? [])
             foreach (var l in Wrap(top, width)) lines.Add(new ReceiptImageLine(l, Bold: true, Center: true));
@@ -340,7 +359,7 @@ public sealed class EscPosReceiptPrinter(IDeviceTransport transport, int charact
     public async Task<Result> PrintAsync(ReceiptDocument receipt, CancellationToken cancellationToken = default)
     {
         // MISS-12b: a payment towards a customer's account has no lines - the money received is the receipt
-        if (receipt is null || ((receipt.Lines is null || receipt.Lines.Count == 0) && receipt.Account is not ({ IsPayment: true } or { IsPayOut: true })))
+        if (receipt is null || ((receipt.Lines is null || receipt.Lines.Count == 0) && receipt.Account is not ({ IsPayment: true } or { IsPayOut: true }) && receipt.Slip is null))
             return Result.Failure(HardwareErrors.InvalidData(Device, "the receipt has no lines."));
 
         byte[] bytes;

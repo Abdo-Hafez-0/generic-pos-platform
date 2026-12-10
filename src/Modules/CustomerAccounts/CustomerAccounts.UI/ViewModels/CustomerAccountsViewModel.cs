@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using CustomerAccounts.Application.Commands;
+using CustomerAccounts.Application.Printing;
 using CustomerAccounts.Application.Queries;
 using CustomerAccounts.Application.Security;
 using CustomerAccounts.Contracts.Interfaces;
@@ -11,6 +12,7 @@ using Platform.Application.Abstractions.Authorization;
 using Platform.Core.Results;
 using Platform.Presentation.Actions;
 using Platform.Presentation.Mvvm;
+using Platform.Presentation.Printing;
 using Platform.Presentation.Screens;
 
 namespace CustomerAccounts.UI.ViewModels;
@@ -56,6 +58,10 @@ public enum AccountPanelMode
 public sealed class CustomerAccountsViewModel : ViewModelBase, INavigationAware, IScreenRequestHandler
 {
     private readonly IUiActionRunner _runner;
+    private readonly IDocumentPrinter? _pagePrinter;
+    private readonly ICurrentUser? _currentUser;
+    private AccountStatementResult? _statement;   // MISS-12d: the statement on screen, for "Print..."
+    private AccountRow? _statementOf;
     private string _searchText = string.Empty;
     private bool _onlyOwing, _onlyOverdue, _canManage, _canTakeMoney, _isStatementShown;
     private AccountRow? _selected;
@@ -66,9 +72,13 @@ public sealed class CustomerAccountsViewModel : ViewModelBase, INavigationAware,
     private DateTime _statementFrom, _statementTo;
     private string? _statementTitle, _openingText, _closingText;
 
-    public CustomerAccountsViewModel(IUiActionRunner runner)
+    public CustomerAccountsViewModel(IUiActionRunner runner, IDocumentPrinter? pagePrinter = null, ICurrentUser? currentUser = null)
     {
         _runner = runner;
+        (_pagePrinter, _currentUser) = (pagePrinter, currentUser);
+        // MISS-12d (owner's choices): the short statement on the receipt printer; the full one on A4 through the Windows print dialog
+        PrintSlipCommand = Command(PrintSlipAsync, () => Selected is not null && IsSummary);
+        PrintPagesCommand = Command(PrintPagesAsync, () => IsStatementShown && _statement is not null && _pagePrinter is not null);
         var today = DateTime.Today;
         (_statementFrom, _statementTo) = (new DateTime(today.Year, today.Month, 1).AddMonths(-1), today);   // owner: from the 1st of last month
 
@@ -95,6 +105,11 @@ public sealed class CustomerAccountsViewModel : ViewModelBase, INavigationAware,
     public ICommand SaveFormCommand { get; }
     public ICommand StatementCommand { get; }
     public ICommand BackToAccountsCommand { get; }
+    public ICommand PrintSlipCommand { get; }
+    public ICommand PrintPagesCommand { get; }
+
+    /// <summary>A4 printing is available (the desktop's page printer).</summary>
+    public bool CanPrintPages => _pagePrinter is not null;
 
     public string SearchText { get => _searchText; set => Set(ref _searchText, value); }
 
@@ -347,6 +362,7 @@ public sealed class CustomerAccountsViewModel : ViewModelBase, INavigationAware,
         var statement = await _runner.RunAsync((scope, ct) => scope.Get<GetAccountStatementQueryHandler>().HandleAsync(new GetAccountStatementQuery(customerId, from, to), ct));
         if (!Accept(statement)) return;
 
+        (_statement, _statementOf) = (statement.Value, row);
         StatementLines.Clear();
         foreach (var line in statement.Value.Lines) StatementLines.Add(ToRow(line));
         StatementTitle = string.Format(CultureInfo.CurrentCulture, AccountsText.StatementOf, $"{row.Row.Code} {row.Row.Name}");
@@ -354,6 +370,78 @@ public sealed class CustomerAccountsViewModel : ViewModelBase, INavigationAware,
         ClosingBalanceText = Signed(statement.Value.ClosingBalance);
         (ErrorMessage, StatusMessage) = (null, StatementLines.Count == 0 ? AccountsText.StatementEmpty : null);
         IsStatementShown = true;
+    }
+
+    private async Task PrintSlipAsync()
+    {
+        if (Selected is not { } row) return;
+        var customerId = row.Row.CustomerId;
+        var printed = await _runner.RunAsync((scope, ct) => scope.Get<PrintStatementSlipCommandHandler>().HandleAsync(new PrintStatementSlipCommand(customerId), ct));
+        if (!Accept(printed)) return;
+        StatusMessage = string.Format(CultureInfo.CurrentCulture, AccountsText.SlipPrinted, row.Row.Name);
+    }
+
+    private async Task PrintPagesAsync()
+    {
+        if (_statement is not { } statement || _statementOf is not { } row || _pagePrinter is null) return;
+        var shop = await _runner.QueryAsync((scope, ct) => Task.FromResult(scope.Find<StatementPrintOptions>()));
+        var document = StatementPages(statement, row, shop.IsSuccess ? shop.Value : null, _currentUser is { IsAuthenticated: true } me ? me.DisplayName : null,
+            StatementFrom, StatementTo, DateTime.Now);
+        var outcome = await _pagePrinter.PrintAsync(document, $"{AccountsText.Statement} {row.Row.Code} {row.Row.Name}");
+        if (outcome.Cancelled) return;
+        if (!outcome.Printed)
+        {
+            Fail(outcome.ErrorMessage);
+            return;
+        }
+
+        StatusMessage = AccountsText.PagesSent;
+    }
+
+    /// <summary>
+    /// MISS-12d: the full statement as an A4 document in the language the app shows - the shop's name and receipt lines on top, the customer,
+    /// the period, when and by whom it was printed, the limit and days to pay, the balance at the start, every entry, the balance at the end
+    /// (bold), what is overdue.
+    /// </summary>
+    public static PrintableDocument StatementPages(AccountStatementResult statement, AccountRow row, StatementPrintOptions? shop, string? printedBy,
+        DateTime from, DateTime to, DateTime printedAt)
+    {
+        var a = row.Account;
+        var header = new List<string>();
+        if (!string.IsNullOrWhiteSpace(shop?.StoreName)) header.Add(shop.StoreName);
+        header.AddRange(shop?.HeaderLines ?? []);
+
+        var printed = "‎" + printedAt.ToString("g", CultureInfo.CurrentCulture) + "‎";   // keeps its order in Arabic
+        List<PrintableField> about =
+        [
+            new(AccountsText.CustomerLabel, $"{row.Row.Code} {row.Row.Name}", Strong: true),
+            new(AccountsText.PeriodLabel, "‎" + from.ToString("d", CultureInfo.CurrentCulture) + " - " + to.ToString("d", CultureInfo.CurrentCulture) + "‎"),
+            new(AccountsText.PrintedLabel, printedBy is null ? printed : string.Format(CultureInfo.CurrentCulture, AccountsText.PrintedBy, printed, printedBy)),
+            new(AccountsText.Limit, a.CreditLimit > 0m ? AccountRow.Money(a.CreditLimit) : AccountsText.NoCredit),
+            new(AccountsText.DaysToPay, a.DaysToPay.ToString(CultureInfo.CurrentCulture)),
+        ];
+
+        var rows = statement.Lines.Select(ToRow)
+            .Select(r => (IReadOnlyList<string>)[r.WhenText, r.WhatText, r.ChargedText, r.PaidText, r.BalanceText, r.Note ?? string.Empty]).ToList();
+        List<PrintableBlock> blocks =
+        [
+            new PrintableFields(about),
+            new PrintableFields([new(AccountsText.OpeningLine, Signed(statement.OpeningBalance))]),
+            new PrintableTable(
+            [
+                new(AccountsText.When, 1.4), new(AccountsText.What, 2.1), new(AccountsText.Charged, 1, IsNumber: true), new(AccountsText.Paid, 1, IsNumber: true),
+                new(AccountsText.Balance, 1.1, IsNumber: true), new(AccountsText.Note, 1.6),
+            ], rows, [string.Empty, AccountsText.ClosingLine, string.Empty, string.Empty, Signed(statement.ClosingBalance), string.Empty]),
+        ];
+        if (rows.Count == 0) blocks.Insert(2, new PrintableHeading(AccountsText.StatementEmpty));
+        if (a is { IsOverdue: true, DueSince: { } since })
+            blocks.Add(new PrintableFields([new(AccountsText.Overdue, string.Format(CultureInfo.CurrentCulture, AccountsText.OverdueSince, a.Overdue, LocalDate(since)), Strong: true)]));
+
+        return new PrintableDocument(string.Format(CultureInfo.CurrentCulture, AccountsText.StatementOf, $"{row.Row.Code} {row.Row.Name}"), header, blocks,
+            CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
+        {
+            PageNumberFormat = AccountsText.PageOf,
+        };
     }
 
     private static StatementRow ToRow(AccountStatementLine line)

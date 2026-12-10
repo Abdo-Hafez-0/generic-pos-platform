@@ -335,3 +335,25 @@ internal static class AccountDevices
             notices.Add(new POSHardwareNotice(device, result.Error.Code, $"The {done} and saved, but {what}: {result.Error.Description}"));
     }
 }
+
+/// <summary>MISS-12d: the short statement of the customer attached to the till's sale, on the receipt printer.</summary>
+public sealed record PrintAccountStatementCommand(Guid CustomerId);
+
+/// <summary>
+/// MISS-12d (owner, 2026-12-10: "Print statement" on the till's account line): anyone who may sell; the statement itself is built and
+/// printed by the customer accounts module (CustomerAccounts.Contracts IAccountStatementSlips), in the language the app is showing.
+/// </summary>
+public sealed class PrintAccountStatementCommandHandler(IAuthorizationService authorization, IAccountStatementSlips? slips = null)
+{
+    public async Task<Result> HandleAsync(PrintAccountStatementCommand command, CancellationToken cancellationToken = default)
+    {
+        var allowed = await authorization.AuthorizeAsync(POS.Application.Security.POSCapabilities.CreateSale, cancellationToken);
+        if (allowed.IsFailure) return allowed;
+        if (slips is null)
+            return Result.Failure(Error.Conflict("POS.AccountStatement.AccountsUnavailable", "Statements need the customer accounts module, which is not installed."));
+
+        var printed = await slips.PrintShortAsync(command.CustomerId, cancellationToken);
+        return printed.IsSuccess ? Result.Success()
+            : Result.Failure(Error.Failure("POS.AccountStatement.Failed", printed.ErrorMessage ?? "The statement could not be printed."));
+    }
+}

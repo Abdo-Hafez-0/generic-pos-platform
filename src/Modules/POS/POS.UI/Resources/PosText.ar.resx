@@ -452,4 +452,10 @@
   <data name="PaymentScanIgnored" xml:space="preserve">
     <value>لا يُضاف المسح إلى البيع أثناء استلام دفعة.</value>
   </data>
+  <data name="PrintStatement" xml:space="preserve">
+    <value>طباعة كشف الحساب</value>
+  </data>
+  <data name="StatementPrinted" xml:space="preserve">
+    <value>تمت طباعة كشف الحساب.</value>
+  </data>
 </root>

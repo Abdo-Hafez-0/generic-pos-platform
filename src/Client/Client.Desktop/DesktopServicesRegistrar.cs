@@ -53,6 +53,7 @@ internal sealed class DesktopServicesRegistrar : IHostingModule
         services.AddSingleton<IScreenFactory, WpfScreenFactory>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<IShellNavigation>(sp => sp.GetRequiredService<ShellViewModel>());
+        services.AddSingleton<Platform.Presentation.Printing.IDocumentPrinter, Client.Desktop.Printing.WpfDocumentPrinter>();   // MISS-12d: A4 pages
         services.AddSingleton<IApplicationRestarter, DesktopRestarter>();   // MISS-04d: "Restart now" after a confirmed restore
 
         // Screens declared by the module UIs (IScreenProvider), one per module UI.

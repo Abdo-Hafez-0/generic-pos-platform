@@ -208,4 +208,35 @@ public sealed class PosAccountTests
         Assert.Equal((50m, "Card"), (printed.Total, printed.Payment!.Method));
         Assert.Empty(printed.Lines);
     }
+
+    private sealed class FakeSlips : IAccountStatementSlips
+    {
+        public List<Guid> Printed { get; } = [];
+
+        public Task<(bool IsSuccess, string? ErrorMessage)> PrintShortAsync(Guid customerId, CancellationToken cancellationToken = default)
+        {
+            Printed.Add(customerId);
+            return Task.FromResult<(bool, string?)>((true, null));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Print_statement_at_the_till_needs_the_right_to_sell_and_asks_the_accounts_module(bool maySell)
+    {
+        // MISS-12d
+        var slips = new FakeSlips();
+        await using var db = await PosTestDatabase.CreateAsync(configureServices: s =>
+        {
+            s.AddSingleton<IAccountStatementSlips>(slips);
+            s.AddSingleton<IAuthorizationService>(new ScriptedAuthorizationService(maySell ? [POSCapabilities.CreateSale] : []));
+        });
+        using var scope = db.CreateScope();
+
+        var printed = await scope.ServiceProvider.GetRequiredService<IPOSService>().PrintAccountStatementAsync(Jane.CustomerId);
+
+        Assert.Equal(maySell, printed.IsSuccess);
+        Assert.Equal(maySell ? [Jane.CustomerId] : [], slips.Printed);
+    }
 }

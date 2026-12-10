@@ -225,4 +225,31 @@
   <data name="ActionFailed" xml:space="preserve">
     <value>That did not work. Try again.</value>
   </data>
+  <data name="PrintSlip" xml:space="preserve">
+    <value>Print on receipt printer</value>
+  </data>
+  <data name="PrintPages" xml:space="preserve">
+    <value>Print…</value>
+  </data>
+  <data name="SlipPrinted" xml:space="preserve">
+    <value>The short statement of {0} was printed.</value>
+  </data>
+  <data name="PagesSent" xml:space="preserve">
+    <value>The statement was sent to the printer.</value>
+  </data>
+  <data name="CustomerLabel" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="PeriodLabel" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="PrintedLabel" xml:space="preserve">
+    <value>Printed</value>
+  </data>
+  <data name="PrintedBy" xml:space="preserve">
+    <value>{0} by {1}</value>
+  </data>
+  <data name="PageOf" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
 </root>

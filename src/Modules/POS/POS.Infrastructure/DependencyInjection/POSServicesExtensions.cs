@@ -94,6 +94,7 @@ public static class POSServicesExtensions
         services.AddTransient<ReceiveAccountPaymentCommandHandler>();   // MISS-12b
         services.AddTransient<GetTillCustomerAccountQueryHandler>();   // MISS-12b
         services.AddTransient<PayOutAccountCommandHandler>();   // MISS-12c
+        services.AddTransient<PrintAccountStatementCommandHandler>();   // MISS-12d
         // MISS-12c: the till is the cash desk of the Customer accounts screen (the accounts module never depends on the till)
         services.AddScoped<CustomerAccounts.Contracts.Interfaces.IAccountCashDesk, AccountCashDesk>();
         services.AddTransient<SetLineDiscountCommandHandler>();   // FIX-08c

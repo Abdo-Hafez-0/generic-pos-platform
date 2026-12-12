@@ -190,6 +190,9 @@ namespace Sales.Infrastructure.Migrations
                     b.Property<decimal>("TaxRate")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("UnitCost")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("TEXT");
 

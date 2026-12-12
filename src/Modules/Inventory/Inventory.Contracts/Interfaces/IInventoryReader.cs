@@ -28,6 +28,9 @@ public interface IInventoryReader
     /// <summary>Gets all current stock levels. Suitable for stock overview screens.</summary>
     Task<IReadOnlyList<StockLevelDto>> GetAllStockLevelsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>MISS-13a: how much of a catalog product is on hand in every warehouse together (0 when it has no stock item).</summary>
+    Task<decimal> GetTotalOnHandAsync(Guid catalogProductId, CancellationToken cancellationToken = default);
+
     /// <summary>Gets all warehouses.</summary>
     Task<IReadOnlyList<WarehouseDto>> GetAllWarehousesAsync(CancellationToken cancellationToken = default);
 }

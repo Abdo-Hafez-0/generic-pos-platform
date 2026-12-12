@@ -110,7 +110,8 @@ public sealed class AddSaleItemCommandHandler(
             quantityResult.Value,
             unitPriceResult.Value,
             discountResult.Value,
-            command.TaxRate);
+            command.TaxRate,
+            product.CostPrice);   // MISS-13a: the cost at this moment (the average cost Catalog keeps)
 
         if (addResult.IsFailure)
             return Result.Failure<Guid>(addResult.Error);

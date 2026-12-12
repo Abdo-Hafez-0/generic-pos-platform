@@ -66,6 +66,8 @@ internal sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
             .HasColumnType("TEXT")
             .IsRequired();
 
+        builder.Property(i => i.UnitCost).HasColumnType("TEXT");   // MISS-13a: null = no cost known when sold
+
         builder.HasIndex(i => i.SaleId);
         builder.HasIndex(i => i.CatalogProductId);
 

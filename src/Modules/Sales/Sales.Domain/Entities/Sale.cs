@@ -154,7 +154,8 @@ public sealed class Sale
         SaleQuantity quantity,
         Money unitPrice,
         Money discount,
-        decimal taxRate)
+        decimal taxRate,
+        decimal? unitCost = null)   // MISS-13a: the cost snapshot
     {
         if (Status != SaleStatus.Draft)
             return Result.Failure<SaleItem>(Error.Conflict(
@@ -163,7 +164,7 @@ public sealed class Sale
 
         var itemResult = SaleItem.Create(
             Id, catalogProductId, productName, productSku,
-            quantity, unitPrice, discount, taxRate);
+            quantity, unitPrice, discount, taxRate, unitCost);
 
         if (itemResult.IsFailure)
             return Result.Failure<SaleItem>(itemResult.Error);

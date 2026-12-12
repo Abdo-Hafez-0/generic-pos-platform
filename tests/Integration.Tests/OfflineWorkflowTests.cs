@@ -178,6 +178,42 @@ public sealed class OfflineWorkflowTests
         Assert.Equal(0, desktop.Network.Requests);
     }
 
+    [Fact]
+    public async Task AverageCost_ReceivingSetsIt_AndTheTillRecordsItOnTheSale()   // MISS-13a, the real modules in one transaction
+    {
+        await using var desktop = await OfflineDesktop.StartAsync();
+        var shop = await CreateShopAsync(desktop.Services, stock: 5m);   // cost 1.00
+
+        var received = await InScope(desktop.Services, async sp =>
+        {
+            var supplier = await sp.GetRequiredService<CreateSupplierCommandHandler>().HandleAsync(new CreateSupplierCommand("SUP-1", "Acme Supplies"));
+            var order = await sp.GetRequiredService<CreatePurchaseOrderCommandHandler>().HandleAsync(new CreatePurchaseOrderCommand(supplier.Value));
+            Assert.True((await sp.GetRequiredService<AddPurchaseOrderLineCommandHandler>().HandleAsync(new AddPurchaseOrderLineCommand(order.Value, shop.Sku, 20m, 1.2m))).IsSuccess);
+            Assert.True((await sp.GetRequiredService<SubmitPurchaseOrderCommandHandler>().HandleAsync(new SubmitPurchaseOrderCommand(order.Value))).IsSuccess);
+            return await sp.GetRequiredService<ReceivePurchaseOrderCommandHandler>().HandleAsync(new ReceivePurchaseOrderCommand(order.Value, shop.WarehouseId));
+        });
+        Assert.True(received.IsSuccess, received.IsFailure ? received.Error.ToString() : null);
+
+        // (5 x 1.00 + 20 x 1.20) / 25
+        Assert.Equal(1.16m, (await InScope(desktop.Services, sp => sp.GetRequiredService<IProductLookup>().FindByIdAsync(shop.ProductId)))!.CostPrice);
+
+        var sold = await InScope(desktop.Services, async sp =>
+        {
+            var pos = sp.GetRequiredService<IPOSService>();
+            var session = await pos.OpenSessionAsync("cashier-1", shop.WarehouseId);
+            var cart = await pos.StartCartAsync(session.SessionId);
+            Assert.True((await pos.AddProductAsync(cart.CartId, shop.Sku, 2m)).IsSuccess);
+            return await pos.CheckoutAsync(cart.CartId, payment: new POSPaymentRequest(POSPaymentMethod.Cash, TenderedAmount: 5m));
+        });
+        Assert.True(sold.IsSuccess, sold.ErrorMessage);
+
+        var costs = await InScope(desktop.Services, sp => sp.GetRequiredService<ISalesReader>()
+            .GetCostOfSalesBetweenAsync(DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1)));
+        var entry = Assert.Single(costs);
+        Assert.Equal((sold.SaleId, 2.32m, 0m, 0), (entry.SaleId, entry.Cost, entry.CostFromTodaysPrice, entry.LinesWithoutCost));
+        Assert.Equal(0, desktop.Network.Requests);
+    }
+
     // ------------------------------------------------------------------ cash management
 
     [Fact]

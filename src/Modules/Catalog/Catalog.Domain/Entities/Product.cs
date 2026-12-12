@@ -130,6 +130,30 @@ public sealed class Product
         return Result.Success();
     }
 
+    /// <summary>How many decimals an average cost keeps (a unit cost may be a fraction of the smallest coin).</summary>
+    public const int CostDecimals = 4;
+
+    /// <summary>
+    /// MISS-13a: blends a delivery into the cost price as a weighted average of the stock on hand and what arrived. With no cost yet, or
+    /// nothing on hand (stock below zero counts as nothing), the delivery's cost becomes the cost.
+    /// </summary>
+    public Result ApplyReceivedCost(decimal quantityOnHandBefore, decimal receivedQuantity, decimal unitCost)
+    {
+        if (receivedQuantity <= 0m)
+            return Result.Failure(Error.Validation("Catalog.Product.ReceivedQuantityInvalid", "The received quantity must be greater than zero."));
+        if (unitCost < 0m)
+            return Result.Failure(Error.Validation("Catalog.Product.NegativeCostPrice", "Product cost price cannot be negative."));
+
+        var onHand = Math.Max(0m, quantityOnHandBefore);
+        var newCost = CostPrice is not { } current || onHand == 0m
+            ? unitCost
+            : (onHand * current + receivedQuantity * unitCost) / (onHand + receivedQuantity);
+
+        CostPrice = Math.Round(newCost, CostDecimals, MidpointRounding.AwayFromZero);
+        UpdatedAt = DateTime.UtcNow;
+        return Result.Success();
+    }
+
     /// <summary>Deactivates the product (hides from sale but does not discontinue).</summary>
     public Result Deactivate()
     {

@@ -104,7 +104,8 @@ public sealed class StubProductLookup : IProductLookup
         Guid productId,
         string sku = "SALES-SKU",
         string name = "Test Product",
-        decimal salePrice = 100m)
+        decimal salePrice = 100m,
+        decimal? costPrice = null)   // MISS-13a
     {
         _products[productId] = new ProductLookupResult(
             ProductId: productId,
@@ -117,9 +118,12 @@ public sealed class StubProductLookup : IProductLookup
             UnitName: "Each",
             UnitAbbreviation: "ea",
             SalePrice: salePrice,
-            CostPrice: null,
+            CostPrice: costPrice,
             Status: ProductStatusContract.Active);
     }
+
+    /// <summary>MISS-13a: changes the product's cost "today".</summary>
+    public void SetCost(Guid productId, decimal? cost) => _products[productId] = _products[productId] with { CostPrice = cost };
 
     public Task<ProductLookupResult?> FindByIdAsync(Guid productId, CancellationToken cancellationToken = default)
         => Task.FromResult(_products.TryGetValue(productId, out var result) ? result : null);

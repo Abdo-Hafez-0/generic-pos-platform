@@ -46,6 +46,7 @@ public sealed class ReportingApplicationTests
         public Task<IReadOnlyList<Guid>> FindCompletedByReceiptNumberAsync(string receiptNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         // MISS-10c: like the real reader - the refunds given in the inclusive range
+        public Task<IReadOnlyList<CostOfSalesEntry>> GetCostOfSalesBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<CostOfSalesEntry>>([]);
         public Task<IReadOnlyList<RefundGivenResult>> GetRefundsBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<RefundGivenResult>>((refunds ?? []).Where(r => r.ProcessedAtUtc >= fromUtc && r.ProcessedAtUtc <= toUtc).ToList());
     }
@@ -64,6 +65,7 @@ public sealed class ReportingApplicationTests
 
         public Task<IReadOnlyList<StockLevelDto>> GetAllStockLevelsAsync(CancellationToken cancellationToken = default) => Task.FromResult(levels);
 
+        public Task<decimal> GetTotalOnHandAsync(Guid catalogProductId, CancellationToken cancellationToken = default) => Task.FromResult(0m);
         public Task<IReadOnlyList<WarehouseDto>> GetAllWarehousesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 

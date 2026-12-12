@@ -72,6 +72,12 @@ public sealed class SaleItem
     /// </summary>
     public decimal TaxRate { get; private set; }
 
+    /// <summary>
+    /// MISS-13a: the product's cost price (average cost) for ONE unit when the line was added - a snapshot, like the price. Null when the
+    /// product had no cost then, and on lines sold before MISS-13a (reports use today's cost for those).
+    /// </summary>
+    public decimal? UnitCost { get; private set; }
+
     /// <summary>The line's amounts under the platform rule (prices include tax, rounded per line).</summary>
     public TaxInclusiveLine Amounts => TaxInclusiveLine.Compute(UnitPrice.Amount, Quantity.Value, Discount.Amount, TaxRate);
 
@@ -100,7 +106,8 @@ public sealed class SaleItem
         SaleQuantity quantity,
         Money unitPrice,
         Money discount,
-        decimal taxRate)
+        decimal taxRate,
+        decimal? unitCost = null)
     {
         if (saleId == SaleId.Empty)
             return Result.Failure<SaleItem>(Error.Validation(
@@ -127,6 +134,11 @@ public sealed class SaleItem
                 "Sales.SaleItem.TaxRateInvalid",
                 "Tax rate must be between 0 and 1 (0% to 100%)."));
 
+        if (unitCost < 0m)
+            return Result.Failure<SaleItem>(Error.Validation(
+                "Sales.SaleItem.UnitCostInvalid",
+                "A unit cost cannot be negative."));
+
         // Discount cannot exceed gross line total
         var grossLineTotal = new Money(TaxInclusiveLine.Round(unitPrice.Amount * quantity.Value));
         if (discount > grossLineTotal)
@@ -144,7 +156,8 @@ public sealed class SaleItem
             Quantity = quantity,
             UnitPrice = unitPrice,
             Discount = discount,
-            TaxRate = taxRate
+            TaxRate = taxRate,
+            UnitCost = unitCost
         });
     }
 }

@@ -128,4 +128,39 @@ public sealed class ContractServiceTests : IAsyncLifetime
         Assert.NotNull(result);
         Assert.Equal(Catalog.Contracts.Models.ProductStatusContract.Active, result!.Status);
     }
+
+    [Fact(DisplayName = "IProductCostService (MISS-13a): a delivery is blended into the saved cost; lookups see the new cost")]
+    public async Task IProductCostService_BlendsAndSaves()
+    {
+        var (productId, _, _) = await SeedProductAsync("COST-001");   // no cost yet
+
+        using (var scope = _db.CreateScope())
+        {
+            var costs = scope.ServiceProvider.GetRequiredService<IProductCostService>();
+            var first = await costs.ApplyReceivedCostAsync(productId, quantityOnHandBefore: 0m, receivedQuantity: 10m, unitCost: 6m);
+            Assert.True(first.IsSuccess);
+            Assert.Null(first.PreviousCost);
+            Assert.Equal(6m, first.NewCost);
+        }
+
+        using (var scope = _db.CreateScope())
+        {
+            var second = await scope.ServiceProvider.GetRequiredService<IProductCostService>()
+                .ApplyReceivedCostAsync(productId, quantityOnHandBefore: 10m, receivedQuantity: 10m, unitCost: 8m);
+            Assert.Equal(6m, second.PreviousCost);
+            Assert.Equal(7m, second.NewCost);
+        }
+
+        using (var scope = _db.CreateScope())
+            Assert.Equal(7m, (await scope.ServiceProvider.GetRequiredService<IProductLookup>().FindByIdAsync(productId))!.CostPrice);
+    }
+
+    [Fact(DisplayName = "IProductCostService (MISS-13a): an unknown product is refused")]
+    public async Task IProductCostService_UnknownProduct()
+    {
+        using var scope = _db.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<IProductCostService>().ApplyReceivedCostAsync(Guid.NewGuid(), 0m, 1m, 1m);
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Catalog.Product.NotFound", result.ErrorCode);
+    }
 }

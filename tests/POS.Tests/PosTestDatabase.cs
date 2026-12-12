@@ -172,6 +172,7 @@ public sealed class StubInventory : IStockAvailabilityChecker, IStockIssueServic
 
     public List<WarehouseDto> Warehouses { get; } = [];
 
+    public Task<decimal> GetTotalOnHandAsync(Guid catalogProductId, CancellationToken cancellationToken = default) => Task.FromResult(0m);
     public Task<IReadOnlyList<WarehouseDto>> GetAllWarehousesAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<WarehouseDto>>(Warehouses.ToList());
 
@@ -218,6 +219,7 @@ public sealed class NoSalesReader : ISalesReader
     public Task<IReadOnlyList<CompletedSaleResult>> GetCompletedBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<CompletedSaleResult>>([]);
     public Task<ReturnableSaleResult?> GetReturnableAsync(Guid saleId, CancellationToken cancellationToken = default) => Task.FromResult<ReturnableSaleResult?>(null);
     public Task<IReadOnlyList<Guid>> FindCompletedByReceiptNumberAsync(string receiptNumber, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Guid>>([]);
+    public Task<IReadOnlyList<CostOfSalesEntry>> GetCostOfSalesBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<CostOfSalesEntry>>([]);
     public Task<IReadOnlyList<RefundGivenResult>> GetRefundsBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<RefundGivenResult>>([]);
 }
 

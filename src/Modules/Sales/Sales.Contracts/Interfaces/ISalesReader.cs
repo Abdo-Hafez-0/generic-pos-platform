@@ -39,4 +39,12 @@ public interface ISalesReader
     /// first - a refund counts on the day it was given, whatever the day of its sale.
     /// </summary>
     Task<IReadOnlyList<RefundGivenResult>> GetRefundsBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// MISS-13a: the cost of what was sold - one entry per sale COMPLETED in [<paramref name="fromUtc"/>, <paramref name="toUtc"/>] (inclusive,
+    /// UTC) and one per return PROCESSED in it (on the day the refund was given, as takings count it), oldest first. Each line uses the cost
+    /// recorded when it was sold; a line sold before costs were recorded uses the product's cost today. Units returned as damaged give no
+    /// cost back (they are a loss). The caller groups by its own day and decides who may see costs (Sales does not check catalog.cost.view).
+    /// </summary>
+    Task<IReadOnlyList<CostOfSalesEntry>> GetCostOfSalesBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 }

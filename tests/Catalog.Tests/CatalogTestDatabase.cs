@@ -49,6 +49,7 @@ public sealed class CatalogTestDatabase : IAsyncDisposable
         // Contracts
         services.AddScoped<IProductLookup, CatalogProductLookup>();
         services.AddScoped<IProductBarcodeResolver, CatalogBarcodeResolver>();
+        services.AddScoped<IProductCostService, ProductCostService>();   // MISS-13a
 
         // Application: Command handlers (needed by integration tests)
         services.AddTransient<CreateProductCommandHandler>();

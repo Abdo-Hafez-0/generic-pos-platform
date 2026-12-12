@@ -251,6 +251,9 @@ public sealed record ReceiveLineQuantity(Guid LineId, decimal Quantity);
 /// where each line is received in Inventory first and then saved on the order immediately (the progress made is kept); receiving
 /// "everything outstanding" again then continues with what is left and never receives a unit twice. The stock movement reference
 /// carries the order number and line ID.
+///
+/// MISS-13a: when Catalog's <see cref="IProductCostService"/> is there (the desktop), each line also updates the product's AVERAGE cost from the
+/// line's unit cost and the stock on hand in every warehouse just before the delivery - in the same transaction as the stock.
 /// </summary>
 public sealed record ReceivePurchaseOrderCommand(Guid OrderId, Guid WarehouseId, IReadOnlyList<ReceiveLineQuantity>? Lines = null);
 
@@ -260,7 +263,9 @@ public sealed class ReceivePurchaseOrderCommandHandler(
     IPurchasingUnitOfWork unitOfWork,
     IAuthorizationService authorization,
     IAtomicOperation? atomicOperation = null,
-    Platform.Application.Abstractions.Auditing.IBusinessEventSink? businessEvents = null)
+    Platform.Application.Abstractions.Auditing.IBusinessEventSink? businessEvents = null,
+    IInventoryReader? inventory = null,
+    IProductCostService? productCosts = null)
 {
     public async Task<Result<int>> HandleAsync(ReceivePurchaseOrderCommand command, CancellationToken cancellationToken = default)
     {
@@ -329,6 +334,11 @@ public sealed class ReceivePurchaseOrderCommandHandler(
         var receivedNow = 0;
         foreach (var (line, quantity) in delivery)
         {
+            // MISS-13a: the average cost, from the stock on hand BEFORE this line arrives
+            var onHandBefore = productCosts is not null && inventory is not null
+                ? await inventory.GetTotalOnHandAsync(line.ProductId, cancellationToken)
+                : 0m;
+
             var receipt = await stockReceipts.ReceiveStockAsync(
                 line.ProductId, command.WarehouseId, quantity.Value,
                 $"{order.Number} line {line.Id.Value:N}", cancellationToken);
@@ -344,6 +354,15 @@ public sealed class ReceivePurchaseOrderCommandHandler(
                 return Result.Failure<int>(Error.Failure("Purchasing.Receive.StockReceiptFailed",
                     $"Could not receive '{line.ProductName}': [{receipt.ErrorCode}] {receipt.ErrorMessage} " +
                     $"{receivedNow} of {delivery.Count} line(s) of this delivery are received; receive the rest again to continue."));
+            }
+
+            if (productCosts is not null && inventory is not null)
+            {
+                var cost = await productCosts.ApplyReceivedCostAsync(line.ProductId, onHandBefore, quantity.Value, line.UnitCost.Amount, cancellationToken);
+                if (!cost.IsSuccess && transactional)
+                    return Result.Failure<int>(Error.Failure("Purchasing.Receive.CostUpdateFailed",
+                        $"Could not update the cost of '{line.ProductName}': [{cost.ErrorCode}] {cost.ErrorMessage} Nothing was received: no stock was changed and the order is unchanged."));
+                // without a transaction the stock has already moved: the delivery goes on and the cost stays as it was
             }
 
             var recorded = order.ReceiveLine(line.Id, quantity);

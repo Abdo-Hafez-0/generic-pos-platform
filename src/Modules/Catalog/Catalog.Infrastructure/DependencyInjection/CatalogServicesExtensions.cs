@@ -75,6 +75,7 @@ public static class CatalogServicesExtensions
         services.AddScoped<IProductLookup, CatalogProductLookup>();
         services.AddScoped<IProductBarcodeResolver, CatalogBarcodeResolver>();
         services.AddScoped<ICatalogListing, CatalogListing>();   // MISS-11b
+        services.AddScoped<IProductCostService, ProductCostService>();   // MISS-13a
 
         // Module lifecycle (Singleton — IModule is stateful across the application lifetime)
         services.AddSingleton<IModule, CatalogModule>();

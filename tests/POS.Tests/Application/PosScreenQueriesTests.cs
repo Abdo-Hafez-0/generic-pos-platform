@@ -13,6 +13,7 @@ public sealed class PosScreenQueriesTests
 {
     private sealed class Warehouses(params WarehouseDto[] warehouses) : IInventoryReader
     {
+        public Task<decimal> GetTotalOnHandAsync(Guid catalogProductId, CancellationToken cancellationToken = default) => Task.FromResult(0m);
         public Task<IReadOnlyList<WarehouseDto>> GetAllWarehousesAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<WarehouseDto>>(warehouses);
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Catalog.Contracts.Interfaces;
 using Sales.Contracts.Interfaces;
 using Sales.Contracts.Models;
 using Sales.Domain.Enums;
@@ -15,7 +16,8 @@ namespace Sales.Infrastructure.Services;
 ///
 /// Architecture reference: Module Map §24 (POS consumes Sales.Contracts).
 /// </summary>
-internal sealed class SalesReader(SalesDbContext dbContext) : ISalesReader
+/// MISS-13a: <paramref name="products"/> (Catalog.Contracts, optional) gives today's cost for lines sold before costs were recorded.
+internal sealed class SalesReader(SalesDbContext dbContext, IProductLookup? products = null) : ISalesReader
 {
     public async Task<SaleSummaryResult?> FindByIdAsync(Guid saleId, CancellationToken cancellationToken = default)
     {
@@ -127,6 +129,74 @@ internal sealed class SalesReader(SalesDbContext dbContext) : ISalesReader
             .ToListAsync(cancellationToken);
         return returns.Select(r => new RefundGivenResult(r.Id.Value, r.OriginalSaleId.Value, DateTime.SpecifyKind(r.ProcessedAt!.Value, DateTimeKind.Utc),
             r.TotalRefundAmount.Amount, r.ToAccount)).ToList().AsReadOnly();
+    }
+
+    public async Task<IReadOnlyList<CostOfSalesEntry>> GetCostOfSalesBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    {
+        var (from, to) = (AsUtc(fromUtc), AsUtc(toUtc));
+
+        var sales = await dbContext.Sales.AsNoTracking()
+            .Include(s => s.Items)
+            .Where(s => s.Status == SaleStatus.Completed && s.CompletedAt != null && s.CompletedAt >= from && s.CompletedAt <= to)
+            .ToListAsync(cancellationToken);
+
+        var returns = await dbContext.Returns.AsNoTracking()
+            .Include(r => r.Items)
+            .Where(r => r.Status == ReturnStatus.Processed && r.ProcessedAt != null && r.ProcessedAt >= from && r.ProcessedAt <= to)
+            .ToListAsync(cancellationToken);
+
+        // the sale lines the returns point at (their sale may lie outside the period)
+        var returnedLineIds = returns.SelectMany(r => r.Items).Select(i => i.OriginalSaleItemId).Distinct().ToList();
+        var returnedLines = returnedLineIds.Count == 0
+            ? new Dictionary<SaleItemId, Sales.Domain.Entities.SaleItem>()
+            : (await dbContext.Sales.AsNoTracking()
+                .SelectMany(s => s.Items)
+                .Where(i => returnedLineIds.Contains(i.Id))
+                .ToListAsync(cancellationToken)).ToDictionary(i => i.Id);
+
+        var todaysCost = new Dictionary<Guid, decimal?>();
+        async Task<decimal?> TodaysCostAsync(Guid productId)
+        {
+            if (todaysCost.TryGetValue(productId, out var known)) return known;
+            var cost = products is null ? null : (await products.FindByIdAsync(productId, cancellationToken))?.CostPrice;
+            todaysCost[productId] = cost;
+            return cost;
+        }
+
+        var entries = new List<CostOfSalesEntry>(sales.Count + returns.Count);
+        foreach (var sale in sales)
+        {
+            var (cost, fromToday, missing) = (0m, 0m, 0);
+            foreach (var item in sale.Items)
+            {
+                var unitCost = item.UnitCost ?? await TodaysCostAsync(item.CatalogProductId);
+                if (unitCost is not { } unit) { missing++; continue; }
+                var lineCost = unit * item.Quantity.Value;
+                cost += lineCost;
+                if (item.UnitCost is null) fromToday += lineCost;
+            }
+            entries.Add(new CostOfSalesEntry(DateTime.SpecifyKind(sale.CompletedAt!.Value, DateTimeKind.Utc), sale.Id.Value, null,
+                Math.Round(cost, 2, MidpointRounding.AwayFromZero), Math.Round(fromToday, 2, MidpointRounding.AwayFromZero), missing));
+        }
+
+        foreach (var ret in returns)
+        {
+            var (cost, fromToday, missing) = (0m, 0m, 0);
+            foreach (var item in ret.Items.Where(i => i.BackToStock))   // damaged units give no cost back: they are a loss
+            {
+                returnedLines.TryGetValue(item.OriginalSaleItemId, out var saleLine);
+                var recorded = saleLine?.UnitCost;
+                var unitCost = recorded ?? await TodaysCostAsync(item.CatalogProductId);
+                if (unitCost is not { } unit) { missing++; continue; }
+                var lineCost = unit * item.Quantity.Value;
+                cost += lineCost;
+                if (recorded is null) fromToday += lineCost;
+            }
+            entries.Add(new CostOfSalesEntry(DateTime.SpecifyKind(ret.ProcessedAt!.Value, DateTimeKind.Utc), ret.OriginalSaleId.Value, ret.Id.Value,
+                Math.Round(cost, 2, MidpointRounding.AwayFromZero), Math.Round(fromToday, 2, MidpointRounding.AwayFromZero), missing));
+        }
+
+        return entries.OrderBy(e => e.AtUtc).ToList().AsReadOnly();
     }
 
     private static DateTime AsUtc(DateTime value)

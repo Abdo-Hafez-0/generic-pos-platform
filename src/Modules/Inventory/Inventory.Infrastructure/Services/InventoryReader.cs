@@ -78,6 +78,21 @@ internal sealed class InventoryReader(InventoryDbContext dbContext) : IInventory
         }).ToList();
     }
 
+    public async Task<decimal> GetTotalOnHandAsync(Guid catalogProductId, CancellationToken cancellationToken = default)
+    {
+        var stockItemIds = await dbContext.StockItems
+            .Where(s => s.CatalogProductId == catalogProductId)
+            .Select(s => s.Id)
+            .ToListAsync(cancellationToken);
+        if (stockItemIds.Count == 0) return 0m;
+
+        // decimals are stored as TEXT in SQLite: summed here, not in SQL
+        var balances = await dbContext.InventoryBalances
+            .Where(b => stockItemIds.Contains(b.StockItemId))
+            .ToListAsync(cancellationToken);
+        return balances.Sum(b => b.OnHand.Value);
+    }
+
     public async Task<IReadOnlyList<WarehouseDto>> GetAllWarehousesAsync(
         CancellationToken cancellationToken = default)
     {

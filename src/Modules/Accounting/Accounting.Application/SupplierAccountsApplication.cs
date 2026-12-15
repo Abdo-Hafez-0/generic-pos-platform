@@ -23,6 +23,9 @@ namespace Accounting.Application.Repositories
 
         /// <summary>The balance right after the last entry recorded before <paramref name="at"/> (0 when there is none).</summary>
         Task<decimal> GetBalanceBeforeAsync(SupplierAccountId accountId, DateTime at, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-13d: every payment to any supplier recorded from <paramref name="from"/> (included) to <paramref name="to"/> (excluded), with its supplier.</summary>
+        Task<IReadOnlyList<(Guid SupplierId, SupplierEntry Entry)>> GetPaymentsAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
     }
 }
 

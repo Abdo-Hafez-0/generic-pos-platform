@@ -13,6 +13,8 @@
     <ProjectReference Include="..\Accounting.Contracts\Accounting.Contracts.csproj" />
     <!-- MISS-13c: supplier accounts belong to suppliers of the Suppliers module (an optional use, through its contracts only) -->
     <ProjectReference Include="..\..\Suppliers\Suppliers.Contracts\Suppliers.Contracts.csproj" />
+    <!-- MISS-13d: the profit needs the sales and the cost of what was sold (an optional use, through Sales' contracts only) -->
+    <ProjectReference Include="..\..\Sales\Sales.Contracts\Sales.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Platform\Platform.Core\Platform.Core.csproj" />
     <ProjectReference Include="..\..\..\Platform\Platform.Application\Platform.Application.csproj" />
   </ItemGroup>
@@ -23,5 +25,10 @@
                       StronglyTypedClassName="ExpenseText"
                       StronglyTypedNamespace="Accounting.Application.Resources"
                       StronglyTypedFileName="$(IntermediateOutputPath)ExpenseText.Designer.cs" />
+    <EmbeddedResource Update="Resources\ExportText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="ExportText"
+                      StronglyTypedNamespace="Accounting.Application.Resources"
+                      StronglyTypedFileName="$(IntermediateOutputPath)ExportText.Designer.cs" />
   </ItemGroup>
 </Project>

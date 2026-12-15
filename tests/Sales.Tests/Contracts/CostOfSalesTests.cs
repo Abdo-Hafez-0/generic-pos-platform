@@ -107,6 +107,35 @@ public sealed class CostOfSalesTests : IAsyncLifetime
         Assert.All(returns, r => Assert.Equal(saleId, r.SaleId));
     }
 
+    [Fact(DisplayName = "Refunds (MISS-13d): each refund says how much tax it holds, in the original sale's share")]
+    public async Task Refund_TaxIncluded_InTheSalesShare()
+    {
+        var product = Guid.NewGuid();
+        _products.Register(product, costPrice: 4m);
+        Guid saleId;
+        Guid itemId;
+        using (var scope = _db.CreateScope())
+        {
+            var sales = scope.ServiceProvider.GetRequiredService<ISalesService>();
+            var sale = await sales.CreateSaleAsync();
+            var added = await sales.AddItemAsync(sale.SaleId, product, 3m, unitPrice: 20m, taxRate: 0.14m);
+            Assert.True(added.IsSuccess, added.ErrorMessage);
+            Assert.True((await sales.ConfirmSaleAsync(sale.SaleId)).IsSuccess);
+            Assert.True((await sales.CompleteSaleAsync(sale.SaleId)).IsSuccess);
+            (saleId, itemId) = (sale.SaleId, added.SaleItemId);
+            Assert.True((await sales.RecordReturnAsync(saleId, [new ReturnLineRequest(itemId, 1m)], "changed mind")).IsSuccess);
+        }
+
+        using var read = _db.CreateScope();
+        var reader = read.ServiceProvider.GetRequiredService<ISalesReader>();
+        var sold = Assert.Single(await reader.GetCompletedBetweenAsync(DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1)));
+        var refund = Assert.Single(await reader.GetRefundsBetweenAsync(DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1)));
+
+        Assert.True(sold.TaxTotal > 0m);
+        Assert.Equal(decimal.Round(refund.Amount * sold.TaxTotal / sold.GrandTotal, 2, MidpointRounding.AwayFromZero), refund.TaxIncluded);
+        Assert.True(refund.TaxIncluded > 0m && refund.TaxIncluded < refund.Amount);
+    }
+
     [Fact(DisplayName = "Cost of sales (MISS-13a): sales outside the period are left out")]
     public async Task OutsidePeriod_LeftOut()
     {

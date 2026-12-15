@@ -75,6 +75,16 @@ public sealed class BusinessOverviewViewModel : ViewModelBase, INavigationAware
             .. AccountLines(s),   // MISS-12c (owner's choice): sales on account apart from the money taken
             new(ReportsText.AverageSale, s.AverageSale.ToString("N2", CultureInfo.CurrentCulture)),
         ], s => s.IsTruncated ? ReportsText.SalesTruncated : null));
+        // MISS-13d (owner): the Profit card, for those who may see costs
+        if (o.Profit is { } profit)
+            Cards.Add(Card(ReportsText.ProfitCard, profit, p =>
+            [
+                new(ReportsText.NetSales, p.NetSales.ToString("N2", CultureInfo.CurrentCulture)),
+                new(ReportsText.CostOfSales, Minus(p.CostOfSales)),
+                new(ReportsText.GrossProfit, p.GrossProfit.ToString("N2", CultureInfo.CurrentCulture)),
+                new(ReportsText.Expenses, Minus(p.Expenses)),
+                new(ReportsText.NetProfit, Signed(p.NetProfit)),
+            ], p => p.LinesWithoutCost > 0 ? string.Format(CultureInfo.CurrentCulture, ReportsText.LinesWithoutCost, p.LinesWithoutCost) : null));
         Cards.Add(Card(ReportsText.InventoryCard, o.Inventory, i =>
         [
             new(ReportsText.StockItems, i.StockItemCount.ToString(CultureInfo.CurrentCulture)),
@@ -101,6 +111,10 @@ public sealed class BusinessOverviewViewModel : ViewModelBase, INavigationAware
     /// <summary>MISS-10c: an amount taken off, as "-8.25" kept in its order in Arabic; nothing taken off is "0.00".</summary>
     private static string Minus(decimal value)
         => value == 0m ? 0m.ToString("N2", CultureInfo.CurrentCulture) : "\u200E-" + value.ToString("N2", CultureInfo.CurrentCulture) + "\u200E";
+
+    /// <summary>A result that can be below zero (a loss), kept in its order in Arabic.</summary>
+    private static string Signed(decimal value)
+        => value < 0m ? "\u200E-" + (-value).ToString("N2", CultureInfo.CurrentCulture) + "\u200E" : value.ToString("N2", CultureInfo.CurrentCulture);
 
     private static IReadOnlyList<ReportLine> Party(PartySummaryDto p) =>
     [

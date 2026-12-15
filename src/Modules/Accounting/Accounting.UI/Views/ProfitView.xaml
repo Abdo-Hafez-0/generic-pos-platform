@@ -1,0 +1,155 @@
+<UserControl x:Class="Accounting.UI.Views.ProfitView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:Accounting.UI.Resources"
+             xmlns:screens="clr-namespace:Platform.Presentation.Screens;assembly=Platform.Presentation"
+             xmlns:vm="clr-namespace:Accounting.UI.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ProfitViewModel}">
+
+    <!--
+        PROFIT (MISS-13d, owner's choices 2026-12-12). DataContext: ProfitViewModel. Texts: Resources/AccountingText.resx.
+        The period's totals on top, the days or months below; "Export to Excel..." in the title row (the file is chosen here, in code-behind).
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBlock">
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Number" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- a loss in the warning colour -->
+        <Style x:Key="NetCell" TargetType="TextBlock" BasedOn="{StaticResource Number}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsLoss}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Figure" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource Brush.Surface}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+            <Setter Property="MinWidth" Value="170"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="90"/>
+        </Style>
+        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="IsReadOnly" Value="True"/>
+        </Style>
+
+        <!-- MISS-08c: the main action, shown by the shell at the end of the title row -->
+        <Button x:Key="{x:Static screens:ScreenParts.HeaderActions}" x:Name="ExportExcelButton" Content="{x:Static res:AccountingText.ExportExcel}"
+                Style="{StaticResource Button.Primary}" Margin="0" Click="OnExport"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="{x:Static res:AccountingText.From}" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+            <DatePicker x:Name="ProfitFromBox" SelectedDate="{Binding From}" Width="130" AutomationProperties.Name="{x:Static res:AccountingText.From}"/>
+            <TextBlock Text="{x:Static res:AccountingText.To}" Style="{StaticResource Muted}" Margin="10,0,6,0"/>
+            <DatePicker x:Name="ProfitToBox" SelectedDate="{Binding To}" Width="130" AutomationProperties.Name="{x:Static res:AccountingText.To}"/>
+            <Button x:Name="ShowProfitButton" Content="{x:Static res:AccountingText.Show}" Margin="8,0,16,0" Command="{Binding ShowCommand}"/>
+            <Border Style="{StaticResource Segments}" AutomationProperties.Name="{x:Static res:AccountingText.Show}">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="ByDayChoice" Style="{StaticResource Segment}" Content="{x:Static res:AccountingText.ByDay}" IsChecked="{Binding ByDay}"/>
+                    <RadioButton x:Name="ByMonthChoice" Style="{StaticResource Segment}" Content="{x:Static res:AccountingText.ByMonth}" IsChecked="{Binding ByMonth}"/>
+                </StackPanel>
+            </Border>
+        </WrapPanel>
+
+        <!-- the period's figures -->
+        <WrapPanel Grid.Row="1" x:Name="ProfitFigures">
+            <Border Style="{StaticResource Figure}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:AccountingText.NetSales}" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="NetSalesValue" Text="{Binding NetSalesText}" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Figure}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:AccountingText.CostOfSales}" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="CostValue" Text="{Binding CostText}" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Figure}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:AccountingText.GrossProfit}" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="GrossValue" Text="{Binding GrossText}" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Figure}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:AccountingText.ScreenTitle}" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="ExpensesValue" Text="{Binding ExpensesText}" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Figure}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:AccountingText.NetProfit}" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="NetValue" Text="{Binding NetText}" FontSize="20" FontWeight="Bold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLoss}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </WrapPanel>
+
+        <TextBlock Grid.Row="2" x:Name="ProfitWarningText" Text="{Binding Warning}" Foreground="{DynamicResource Brush.Warning}" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Visibility="{Binding HasWarning, Converter={StaticResource VisibleWhenTrue}}"/>
+
+        <!-- columns are not in the element tree: they read the view model through this element (x:Reference) -->
+        <FrameworkElement x:Name="ColumnsSource" Visibility="Collapsed"/>
+        <DataGrid Grid.Row="3" x:Name="ProfitGrid" ItemsSource="{Binding Lines}" AutomationProperties.Name="{x:Static res:AccountingText.ProfitTitle}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{Binding DataContext.WhenHeader, Source={x:Reference ColumnsSource}}" Binding="{Binding WhenText}" Width="150" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{x:Static res:AccountingText.SaleCount}" Binding="{Binding SaleCountText}" Width="90" ElementStyle="{StaticResource Number}"/>
+                <DataGridTextColumn Header="{x:Static res:AccountingText.NetSales}" Binding="{Binding NetSalesText}" Width="*" MinWidth="130" ElementStyle="{StaticResource Number}"/>
+                <DataGridTextColumn Header="{x:Static res:AccountingText.CostOfSales}" Binding="{Binding CostText}" Width="*" MinWidth="130" ElementStyle="{StaticResource Number}"/>
+                <DataGridTextColumn Header="{x:Static res:AccountingText.GrossProfit}" Binding="{Binding GrossText}" Width="*" MinWidth="120" ElementStyle="{StaticResource Number}"/>
+                <DataGridTextColumn Header="{x:Static res:AccountingText.ScreenTitle}" Binding="{Binding ExpensesText}" Width="*" MinWidth="110" ElementStyle="{StaticResource Number}"/>
+                <DataGridTextColumn Header="{x:Static res:AccountingText.NetProfit}" Binding="{Binding NetText}" Width="*" MinWidth="120" ElementStyle="{StaticResource NetCell}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="4" Margin="0,8,0,0">
+            <TextBlock x:Name="ProfitInfoText" Text="{Binding ResultInfo}" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="ProfitStatusText" Text="{Binding StatusMessage}" Foreground="{DynamicResource Brush.Success}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="ProfitErrorText" Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

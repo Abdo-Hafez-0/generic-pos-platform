@@ -45,4 +45,14 @@ internal sealed class EfSupplierAccountRepository(AccountingDbContext dbContext)
             .FirstOrDefaultAsync(cancellationToken);
         return last?.BalanceAfter ?? 0m;
     }
+
+    public async Task<IReadOnlyList<(Guid SupplierId, SupplierEntry Entry)>> GetPaymentsAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    {
+        var rows = await (from e in dbContext.SupplierEntries.AsNoTracking()
+                          join a in dbContext.SupplierAccounts.AsNoTracking() on e.AccountId equals a.Id
+                          where e.Kind == SupplierEntryKind.Payment && e.RecordedAt >= fromUtc && e.RecordedAt < toUtc
+                          orderby e.RecordedAt
+                          select new { a.SupplierId, Entry = e }).ToListAsync(cancellationToken);
+        return rows.Select(r => (r.SupplierId, r.Entry)).ToList();
+    }
 }

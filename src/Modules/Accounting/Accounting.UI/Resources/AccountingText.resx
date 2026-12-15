@@ -285,4 +285,49 @@
   <data name="Balance" xml:space="preserve">
     <value>Balance</value>
   </data>
+  <data name="ProfitTitle" xml:space="preserve">
+    <value>Profit</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="ByDay" xml:space="preserve">
+    <value>By day</value>
+  </data>
+  <data name="ByMonth" xml:space="preserve">
+    <value>By month</value>
+  </data>
+  <data name="SaleCount" xml:space="preserve">
+    <value>Sales</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>Net sales (without tax)</value>
+  </data>
+  <data name="CostOfSales" xml:space="preserve">
+    <value>Cost of what was sold</value>
+  </data>
+  <data name="GrossProfit" xml:space="preserve">
+    <value>Gross profit</value>
+  </data>
+  <data name="NetProfit" xml:space="preserve">
+    <value>Net profit</value>
+  </data>
+  <data name="ExportExcel" xml:space="preserve">
+    <value>Export to Excel...</value>
+  </data>
+  <data name="LinesWithoutCost" xml:space="preserve">
+    <value>{0} sale line(s) have no cost: the profit is too high by their cost. Enter the products' costs.</value>
+  </data>
+  <data name="CostFromToday" xml:space="preserve">
+    <value>{0} of the cost is today's cost (sales made before costs were recorded on each sale).</value>
+  </data>
+  <data name="NothingInPeriod" xml:space="preserve">
+    <value>No sales or expenses in this period.</value>
+  </data>
+  <data name="ExportNotSaved" xml:space="preserve">
+    <value>The workbook could not be saved: {0}</value>
+  </data>
+  <data name="Exported" xml:space="preserve">
+    <value>The workbook {0} was saved.</value>
+  </data>
 </root>

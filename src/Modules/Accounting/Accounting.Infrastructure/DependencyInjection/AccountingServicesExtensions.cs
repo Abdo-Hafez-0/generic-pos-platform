@@ -56,6 +56,11 @@ public static class AccountingServicesExtensions
         services.AddTransient<Accounting.Application.Commands.SupplierAccountCommandsHandler>();
         services.AddTransient<Accounting.Application.Queries.ListSupplierAccountRowsQueryHandler>();
         services.AddTransient<Accounting.Application.Queries.GetSupplierStatementQueryHandler>();
+        // MISS-13d: profit and the accountant's workbook
+        services.AddTransient<Accounting.Application.Queries.ProfitCalculator>();
+        services.AddTransient<Accounting.Application.Queries.GetProfitQueryHandler>();
+        services.AddTransient<Accounting.Application.Commands.ExportAccountsWorkbookCommandHandler>();
+        services.AddScoped<Accounting.Contracts.Interfaces.IProfitReader, Accounting.Infrastructure.Services.ProfitReader>();
         return services;
     }
 }

@@ -49,7 +49,7 @@ public sealed class BusinessOverviewOnRealDesktopTests
         await vm.OnNavigatedToAsync();
 
         Assert.Null(vm.ErrorMessage);
-        Assert.Equal([ReportsText.SalesCard, ReportsText.InventoryCard, ReportsText.PurchasingCard, ReportsText.CustomersCard, ReportsText.SuppliersCard],
+        Assert.Equal([ReportsText.SalesCard, ReportsText.ProfitCard, ReportsText.InventoryCard, ReportsText.PurchasingCard, ReportsText.CustomersCard, ReportsText.SuppliersCard],   // MISS-13d: Profit for those who may see costs
             vm.Cards.Select(c => c.Title));
         Assert.All(vm.Cards, c => Assert.True(c.IsAvailable, c.Message));
         Assert.Equal("1", Value(vm, ReportsText.SalesCard, ReportsText.SaleCount));

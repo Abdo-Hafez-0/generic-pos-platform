@@ -17,5 +17,7 @@
     <ProjectReference Include="..\..\Suppliers\Suppliers.Contracts\Suppliers.Contracts.csproj" />
     <!-- MISS-12c: payments on customers' accounts for the overview (the module is optional) -->
     <ProjectReference Include="..\..\CustomerAccounts\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
+    <!-- MISS-13d: the overview's Profit card (an optional use, through the accounting module's contracts only) -->
+    <ProjectReference Include="..\..\Accounting\Accounting.Contracts\Accounting.Contracts.csproj" />
   </ItemGroup>
 </Project>

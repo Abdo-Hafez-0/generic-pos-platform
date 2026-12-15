@@ -127,8 +127,16 @@ internal sealed class SalesReader(SalesDbContext dbContext, IProductLookup? prod
             .Where(r => r.Status == ReturnStatus.Processed && r.ProcessedAt != null && r.ProcessedAt >= from && r.ProcessedAt <= to)
             .OrderBy(r => r.ProcessedAt)
             .ToListAsync(cancellationToken);
+        // MISS-13d: the tax inside each refund, in the original sale's share (a return gives back its lines' prices with their tax)
+        var saleIds = returns.Select(r => r.OriginalSaleId).Distinct().ToList();
+        var originals = saleIds.Count == 0 ? [] : await dbContext.Sales.AsNoTracking().Include(s => s.Items)
+            .Where(s => saleIds.Contains(s.Id)).ToListAsync(cancellationToken);
+        var taxShare = originals.ToDictionary(s => s.Id, s => s.GrandTotal.Amount == 0m ? 0m : s.TaxTotal.Amount / s.GrandTotal.Amount);
         return returns.Select(r => new RefundGivenResult(r.Id.Value, r.OriginalSaleId.Value, DateTime.SpecifyKind(r.ProcessedAt!.Value, DateTimeKind.Utc),
-            r.TotalRefundAmount.Amount, r.ToAccount)).ToList().AsReadOnly();
+            r.TotalRefundAmount.Amount, r.ToAccount)
+        {
+            TaxIncluded = decimal.Round(r.TotalRefundAmount.Amount * taxShare.GetValueOrDefault(r.OriginalSaleId), 2, MidpointRounding.AwayFromZero),
+        }).ToList().AsReadOnly();
     }
 
     public async Task<IReadOnlyList<CostOfSalesEntry>> GetCostOfSalesBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)

@@ -36,6 +36,18 @@ namespace Accounting.Contracts.Models
         public static SupplierLedgerOutcome Failure(string code, string message) => new(false, 0m, code, message);
     }
 
+    /// <summary>
+    /// MISS-13d: the profit of a period (owner, 2026-12-12): sales without tax less refunds without tax = net sales; less the cost of what was
+    /// sold (returns to stock give theirs back) = gross profit; less the expenses = net profit. <see cref="LinesWithoutCost"/> counts sale lines
+    /// whose product has no cost (the profit is then too high); <see cref="CostFromTodaysPrice"/> is the part of the cost taken from today's cost
+    /// (sales made before costs were recorded on each sale).
+    /// </summary>
+    public sealed record ProfitSummary(decimal NetSales, decimal CostOfSales, decimal Expenses, int LinesWithoutCost, decimal CostFromTodaysPrice)
+    {
+        public decimal GrossProfit => NetSales - CostOfSales;
+        public decimal NetProfit => GrossProfit - Expenses;
+    }
+
     /// <summary>One expense that counts (cancelled ones are left out): the shop's day it is for, its category and amount.</summary>
     public sealed record ExpenseEntry(Guid ExpenseId, DateOnly SpentOn, Guid CategoryId, string CategoryName, decimal Amount,
         AccountingPaymentMethodContract Method, string? Note);
@@ -76,6 +88,16 @@ namespace Accounting.Contracts.Interfaces
         Task<SupplierLedgerOutcome> RecordGoodsReceivedAsync(SupplierGoodsRequest request, CancellationToken cancellationToken = default);
 
         Task<SupplierLedgerOutcome> RecordGoodsReturnedAsync(SupplierGoodsRequest request, CancellationToken cancellationToken = default);
+    }
+
+    /// <summary>
+    /// MISS-13d: the profit for other modules (the Business overview's Profit card). No permission check: the caller checks that the user may
+    /// see costs. Null when the sales module is not installed (there is no profit to show).
+    /// </summary>
+    public interface IProfitReader
+    {
+        /// <summary>The shop's days from <paramref name="from"/> to <paramref name="to"/> (both included, on the computer's clock).</summary>
+        Task<ProfitSummary?> GetProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     }
 
     /// <summary>The shop's expenses for other modules (MISS-13d's profit): read-only, no permission check (the caller checks its own).</summary>

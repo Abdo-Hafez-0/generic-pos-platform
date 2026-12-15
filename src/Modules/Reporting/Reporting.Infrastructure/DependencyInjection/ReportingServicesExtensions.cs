@@ -25,6 +25,7 @@ public static class ReportingServicesExtensions
         services.AddTransient<Reporting.Application.Queries.GetCustomerSummaryQueryHandler>();
         services.AddTransient<Reporting.Application.Queries.GetSupplierSummaryQueryHandler>();
         services.AddTransient<Reporting.Application.Queries.GetBusinessOverviewQueryHandler>();
+        services.AddTransient<Reporting.Application.Queries.GetProfitCardQueryHandler>();   // MISS-13d
         return services;
     }
 }

@@ -285,4 +285,49 @@
   <data name="Balance" xml:space="preserve">
     <value>الرصيد</value>
   </data>
+  <data name="ProfitTitle" xml:space="preserve">
+    <value>الربح</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>الشهر</value>
+  </data>
+  <data name="ByDay" xml:space="preserve">
+    <value>يوميًا</value>
+  </data>
+  <data name="ByMonth" xml:space="preserve">
+    <value>شهريًا</value>
+  </data>
+  <data name="SaleCount" xml:space="preserve">
+    <value>عدد المبيعات</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>صافي المبيعات (بدون ضريبة)</value>
+  </data>
+  <data name="CostOfSales" xml:space="preserve">
+    <value>تكلفة المبيعات</value>
+  </data>
+  <data name="GrossProfit" xml:space="preserve">
+    <value>مجمل الربح</value>
+  </data>
+  <data name="NetProfit" xml:space="preserve">
+    <value>صافي الربح</value>
+  </data>
+  <data name="ExportExcel" xml:space="preserve">
+    <value>تصدير إلى Excel...</value>
+  </data>
+  <data name="LinesWithoutCost" xml:space="preserve">
+    <value>{0} سطر مبيعات بدون تكلفة: الربح أعلى من الحقيقي بمقدار تكلفتها. أدخل تكلفة الأصناف.</value>
+  </data>
+  <data name="CostFromToday" xml:space="preserve">
+    <value>{0} من التكلفة محسوبة بتكلفة اليوم (مبيعات سابقة لتسجيل التكلفة مع كل بيع).</value>
+  </data>
+  <data name="NothingInPeriod" xml:space="preserve">
+    <value>لا توجد مبيعات أو مصروفات في هذه الفترة.</value>
+  </data>
+  <data name="ExportNotSaved" xml:space="preserve">
+    <value>تعذر حفظ الملف: {0}</value>
+  </data>
+  <data name="Exported" xml:space="preserve">
+    <value>تم حفظ الملف {0}.</value>
+  </data>
 </root>

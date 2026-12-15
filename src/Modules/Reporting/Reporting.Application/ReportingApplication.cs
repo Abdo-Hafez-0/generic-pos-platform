@@ -60,7 +60,11 @@ namespace Reporting.Application.DTOs
         OverviewSection<InventorySnapshotDto> Inventory,
         OverviewSection<PurchasingOverviewDto> Purchasing,
         OverviewSection<PartySummaryDto> Customers,
-        OverviewSection<PartySummaryDto> Suppliers);
+        OverviewSection<PartySummaryDto> Suppliers)
+    {
+        /// <summary>MISS-13d: the Profit card - null when it is not shown (the user may not see costs).</summary>
+        public OverviewSection<Accounting.Contracts.Models.ProfitSummary>? Profit { get; init; }
+    }
 }
 
 namespace Reporting.Application
@@ -186,6 +190,28 @@ namespace Reporting.Application.Queries
         }
     }
 
+    /// <summary>
+    /// MISS-13d (owner, 2026-12-12): the profit of the overview's period - only for those who may see costs (null: no card). The period's
+    /// UTC bounds are turned back into the shop's calendar days (the computer's time zone).
+    /// </summary>
+    public sealed class GetProfitCardQueryHandler(IAuthorizationService authorization, Accounting.Contracts.Interfaces.IProfitReader? profit = null, TimeProvider? clock = null)
+    {
+        public const string SeeCosts = "catalog.cost.view";
+
+        public async Task<OverviewSection<Accounting.Contracts.Models.ProfitSummary>?> HandleAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        {
+            if (!await authorization.IsAllowedAsync(SeeCosts, cancellationToken)) return null;
+            if (profit is null) return OverviewSection<Accounting.Contracts.Models.ProfitSummary>.From(Result.Failure<Accounting.Contracts.Models.ProfitSummary>(ReportingErrors.Unavailable("Accounting")));
+
+            var zone = (clock ?? TimeProvider.System).LocalTimeZone;
+            DateOnly Day(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone));
+            var summary = await profit.GetProfitAsync(Day(fromUtc), Day(toUtc), cancellationToken);
+            return OverviewSection<Accounting.Contracts.Models.ProfitSummary>.From(summary is null
+                ? Result.Failure<Accounting.Contracts.Models.ProfitSummary>(ReportingErrors.Unavailable("Sales"))
+                : Result.Success(summary));
+        }
+    }
+
     /// <summary>All reports at once. Each section succeeds or fails on its own; only an invalid range fails the whole overview.</summary>
     public sealed record GetBusinessOverviewQuery(DateTime From, DateTime To);
 
@@ -195,7 +221,8 @@ namespace Reporting.Application.Queries
         GetPurchasingOverviewQueryHandler purchasing,
         GetCustomerSummaryQueryHandler customers,
         GetSupplierSummaryQueryHandler suppliers,
-        IAuthorizationService authorization)
+        IAuthorizationService authorization,
+        GetProfitCardQueryHandler? profit = null)
     {
         public async Task<Result<BusinessOverviewDto>> HandleAsync(GetBusinessOverviewQuery query, CancellationToken cancellationToken = default)
         {
@@ -212,7 +239,10 @@ namespace Reporting.Application.Queries
                 OverviewSection<InventorySnapshotDto>.From(await inventory.HandleAsync(new GetInventorySnapshotQuery(), cancellationToken)),
                 OverviewSection<PurchasingOverviewDto>.From(await purchasing.HandleAsync(new GetPurchasingOverviewQuery(), cancellationToken)),
                 OverviewSection<PartySummaryDto>.From(await customers.HandleAsync(new GetCustomerSummaryQuery(), cancellationToken)),
-                OverviewSection<PartySummaryDto>.From(await suppliers.HandleAsync(new GetSupplierSummaryQuery(), cancellationToken))));
+                OverviewSection<PartySummaryDto>.From(await suppliers.HandleAsync(new GetSupplierSummaryQuery(), cancellationToken)))
+            {
+                Profit = profit is null ? null : await profit.HandleAsync(range.Value.From, range.Value.To, cancellationToken),   // MISS-13d
+            });
         }
     }
 }

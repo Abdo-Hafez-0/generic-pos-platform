@@ -94,4 +94,25 @@
   <data name="MoneyTaken" xml:space="preserve">
     <value>النقود المحصلة</value>
   </data>
+  <data name="ProfitCard" xml:space="preserve">
+    <value>الربح</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>صافي المبيعات (بدون ضريبة)</value>
+  </data>
+  <data name="CostOfSales" xml:space="preserve">
+    <value>تكلفة المبيعات</value>
+  </data>
+  <data name="GrossProfit" xml:space="preserve">
+    <value>مجمل الربح</value>
+  </data>
+  <data name="Expenses" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="NetProfit" xml:space="preserve">
+    <value>صافي الربح</value>
+  </data>
+  <data name="LinesWithoutCost" xml:space="preserve">
+    <value>{0} سطر مبيعات بدون تكلفة: الربح أعلى من الحقيقي.</value>
+  </data>
 </root>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SalesSheet" xml:space="preserve">
+    <value>المبيعات اليومية</value>
+  </data>
+  <data name="ExpensesSheet" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="PaymentsSheet" xml:space="preserve">
+    <value>مدفوعات الموردين</value>
+  </data>
+  <data name="ProfitSheet" xml:space="preserve">
+    <value>الربح الشهري</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>الشهر</value>
+  </data>
+  <data name="SaleCount" xml:space="preserve">
+    <value>عدد المبيعات</value>
+  </data>
+  <data name="SalesWithTax" xml:space="preserve">
+    <value>المبيعات (شاملة الضريبة)</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="Refunds" xml:space="preserve">
+    <value>المرتجعات (شاملة الضريبة)</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>صافي المبيعات (بدون ضريبة)</value>
+  </data>
+  <data name="CostOfSales" xml:space="preserve">
+    <value>تكلفة المبيعات</value>
+  </data>
+  <data name="GrossProfit" xml:space="preserve">
+    <value>مجمل الربح</value>
+  </data>
+  <data name="Expenses" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="NetProfit" xml:space="preserve">
+    <value>صافي الربح</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>الرقم</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>الفئة</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="PaidBy" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>ملاحظة</value>
+  </data>
+  <data name="By" xml:space="preserve">
+    <value>بواسطة</value>
+  </data>
+  <data name="SupplierCode" xml:space="preserve">
+    <value>كود المورد</value>
+  </data>
+  <data name="Supplier" xml:space="preserve">
+    <value>المورد</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Cash" xml:space="preserve">
+    <value>نقدًا</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>أخرى</value>
+  </data>
+  <data name="LinesWithoutCost" xml:space="preserve">
+    <value>{0} سطر مبيعات بدون تكلفة: الربح أعلى من الحقيقي بمقدار تكلفتها.</value>
+  </data>
+</root>

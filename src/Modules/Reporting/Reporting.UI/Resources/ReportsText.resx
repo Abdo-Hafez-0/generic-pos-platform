@@ -44,4 +44,25 @@
   <data name="MoneyTaken" xml:space="preserve">
     <value>Money taken</value>
   </data>
+  <data name="ProfitCard" xml:space="preserve">
+    <value>Profit</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>Net sales (without tax)</value>
+  </data>
+  <data name="CostOfSales" xml:space="preserve">
+    <value>Cost of what was sold</value>
+  </data>
+  <data name="GrossProfit" xml:space="preserve">
+    <value>Gross profit</value>
+  </data>
+  <data name="Expenses" xml:space="preserve">
+    <value>Expenses</value>
+  </data>
+  <data name="NetProfit" xml:space="preserve">
+    <value>Net profit</value>
+  </data>
+  <data name="LinesWithoutCost" xml:space="preserve">
+    <value>{0} sale line(s) have no cost: the profit is too high.</value>
+  </data>
 </root>

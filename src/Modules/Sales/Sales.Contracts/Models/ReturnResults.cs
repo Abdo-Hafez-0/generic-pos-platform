@@ -9,7 +9,11 @@ public sealed record ReturnedLineResult(Guid SaleItemId, Guid CatalogProductId, 
     decimal UnitPrice = 0m);
 
 /// <summary>MISS-10c: a refund given (a processed return): when, for which sale, and how much - for reports that count refunds on their day.</summary>
-public sealed record RefundGivenResult(Guid ReturnId, Guid SaleId, DateTime ProcessedAtUtc, decimal Amount, decimal ToAccount = 0m);   // MISS-12c: of it, back to an account
+public sealed record RefundGivenResult(Guid ReturnId, Guid SaleId, DateTime ProcessedAtUtc, decimal Amount, decimal ToAccount = 0m)   // MISS-12c: of it, back to an account
+{
+    /// <summary>MISS-13d: the tax inside <see cref="Amount"/> - in the same share as in the original sale (for profit without tax).</summary>
+    public decimal TaxIncluded { get; init; }
+}
 
 /// <summary>MISS-10: the outcome of recording a return against a completed sale.</summary>
 public sealed record RecordReturnResult(bool IsSuccess, Guid ReturnId, decimal RefundTotal, IReadOnlyList<ReturnedLineResult> Lines,

@@ -13,7 +13,7 @@ namespace Architecture.Tests.DependencyRules;
 public sealed class ReportingBoundaryTests
 {
     private static readonly string[] ForbiddenOtherModuleLayers = ["Catalog.Domain", "Catalog.Application", "Catalog.Infrastructure", "Catalog.UI", "Inventory.Domain", "Inventory.Application", "Inventory.Infrastructure", "Inventory.UI", "Sales.Domain", "Sales.Application", "Sales.Infrastructure", "Sales.UI", "POS.Domain", "POS.Application", "POS.Infrastructure", "POS.UI", "Customers.Domain", "Customers.Application", "Customers.Infrastructure", "Customers.UI", "Suppliers.Domain", "Suppliers.Application", "Suppliers.Infrastructure", "Suppliers.UI", "Purchasing.Domain", "Purchasing.Application", "Purchasing.Infrastructure", "Purchasing.UI", "Pricing.Domain", "Pricing.Application", "Pricing.Infrastructure", "Pricing.UI", "Payments.Domain", "Payments.Application", "Payments.Infrastructure", "Payments.UI", "Users.Domain", "Users.Application", "Users.Infrastructure", "Users.UI", "Audit.Domain", "Audit.Application", "Audit.Infrastructure", "Audit.UI", "CashManagement.Domain", "CashManagement.Application", "CashManagement.Infrastructure", "CashManagement.UI"];
-    private static readonly string[] AllowedContracts = ["Sales.Contracts", "Inventory.Contracts", "Purchasing.Contracts", "Customers.Contracts", "Suppliers.Contracts"];
+    private static readonly string[] AllowedContracts = ["Sales.Contracts", "Inventory.Contracts", "Purchasing.Contracts", "Customers.Contracts", "Suppliers.Contracts", "Accounting.Contracts"];   // MISS-13d: the Profit card
 
     private static void AssertNoDep(Assembly assembly, string forbidden, string because)
     {

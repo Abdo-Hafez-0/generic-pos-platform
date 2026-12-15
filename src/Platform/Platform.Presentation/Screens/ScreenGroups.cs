@@ -10,10 +10,13 @@ public static class ScreenGroups
     public const string Purchasing = "purchasing";
     public const string People = "people";
     public const string Finance = "finance";
+
+    /// <summary>MISS-13 (owner, 2026-12-12): "Accounts" - expenses, supplier accounts, profit.</summary>
+    public const string Accounts = "accounts";
     public const string Reports = "reports";
     public const string Administration = "administration";
 
-    private static readonly string[] Ordered = [Sales, Inventory, Purchasing, People, Finance, Reports, Administration];
+    private static readonly string[] Ordered = [Sales, Inventory, Purchasing, People, Finance, Accounts, Reports, Administration];
 
     public static IReadOnlyList<string> All => Ordered;
 
@@ -29,6 +32,7 @@ public static class ScreenGroups
         Purchasing => PresentationText.GroupPurchasing,
         People => PresentationText.GroupPeople,
         Finance => PresentationText.GroupFinance,
+        Accounts => PresentationText.GroupAccounts,
         Reports => PresentationText.GroupReports,
         Administration => PresentationText.GroupAdministration,
         _ => throw new ArgumentOutOfRangeException(nameof(group), group, "Unknown navigation group."),

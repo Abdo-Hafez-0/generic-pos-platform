@@ -124,6 +124,11 @@
     <ProjectReference Include="..\..\src\Modules\Fiscal\Fiscal.Infrastructure\Fiscal.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Fiscal\Fiscal.Egypt\Fiscal.Egypt.csproj" />
     <ProjectReference Include="..\..\src\Modules\Fiscal\Fiscal.Saudi\Fiscal.Saudi.csproj" />
+    <!-- Accounting module assemblies (MISS-13) -->
+    <ProjectReference Include="..\..\src\Modules\Accounting\Accounting.Domain\Accounting.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Accounting\Accounting.Contracts\Accounting.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Accounting\Accounting.Application\Accounting.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Accounting\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
     <!-- CustomerAccounts module assemblies (MISS-12) -->
     <ProjectReference Include="..\..\src\Modules\CustomerAccounts\CustomerAccounts.Domain\CustomerAccounts.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\CustomerAccounts\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />

@@ -24,5 +24,7 @@
     <ProjectReference Include="..\..\Catalog\Catalog.Contracts\Catalog.Contracts.csproj" />
     <ProjectReference Include="..\..\Inventory\Inventory.Contracts\Inventory.Contracts.csproj" />
     <ProjectReference Include="..\..\Sales\Sales.Contracts\Sales.Contracts.csproj" />
+    <!-- MISS-13b: the till is the cash desk of the accounting module (expenses paid in cash); accounting never depends on the till -->
+    <ProjectReference Include="..\..\Accounting\Accounting.Contracts\Accounting.Contracts.csproj" />
   </ItemGroup>
 </Project>

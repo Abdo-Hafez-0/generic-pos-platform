@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Accounting.Infrastructure" />
+    <InternalsVisibleTo Include="Accounting.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Accounting.Domain\Accounting.Domain.csproj" />
+    <ProjectReference Include="..\Accounting.Contracts\Accounting.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Platform.Core\Platform.Core.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Platform.Application\Platform.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- MISS-13b: the starting list of expense categories, in the language the app shows (English, Arabic) -->
+    <EmbeddedResource Update="Resources\ExpenseText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="ExpenseText"
+                      StronglyTypedNamespace="Accounting.Application.Resources"
+                      StronglyTypedFileName="$(IntermediateOutputPath)ExpenseText.Designer.cs" />
+  </ItemGroup>
+</Project>

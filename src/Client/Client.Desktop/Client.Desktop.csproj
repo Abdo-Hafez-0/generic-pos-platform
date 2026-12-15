@@ -65,6 +65,9 @@
     <ProjectReference Include="..\..\Modules\Customers\Customers.UI\Customers.UI.csproj" />
     <!-- CustomerAccounts module (MISS-12) - selling on credit; CustomerAccountsHostingModule lives in CustomerAccounts.Infrastructure -->
     <ProjectReference Include="..\..\Modules\CustomerAccounts\CustomerAccounts.Infrastructure\CustomerAccounts.Infrastructure.csproj" />
+    <!-- Accounting module (MISS-13) - expenses, supplier accounts, profit; AccountingHostingModule lives in Accounting.Infrastructure -->
+    <ProjectReference Include="..\..\Modules\Accounting\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Accounting\Accounting.UI\Accounting.UI.csproj" />
     <Content Include="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

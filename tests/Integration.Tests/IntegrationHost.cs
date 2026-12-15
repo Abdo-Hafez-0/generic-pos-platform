@@ -68,7 +68,7 @@ public sealed class IntegrationHost : IAsyncDisposable
     public static readonly IReadOnlyList<string> CoreModules = ["Catalog", "Inventory", "Sales", "POS"];
 
     public static readonly IReadOnlyList<string> Stage8Modules =
-        ["Customers", "Suppliers", "Purchasing", "Pricing", "Payments", "Users", "Audit", "CashManagement", "Reporting", "Fiscal", "CustomerAccounts"];
+        ["Customers", "Suppliers", "Purchasing", "Pricing", "Payments", "Users", "Audit", "CashManagement", "Reporting", "Fiscal", "CustomerAccounts", "Accounting"];
 
     /// <summary>The Stage 8 modules a module needs in order to be enabled (its manifest dependencies on other Stage 8 modules).</summary>
     public static IReadOnlyList<string> Stage8DependenciesOf(string module) => module switch
@@ -95,6 +95,7 @@ public sealed class IntegrationHost : IAsyncDisposable
         "Reporting" => new ReportingHostingModule(),
         "Fiscal" => new FiscalHostingModule(),   // MISS-11
         "CustomerAccounts" => new CustomerAccounts.Infrastructure.Module.CustomerAccountsHostingModule(),   // MISS-12
+        "Accounting" => new Accounting.Infrastructure.Module.AccountingHostingModule(),   // MISS-13
         _ => throw new ArgumentOutOfRangeException(nameof(module), module, "Unknown module.")
     };
 

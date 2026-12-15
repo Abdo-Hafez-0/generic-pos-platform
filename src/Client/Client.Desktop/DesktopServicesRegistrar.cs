@@ -1,6 +1,7 @@
 using Audit.UI.Screens;
 using CashManagement.UI.Screens;
 using CustomerAccounts.UI.Screens;
+using Accounting.UI.Screens;
 using Fiscal.UI.Screens;
 using Catalog.UI.Screens;
 using Client.Desktop.Screens;
@@ -67,6 +68,7 @@ internal sealed class DesktopServicesRegistrar : IHostingModule
         services.AddSingleton<IScreenProvider, CashScreens>();      // FIX-01d
         services.AddSingleton<IScreenProvider, FiscalScreens>();    // MISS-11a
         services.AddSingleton<IScreenProvider, CustomerAccountsScreens>();   // MISS-12c
+        services.AddSingleton<IScreenProvider, AccountingScreens>();   // MISS-13b
         services.AddSingleton<IShellNoticeProvider, FiscalShellNotice>();   // MISS-11a-3: electronic receipts that need attention
         services.AddSingleton<IScreenProvider, ReportingScreens>(); // FIX-01d
         services.AddSingleton<IScreenProvider, AuditScreens>();     // FIX-01d

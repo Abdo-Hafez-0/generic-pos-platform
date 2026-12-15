@@ -33,6 +33,9 @@
   <data name="GroupFinance" xml:space="preserve">
     <value>النقدية والمدفوعات</value>
   </data>
+  <data name="GroupAccounts" xml:space="preserve">
+    <value>الحسابات</value>
+  </data>
   <data name="GroupReports" xml:space="preserve">
     <value>التقارير</value>
   </data>

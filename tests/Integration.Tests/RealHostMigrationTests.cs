@@ -20,7 +20,8 @@ public sealed class RealHostMigrationTests
         ["Audit"] = "aud_",
         ["CashManagement"] = "cash_",
         ["Fiscal"] = "fis_",
-        ["CustomerAccounts"] = "cacc_"
+        ["CustomerAccounts"] = "cacc_",
+        ["Accounting"] = "acct_"
     };
 
     [Fact]
@@ -86,7 +87,7 @@ public sealed class RealHostMigrationTests
                  {
                      "InitialCustomersSchema", "InitialSuppliersSchema", "InitialPurchasingSchema", "InitialPricingSchema",
                      "InitialPaymentsSchema", "InitialUsersSchema", "InitialAuditSchema", "InitialCashManagementSchema", "InitialFiscalSchema",
-                     "InitialCustomerAccountsSchema"
+                     "InitialCustomerAccountsSchema", "InitialAccountingSchema"
                  })
         {
             Assert.Contains(applied, id => id.EndsWith(name, StringComparison.Ordinal));

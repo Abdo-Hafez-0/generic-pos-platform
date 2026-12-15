@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ScreenTitle" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="NewExpense" xml:space="preserve">
+    <value>مصروف جديد</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>إلى</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>الفئة</value>
+  </data>
+  <data name="AllCategories" xml:space="preserve">
+    <value>كل الفئات</value>
+  </data>
+  <data name="Show" xml:space="preserve">
+    <value>عرض</value>
+  </data>
+  <data name="ShowCancelled" xml:space="preserve">
+    <value>عرض الملغاة</value>
+  </data>
+  <data name="Categories" xml:space="preserve">
+    <value>الفئات...</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>الرقم</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="PaidBy" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>ملاحظة</value>
+  </data>
+  <data name="By" xml:space="preserve">
+    <value>بواسطة</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>ملغى</value>
+  </data>
+  <data name="CancelledBecause" xml:space="preserve">
+    <value>ملغى: {0}</value>
+  </data>
+  <data name="HiddenCategory" xml:space="preserve">
+    <value>{0} (مخفية)</value>
+  </data>
+  <data name="CancelExpenseMenu" xml:space="preserve">
+    <value>إلغاء المصروف...</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="Cash" xml:space="preserve">
+    <value>نقدًا</value>
+  </data>
+  <data name="BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>أخرى</value>
+  </data>
+  <data name="CashHint" xml:space="preserve">
+    <value>يُؤخذ النقد من وردية الدرج المفتوحة على هذا الجهاز.</value>
+  </data>
+  <data name="OtherHint" xml:space="preserve">
+    <value>اذكر في الملاحظة كيف تم الدفع.</value>
+  </data>
+  <data name="CorrectHint" xml:space="preserve">
+    <value>لا يمكن تغيير المبلغ ولا طريقة الدفع: لتصحيحهما ألغِ المصروف وسجّله من جديد.</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="CancelHint" xml:space="preserve">
+    <value>يبقى المصروف في القائمة مُعلَّمًا بأنه ملغى ولا يُحسب بعد ذلك.</value>
+  </data>
+  <data name="CancelCashHint" xml:space="preserve">
+    <value>دُفع نقدًا: يعود النقد إلى وردية الدرج المفتوحة على هذا الجهاز.</value>
+  </data>
+  <data name="CategoriesTitle" xml:space="preserve">
+    <value>فئات المصروفات</value>
+  </data>
+  <data name="CategoryName" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="CategoryShown" xml:space="preserve">
+    <value>تظهر في قائمة المصروفات الجديدة</value>
+  </data>
+  <data name="NewCategory" xml:space="preserve">
+    <value>فئة جديدة</value>
+  </data>
+  <data name="CorrectTitle" xml:space="preserve">
+    <value>تصحيح المصروف {0}</value>
+  </data>
+  <data name="CancelTitle" xml:space="preserve">
+    <value>إلغاء المصروف {0}</value>
+  </data>
+  <data name="RecordExpense" xml:space="preserve">
+    <value>تسجيل المصروف</value>
+  </data>
+  <data name="CancelExpense" xml:space="preserve">
+    <value>إلغاء المصروف</value>
+  </data>
+  <data name="PeriodInvalid" xml:space="preserve">
+    <value>يجب ألا يكون اليوم الأخير قبل الأول.</value>
+  </data>
+  <data name="TotalLine" xml:space="preserve">
+    <value>الإجمالي {0} · عدد المصروفات: {1}</value>
+  </data>
+  <data name="NoExpenses" xml:space="preserve">
+    <value>لا توجد مصروفات في هذه الفترة.</value>
+  </data>
+  <data name="ChooseCategory" xml:space="preserve">
+    <value>اختر فئة المصروف.</value>
+  </data>
+  <data name="AmountInvalid" xml:space="preserve">
+    <value>أدخل المبلغ: أكبر من صفر وبحد أقصى منزلتين عشريتين.</value>
+  </data>
+  <data name="ReasonRequired" xml:space="preserve">
+    <value>اذكر سبب إلغاء المصروف.</value>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>تم تسجيل المصروف {0}: {1} {2}.</value>
+  </data>
+  <data name="TakenFromDrawer" xml:space="preserve">
+    <value>أُخذ من الدرج {0}.</value>
+  </data>
+  <data name="Corrected" xml:space="preserve">
+    <value>تم تصحيح المصروف {0}.</value>
+  </data>
+  <data name="CancelledDone" xml:space="preserve">
+    <value>تم إلغاء المصروف {0}.</value>
+  </data>
+  <data name="PutBackInDrawer" xml:space="preserve">
+    <value>عاد النقد إلى الدرج {0}.</value>
+  </data>
+  <data name="CategorySaved" xml:space="preserve">
+    <value>تم حفظ الفئة "{0}".</value>
+  </data>
+  <data name="CategoryAdded" xml:space="preserve">
+    <value>تمت إضافة الفئة "{0}".</value>
+  </data>
+  <data name="ActionFailed" xml:space="preserve">
+    <value>لم تنجح العملية. حاول مرة أخرى.</value>
+  </data>
+</root>

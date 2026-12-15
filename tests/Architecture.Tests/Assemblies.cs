@@ -230,6 +230,7 @@ internal static class Assemblies
         .. AllCashManagementAssemblies,
         .. AllFiscalAssemblies,
         .. AllCustomerAccountsAssemblies,
+        .. AllAccountingAssemblies,
         .. AllReportingAssemblies,
         .. AllCloudBackupAssemblies
     ];
@@ -476,6 +477,14 @@ internal static class Assemblies
     internal static readonly Assembly CustomerAccountsInfrastructure = typeof(CustomerAccounts.Infrastructure.CustomerAccountsInfrastructureAssemblyMarker).Assembly;
 
     internal static IReadOnlyList<Assembly> AllCustomerAccountsAssemblies => [CustomerAccountsDomain, CustomerAccountsContracts, CustomerAccountsApplication, CustomerAccountsInfrastructure];
+
+    // Accounting module assemblies (MISS-13: accounting-lite). Its UI (net10.0-windows) is checked through its .csproj.
+    internal static readonly Assembly AccountingDomain = typeof(Accounting.Domain.Entities.Expense).Assembly;
+    internal static readonly Assembly AccountingContracts = typeof(Accounting.Contracts.Interfaces.IAccountingCashDesk).Assembly;
+    internal static readonly Assembly AccountingApplication = typeof(Accounting.Application.Commands.ExpenseCommandsHandler).Assembly;
+    internal static readonly Assembly AccountingInfrastructure = typeof(Accounting.Infrastructure.AccountingInfrastructureAssemblyMarker).Assembly;
+
+    internal static IReadOnlyList<Assembly> AllAccountingAssemblies => [AccountingDomain, AccountingContracts, AccountingApplication, AccountingInfrastructure];
 
     // CashManagement module assemblies (Stage 8)
     // Note: CashManagement.UI is net10.0-windows and cannot be referenced here (TFM gap).

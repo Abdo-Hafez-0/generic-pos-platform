@@ -1,0 +1,54 @@
+using Accounting.Infrastructure.Module;
+using Accounting.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Platform.Core.Modules;
+using Platform.Infrastructure.Persistence;
+
+namespace Accounting.Infrastructure.DependencyInjection;
+
+/// <summary>DI registration for the Accounting module (called by AccountingHostingModule).</summary>
+public static class AccountingServicesExtensions
+{
+    public static IServiceCollection AddAccountingModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        // The same physical SQLite file as every other module DbContext.
+        var dbOptions = new DatabaseOptions();
+        configuration.GetSection(DatabaseOptions.SectionName).Bind(dbOptions);
+        var connectionString = dbOptions.BuildConnectionString();
+
+        services.AddAtomicOperations().AddDbContext<AccountingDbContext>((sp, options) =>
+        {
+            options.UseSharedSqlite(sp, connectionString, sqliteOptions =>
+            {
+                sqliteOptions.MigrationsAssembly(typeof(AccountingDbContext).Assembly.FullName);
+            });
+
+#if DEBUG
+            options.EnableSensitiveDataLogging();
+            options.EnableDetailedErrors();
+#endif
+        });
+
+        services.AddAccountingCore();
+        services.AddSingleton<IModule, AccountingModule>();
+        services.AddHostedService<AccountingDatabaseInitializer>();
+        return services;
+    }
+
+    /// <summary>The module's services without the DbContext/hosting plumbing (also used by tests with an in-memory database).</summary>
+    public static IServiceCollection AddAccountingCore(this IServiceCollection services)
+    {
+        services.AddScoped<Accounting.Application.Abstractions.IAccountingUnitOfWork, AccountingUnitOfWork>();
+        services.AddScoped<Accounting.Application.Repositories.IExpenseRepository, Accounting.Infrastructure.Repositories.EfExpenseRepository>();
+        services.AddScoped<Accounting.Contracts.Interfaces.IExpenseReader, Accounting.Infrastructure.Services.ExpenseReader>();
+        services.AddSingleton<Platform.Application.Abstractions.Authorization.ICapabilityProvider, Accounting.Application.Security.AccountingCapabilityProvider>();
+        services.AddTransient<Accounting.Application.Queries.ListExpenseCategoriesQueryHandler>();
+        services.AddTransient<Accounting.Application.Queries.ListExpensesQueryHandler>();
+        services.AddTransient<Accounting.Application.Commands.AddStartingCategoriesCommandHandler>();
+        services.AddTransient<Accounting.Application.Commands.ExpenseCategoryCommandsHandler>();
+        services.AddTransient<Accounting.Application.Commands.ExpenseCommandsHandler>();
+        return services;
+    }
+}

@@ -120,7 +120,7 @@ public sealed class UpdateIntegrationTests
             ("same version as installed", vendor.Module("sales", "1.0.0"), UpdateErrorCodes.AlreadyInstalled),
             ("invalid dependency (needs a newer installed module)", vendor.Module("inventory", "1.1.0", dependencies: [new PackageDependency("catalog", ">=", "2.0.0")]), UpdateErrorCodes.DependencyConflict),
             ("missing dependency", vendor.Module("loyalty", "1.0.0", dependencies: [new PackageDependency("crm", ">=", "1.0.0")]), UpdateErrorCodes.DependencyMissing),
-            ("unauthorized (unlicensed) module", vendor.Module("accounting", "1.0.0", entitlements: ["accounting"]), UpdateErrorCodes.LicenseRequired),
+            ("unauthorized (unlicensed) module", vendor.Module("payroll", "1.0.0", entitlements: ["payroll"]), UpdateErrorCodes.LicenseRequired),
             ("schema older than the installed one", vendor.Module("catalog", "1.1.0", migration: new PackageMigration(0, 0, true)), UpdateErrorCodes.InvalidMigration)
         };
 

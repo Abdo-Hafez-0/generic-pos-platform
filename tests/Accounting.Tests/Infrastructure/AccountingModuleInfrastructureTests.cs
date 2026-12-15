@@ -15,7 +15,7 @@ namespace Accounting.Tests.Infrastructure;
 public sealed class AccountingModuleInfrastructureTests
 {
 
-    private static readonly string[] ExpectedTables = ["acct_ExpenseCategories", "acct_Expenses"];
+    private static readonly string[] ExpectedTables = ["acct_ExpenseCategories", "acct_Expenses", "acct_SupplierAccounts", "acct_SupplierEntries"];
 
     private static async Task<(SqliteConnection Connection, AccountingDbContext Context)> OpenMigratedAsync()
     {

@@ -177,4 +177,112 @@
   <data name="ActionFailed" xml:space="preserve">
     <value>That did not work. Try again.</value>
   </data>
+  <data name="SupplierAccountsTitle" xml:space="preserve">
+    <value>Supplier accounts</value>
+  </data>
+  <data name="Inactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="ShopOwes" xml:space="preserve">
+    <value>The shop owes</value>
+  </data>
+  <data name="InShopsFavour" xml:space="preserve">
+    <value>In the shop's favour</value>
+  </data>
+  <data name="NothingOwed" xml:space="preserve">
+    <value>Nothing owed</value>
+  </data>
+  <data name="OpeningTitle" xml:space="preserve">
+    <value>Opening balance</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>Opening balance...</value>
+  </data>
+  <data name="PayTitle" xml:space="preserve">
+    <value>Pay the supplier</value>
+  </data>
+  <data name="PaySupplier" xml:space="preserve">
+    <value>Pay supplier...</value>
+  </data>
+  <data name="PayButton" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="PayHint" xml:space="preserve">
+    <value>Paying more than is owed leaves the rest in the shop's favour.</value>
+  </data>
+  <data name="SupplierOpeningHint" xml:space="preserve">
+    <value>What the shop already owed this supplier when it started keeping accounts. A minus amount is money in the shop's favour. Entered once.</value>
+  </data>
+  <data name="NoneOwed" xml:space="preserve">
+    <value>The shop owes no supplier anything.</value>
+  </data>
+  <data name="NoSuppliers" xml:space="preserve">
+    <value>No suppliers found.</value>
+  </data>
+  <data name="OpeningSaved" xml:space="preserve">
+    <value>The opening balance of {0} was saved.</value>
+  </data>
+  <data name="SupplierPaid" xml:space="preserve">
+    <value>{0} paid to {1} ({2}).</value>
+  </data>
+  <data name="StatementOf" xml:space="preserve">
+    <value>Statement of {0}</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>Nothing was recorded in this period.</value>
+  </data>
+  <data name="KindOpening" xml:space="preserve">
+    <value>Opening balance</value>
+  </data>
+  <data name="KindReceived" xml:space="preserve">
+    <value>Goods received</value>
+  </data>
+  <data name="KindReturned" xml:space="preserve">
+    <value>Goods returned</value>
+  </data>
+  <data name="KindPayment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>Search suppliers by name or code</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="OnlyOwed" xml:space="preserve">
+    <value>Only suppliers the shop owes</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Statement" xml:space="preserve">
+    <value>Statement</value>
+  </data>
+  <data name="BackToSuppliers" xml:space="preserve">
+    <value>Back to suppliers</value>
+  </data>
+  <data name="OpeningLine" xml:space="preserve">
+    <value>Balance at the start</value>
+  </data>
+  <data name="ClosingLine" xml:space="preserve">
+    <value>Balance at the end</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="What" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="Added" xml:space="preserve">
+    <value>Owed more</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>Paid / returned</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>Balance</value>
+  </data>
 </root>

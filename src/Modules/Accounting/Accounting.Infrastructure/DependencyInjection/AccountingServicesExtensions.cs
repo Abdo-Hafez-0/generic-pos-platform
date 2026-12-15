@@ -49,6 +49,13 @@ public static class AccountingServicesExtensions
         services.AddTransient<Accounting.Application.Commands.AddStartingCategoriesCommandHandler>();
         services.AddTransient<Accounting.Application.Commands.ExpenseCategoryCommandsHandler>();
         services.AddTransient<Accounting.Application.Commands.ExpenseCommandsHandler>();
+        // MISS-13c: supplier accounts
+        services.AddScoped<Accounting.Application.Repositories.ISupplierAccountRepository, Accounting.Infrastructure.Repositories.EfSupplierAccountRepository>();
+        services.AddScoped<Accounting.Contracts.Interfaces.ISupplierLedger, Accounting.Infrastructure.Services.SupplierLedger>();
+        services.AddTransient<Accounting.Application.Commands.SupplierLedgerOperations>();
+        services.AddTransient<Accounting.Application.Commands.SupplierAccountCommandsHandler>();
+        services.AddTransient<Accounting.Application.Queries.ListSupplierAccountRowsQueryHandler>();
+        services.AddTransient<Accounting.Application.Queries.GetSupplierStatementQueryHandler>();
         return services;
     }
 }

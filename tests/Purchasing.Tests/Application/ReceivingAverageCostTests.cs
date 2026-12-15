@@ -65,14 +65,35 @@ public sealed class ReceivingAverageCostTests
         }
     }
 
-    private sealed record Env(TestModuleDatabase<PurchasingDbContext> Db, StubSuppliers Suppliers, StubCatalog Catalog, LiveStock Stock, RecordingCosts Costs);
+    /// <summary>MISS-13c: the accounting module's supplier ledger, as a stub that records what Purchasing reports (and can refuse).</summary>
+    private sealed class RecordingLedger : Accounting.Contracts.Interfaces.ISupplierLedger
+    {
+        public List<(string Kind, Accounting.Contracts.Models.SupplierGoodsRequest Request)> Calls { get; } = [];
+        public bool Fail { get; set; }
 
-    private static async Task<Env> NewEnv(bool withCosts = true, bool atomic = false)
+        public Task<Accounting.Contracts.Models.SupplierLedgerOutcome> RecordGoodsReceivedAsync(Accounting.Contracts.Models.SupplierGoodsRequest request, CancellationToken cancellationToken = default)
+            => Record("received", request);
+
+        public Task<Accounting.Contracts.Models.SupplierLedgerOutcome> RecordGoodsReturnedAsync(Accounting.Contracts.Models.SupplierGoodsRequest request, CancellationToken cancellationToken = default)
+            => Record("returned", request);
+
+        private Task<Accounting.Contracts.Models.SupplierLedgerOutcome> Record(string kind, Accounting.Contracts.Models.SupplierGoodsRequest request)
+        {
+            if (Fail) return Task.FromResult(Accounting.Contracts.Models.SupplierLedgerOutcome.Failure("Accounting.Stub", "accounts offline"));
+            Calls.Add((kind, request));
+            return Task.FromResult(Accounting.Contracts.Models.SupplierLedgerOutcome.Success(0m));
+        }
+    }
+
+    private sealed record Env(TestModuleDatabase<PurchasingDbContext> Db, StubSuppliers Suppliers, StubCatalog Catalog, LiveStock Stock, RecordingCosts Costs, RecordingLedger Ledger);
+
+    private static async Task<Env> NewEnv(bool withCosts = true, bool atomic = false, bool withLedger = false)
     {
         var suppliers = new StubSuppliers();
         var catalog = new StubCatalog();
         var stock = new LiveStock();
         var costs = new RecordingCosts();
+        var ledger = new RecordingLedger();
         var db = await TestModuleDatabase<PurchasingDbContext>.CreateAsync(s =>
         {
             s.AddPurchasingCore();
@@ -83,8 +104,9 @@ public sealed class ReceivingAverageCostTests
             s.AddSingleton<IStockIssueService>(new StubIssues());
             if (withCosts) s.AddSingleton<IProductCostService>(costs);
             if (atomic) s.AddScoped<IAtomicOperation, PassThroughAtomic>();
+            if (withLedger) s.AddSingleton<Accounting.Contracts.Interfaces.ISupplierLedger>(ledger);
         });
-        return new Env(db, suppliers, catalog, stock, costs);
+        return new Env(db, suppliers, catalog, stock, costs, ledger);
     }
 
     private static async Task<Guid> PlacedOrder(Env e, params (string Sku, decimal Qty, decimal Cost)[] lines)
@@ -167,5 +189,57 @@ public sealed class ReceivingAverageCostTests
 
         Assert.True((await Receive(e, order)).IsSuccess);
         Assert.Empty(e.Costs.Calls);
+    }
+
+    [Fact(DisplayName = "Receiving (MISS-13c): each delivery goes on the supplier's account once, worth its quantities at the order's unit costs")]
+    public async Task Delivery_GoesOnTheSuppliersAccount()
+    {
+        var e = await NewEnv(withLedger: true);
+        await using var _ = e.Db;
+        e.Catalog.Register("A");
+        e.Catalog.Register("B");
+        var order = await PlacedOrder(e, ("A", 4m, 2.5m), ("B", 10m, 1.25m));
+        var lines = await e.Db.InScopeAsync(sp => sp.GetRequiredService<Purchasing.Contracts.Interfaces.IPurchaseOrderReader>().GetAsync(order));
+
+        Assert.True((await Receive(e, order, new ReceiveLineQuantity(lines!.Lines[0].LineId, 2m))).IsSuccess);
+        Assert.True((await Receive(e, order)).IsSuccess);
+
+        Assert.Equal(2, e.Ledger.Calls.Count);
+        Assert.All(e.Ledger.Calls, c => Assert.Equal(("received", lines.SupplierId, "delivery", lines.Number), (c.Kind, c.Request.SupplierId, c.Request.ReferenceType, c.Request.Document)));
+        Assert.Equal([5m, 17.5m], e.Ledger.Calls.Select(c => c.Request.Amount));   // 2 x 2.50, then 2 x 2.50 + 10 x 1.25
+        Assert.NotEqual(e.Ledger.Calls[0].Request.ReferenceId, e.Ledger.Calls[1].Request.ReferenceId);
+    }
+
+    [Fact(DisplayName = "Receiving (MISS-13c): in the desktop's transaction a supplier account that refuses the delivery refuses the whole delivery")]
+    public async Task LedgerFailure_InTransaction_RefusesDelivery()
+    {
+        var e = await NewEnv(atomic: true, withLedger: true);
+        await using var _ = e.Db;
+        e.Catalog.Register("A");
+        e.Ledger.Fail = true;
+        var order = await PlacedOrder(e, ("A", 2m, 3m));
+
+        var r = await Receive(e, order);
+
+        Assert.Equal("Purchasing.Receive.SupplierAccountFailed", r.Error.Code);
+    }
+
+    [Fact(DisplayName = "Returns (MISS-13c): goods sent back come off the supplier's account at the order's unit cost")]
+    public async Task Return_ComesOffTheSuppliersAccount()
+    {
+        var e = await NewEnv(withLedger: true);
+        await using var _ = e.Db;
+        e.Catalog.Register("A");
+        var order = await PlacedOrder(e, ("A", 4m, 2.5m));
+        Assert.True((await Receive(e, order)).IsSuccess);
+        var line = (await e.Db.InScopeAsync(sp => sp.GetRequiredService<Purchasing.Contracts.Interfaces.IPurchaseOrderReader>().GetAsync(order)))!.Lines[0].LineId;
+
+        var returned = await e.Db.InScopeAsync(sp => sp.GetRequiredService<ReturnToSupplierCommandHandler>()
+            .HandleAsync(new ReturnToSupplierCommand(order, "Damaged", [new ReturnLineQuantity(line, 1m)])));
+
+        Assert.True(returned.IsSuccess, returned.IsFailure ? returned.Error.ToString() : null);
+        var call = e.Ledger.Calls[^1];
+        Assert.Equal(("returned", "supplier-return", returned.Value, 2.5m), (call.Kind, call.Request.ReferenceType, call.Request.ReferenceId, call.Request.Amount));
+        Assert.StartsWith("RT-", call.Request.Document);
     }
 }

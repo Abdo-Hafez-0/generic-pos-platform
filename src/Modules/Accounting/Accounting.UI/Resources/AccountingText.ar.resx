@@ -177,4 +177,112 @@
   <data name="ActionFailed" xml:space="preserve">
     <value>لم تنجح العملية. حاول مرة أخرى.</value>
   </data>
+  <data name="SupplierAccountsTitle" xml:space="preserve">
+    <value>حسابات الموردين</value>
+  </data>
+  <data name="Inactive" xml:space="preserve">
+    <value>غير نشط</value>
+  </data>
+  <data name="ShopOwes" xml:space="preserve">
+    <value>المستحق للمورد</value>
+  </data>
+  <data name="InShopsFavour" xml:space="preserve">
+    <value>رصيد لصالح المحل</value>
+  </data>
+  <data name="NothingOwed" xml:space="preserve">
+    <value>لا يوجد مستحق</value>
+  </data>
+  <data name="OpeningTitle" xml:space="preserve">
+    <value>الرصيد الافتتاحي</value>
+  </data>
+  <data name="OpeningBalance" xml:space="preserve">
+    <value>الرصيد الافتتاحي...</value>
+  </data>
+  <data name="PayTitle" xml:space="preserve">
+    <value>الدفع للمورد</value>
+  </data>
+  <data name="PaySupplier" xml:space="preserve">
+    <value>دفع للمورد...</value>
+  </data>
+  <data name="PayButton" xml:space="preserve">
+    <value>ادفع</value>
+  </data>
+  <data name="PayHint" xml:space="preserve">
+    <value>إذا دفعت أكثر من المستحق يبقى الفرق رصيدًا لصالح المحل.</value>
+  </data>
+  <data name="SupplierOpeningHint" xml:space="preserve">
+    <value>ما كان المحل مدينًا به لهذا المورد عند بدء الحسابات. المبلغ بالسالب رصيد لصالح المحل. يُدخل مرة واحدة.</value>
+  </data>
+  <data name="NoneOwed" xml:space="preserve">
+    <value>لا يوجد مستحق لأي مورد.</value>
+  </data>
+  <data name="NoSuppliers" xml:space="preserve">
+    <value>لم يتم العثور على موردين.</value>
+  </data>
+  <data name="OpeningSaved" xml:space="preserve">
+    <value>تم حفظ الرصيد الافتتاحي للمورد {0}.</value>
+  </data>
+  <data name="SupplierPaid" xml:space="preserve">
+    <value>تم دفع {0} إلى {1} ({2}).</value>
+  </data>
+  <data name="StatementOf" xml:space="preserve">
+    <value>كشف حساب {0}</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>لم يُسجّل شيء في هذه الفترة.</value>
+  </data>
+  <data name="KindOpening" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="KindReceived" xml:space="preserve">
+    <value>بضاعة مستلمة</value>
+  </data>
+  <data name="KindReturned" xml:space="preserve">
+    <value>بضاعة مرتجعة</value>
+  </data>
+  <data name="KindPayment" xml:space="preserve">
+    <value>دفعة</value>
+  </data>
+  <data name="SearchHint" xml:space="preserve">
+    <value>ابحث عن مورد بالاسم أو الكود</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="OnlyOwed" xml:space="preserve">
+    <value>الموردون المستحق لهم فقط</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>الكود</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Statement" xml:space="preserve">
+    <value>كشف الحساب</value>
+  </data>
+  <data name="BackToSuppliers" xml:space="preserve">
+    <value>العودة إلى الموردين</value>
+  </data>
+  <data name="OpeningLine" xml:space="preserve">
+    <value>الرصيد في البداية</value>
+  </data>
+  <data name="ClosingLine" xml:space="preserve">
+    <value>الرصيد في النهاية</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
+  <data name="What" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Added" xml:space="preserve">
+    <value>مستحق</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>مدفوع / مرتجع</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
 </root>

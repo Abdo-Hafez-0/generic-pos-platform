@@ -16,6 +16,9 @@ public static class ScreenRequests
 
     /// <summary>MISS-12c: the account of a customer (the id is the customer's).</summary>
     public const string CustomerAccount = "customer.account";
+
+    /// <summary>MISS-13c: the account of a supplier (the id is the supplier's).</summary>
+    public const string SupplierAccount = "supplier.account";
 }
 
 /// <summary>A view model whose screen handles requests (<see cref="ScreenDescriptor.Handles"/>): called after the screen is shown.</summary>

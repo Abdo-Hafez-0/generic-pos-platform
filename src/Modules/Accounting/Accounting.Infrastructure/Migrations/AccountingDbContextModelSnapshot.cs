@@ -98,6 +98,102 @@ namespace Accounting.Infrastructure.Migrations
                     b.ToTable("acct_ExpenseCategories", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.Domain.Entities.SupplierAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Balance")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntryCount")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("HasOpening")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_acct_SupplierAccounts_Supplier");
+
+                    b.ToTable("acct_SupplierAccounts", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Domain.Entities.SupplierEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Document")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Method")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecordedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedAt");
+
+                    b.HasIndex("AccountId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_acct_SupplierEntries_Number");
+
+                    b.HasIndex("AccountId", "RecordedAt");
+
+                    b.HasIndex("AccountId", "Kind", "ReferenceType", "ReferenceId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_acct_SupplierEntries_Reference")
+                        .HasFilter("\"ReferenceType\" IS NOT NULL");
+
+                    b.ToTable("acct_SupplierEntries", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.Domain.Entities.Expense", b =>
                 {
                     b.HasOne("Accounting.Domain.Entities.ExpenseCategory", null)
@@ -105,6 +201,20 @@ namespace Accounting.Infrastructure.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Accounting.Domain.Entities.SupplierEntry", b =>
+                {
+                    b.HasOne("Accounting.Domain.Entities.SupplierAccount", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Accounting.Domain.Entities.SupplierAccount", b =>
+                {
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

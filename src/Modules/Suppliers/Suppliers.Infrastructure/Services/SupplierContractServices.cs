@@ -40,4 +40,16 @@ internal sealed class SupplierReader(ISupplierRepository repository) : ISupplier
         var inactive = await repository.CountAsync(SupplierStatus.Inactive, cancellationToken);
         return new SupplierSummaryResult(active + inactive, active, inactive);
     }
+
+    public async Task<IReadOnlyList<SupplierLookupResult>> ListAsync(int skip, int take, bool activeOnly = true, CancellationToken cancellationToken = default)
+        => (await repository.ListAsync(Math.Max(0, skip), Math.Clamp(take, 1, 500), activeOnly ? SupplierStatus.Active : null, cancellationToken))
+            .Select(c => c.ToLookup()).ToList();
+
+    public async Task<IReadOnlyList<SupplierLookupResult>> FindByIdsAsync(IReadOnlyCollection<Guid> supplierIds, CancellationToken cancellationToken = default)
+    {
+        var found = new List<SupplierLookupResult>();
+        foreach (var id in supplierIds.Distinct())
+            if (await repository.GetByIdAsync(new SupplierId(id), cancellationToken) is { } supplier) found.Add(supplier.ToLookup());
+        return found;
+    }
 }

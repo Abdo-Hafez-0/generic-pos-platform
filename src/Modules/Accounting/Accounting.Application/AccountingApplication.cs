@@ -57,7 +57,7 @@ namespace Accounting.Application.Security
 
     public sealed class AccountingCapabilityProvider : ICapabilityProvider
     {
-        public IReadOnlyCollection<CapabilityDescriptor> GetCapabilities() => AccountingCapabilities.All;
+        public IReadOnlyCollection<CapabilityDescriptor> GetCapabilities() => [.. AccountingCapabilities.All, .. SupplierAccountCapabilities.All];   // MISS-13c
     }
 }
 
@@ -313,7 +313,7 @@ namespace Accounting.Application.Commands
                     "Cash can only be taken from a cash drawer kept on this computer. Choose bank transfer or other."));
 
             var now = ExpenseSupport.Now(timeProvider);
-            var recorded = Expense.Record(command.SpentOn, ExpenseSupport.Today(timeProvider), category, command.Amount, (ExpensePaymentMethod)(int)command.Method,
+            var recorded = Expense.Record(command.SpentOn, ExpenseSupport.Today(timeProvider), category, command.Amount, (AccountingPaymentMethod)(int)command.Method,
                 command.Note, ExpenseSupport.Actor(currentUser), now);
             if (recorded.IsFailure) return Result.Failure<ExpenseOutcome>(recorded.Error);
             var expense = recorded.Value;
@@ -377,7 +377,7 @@ namespace Accounting.Application.Commands
             var categories = (await ExpenseSupport.CategoriesAsync(expenses, cancellationToken)).Value;
             var categoryName = categories.TryGetValue(expense.CategoryId, out var c) ? c.Name : "?";
 
-            var cash = expense.Method == ExpensePaymentMethod.Cash && !expense.IsCancelled;
+            var cash = expense.Method == AccountingPaymentMethod.Cash && !expense.IsCancelled;
             if (cash && (cashDesk is null || !await cashDesk.CanUseCashAsync(cancellationToken)))
                 return Result.Failure<ExpenseOutcome>(Error.Conflict("Accounting.Expense.CashUnavailable",
                     "This expense was paid in cash: it can only be cancelled where a cash drawer is kept, so the cash goes back into it."));
@@ -411,10 +411,10 @@ namespace Accounting.Application.Commands
 
         private static Error NotFound() => Error.NotFound("Accounting.Expense.NotFound", "The expense was not found.");
 
-        private static string Method(ExpensePaymentMethod method) => method switch
+        private static string Method(AccountingPaymentMethod method) => method switch
         {
-            ExpensePaymentMethod.Cash => "cash",
-            ExpensePaymentMethod.BankTransfer => "bank transfer",
+            AccountingPaymentMethod.Cash => "cash",
+            AccountingPaymentMethod.BankTransfer => "bank transfer",
             _ => "other",
         };
     }

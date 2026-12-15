@@ -29,6 +29,7 @@ public sealed class SuppliersViewModel : ViewModelBase, INavigationAware
     public const int PageSize = 200;
 
     private readonly IUiActionRunner _runner;
+    private readonly IShellNavigation? _shell;
     private string _searchText = string.Empty;
     private bool _showInactive;
     private SupplierRow? _selected;
@@ -41,9 +42,13 @@ public sealed class SuppliersViewModel : ViewModelBase, INavigationAware
     private string _editPhone = string.Empty;
     private string _editNotes = string.Empty;
 
-    public SuppliersViewModel(IUiActionRunner runner)
+    public SuppliersViewModel(IUiActionRunner runner, IShellNavigation? shell = null)
     {
         _runner = runner;
+        _shell = shell;
+        // MISS-13c (owner's choice): the supplier's account, on the screen that handles it (Suppliers knows nothing of accounts)
+        AccountRowCommand = Command<SupplierRow>(row => row is null ? Task.CompletedTask : _shell!.OpenForAsync(new ScreenRequest(ScreenRequests.SupplierAccount, row.Supplier.SupplierId)),
+            row => row is not null && HasAccounts);
         SearchCommand = Command(() => LoadAsync(CancellationToken.None));
         NewCommand = Command(() => { OpenEditor(null); return Task.CompletedTask; }, () => !IsEditorOpen);
         SaveCommand = Command(SaveAsync, () => IsEditorOpen && !string.IsNullOrWhiteSpace(EditName) && (!IsNew || !string.IsNullOrWhiteSpace(EditCode)));
@@ -63,6 +68,10 @@ public sealed class SuppliersViewModel : ViewModelBase, INavigationAware
     public ICommand EditRowCommand { get; }
     public ICommand DeactivateRowCommand { get; }
     public ICommand ReactivateRowCommand { get; }
+    public ICommand AccountRowCommand { get; }
+
+    /// <summary>MISS-13c: a screen the signed-in user may open shows suppliers' accounts ("Account..." is offered only then).</summary>
+    public bool HasAccounts => _shell?.CanOpenFor(ScreenRequests.SupplierAccount) == true;
 
     public string SearchText { get => _searchText; set => Set(ref _searchText, value); }
     public bool ShowInactive { get => _showInactive; set => Set(ref _showInactive, value); }

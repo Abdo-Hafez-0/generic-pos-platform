@@ -13,7 +13,7 @@ namespace Architecture.Tests.DependencyRules;
 public sealed class PurchasingBoundaryTests
 {
     private static readonly string[] ForbiddenOtherModuleLayers = ["Catalog.Domain", "Catalog.Application", "Catalog.Infrastructure", "Catalog.UI", "Inventory.Domain", "Inventory.Application", "Inventory.Infrastructure", "Inventory.UI", "Sales.Domain", "Sales.Application", "Sales.Infrastructure", "Sales.UI", "POS.Domain", "POS.Application", "POS.Infrastructure", "POS.UI", "Customers.Domain", "Customers.Application", "Customers.Infrastructure", "Customers.UI", "Suppliers.Domain", "Suppliers.Application", "Suppliers.Infrastructure", "Suppliers.UI", "Pricing.Domain", "Pricing.Application", "Pricing.Infrastructure", "Pricing.UI", "Payments.Domain", "Payments.Application", "Payments.Infrastructure", "Payments.UI", "Users.Domain", "Users.Application", "Users.Infrastructure", "Users.UI", "Audit.Domain", "Audit.Application", "Audit.Infrastructure", "Audit.UI", "CashManagement.Domain", "CashManagement.Application", "CashManagement.Infrastructure", "CashManagement.UI", "Reporting.Domain", "Reporting.Application", "Reporting.Infrastructure", "Reporting.UI"];
-    private static readonly string[] AllowedContracts = ["Catalog.Contracts", "Suppliers.Contracts", "Inventory.Contracts"];
+    private static readonly string[] AllowedContracts = ["Catalog.Contracts", "Suppliers.Contracts", "Inventory.Contracts", "Accounting.Contracts"];   // MISS-13c: goods on the supplier's account
 
     private static void AssertNoDep(Assembly assembly, string forbidden, string because)
     {
@@ -90,7 +90,7 @@ public sealed class PurchasingBoundaryTests
     [Fact(DisplayName = "ARCH-PUR-010: Purchasing.Domain and Purchasing.Contracts must not reference any other module")]
     public void DomainAndContracts_ReferenceNoOtherModule()
     {
-        string[] modules = ["Catalog.", "Inventory.", "Sales.", "POS.", "Customers.", "Suppliers.", "Pricing.", "Payments.", "Users.", "Audit.", "CashManagement.", "Reporting."];
+        string[] modules = ["Catalog.", "Inventory.", "Sales.", "POS.", "Customers.", "Suppliers.", "Pricing.", "Payments.", "Users.", "Audit.", "CashManagement.", "Reporting.", "Accounting."];
         foreach (var assembly in new[] { Assemblies.PurchasingDomain, Assemblies.PurchasingContracts })
             foreach (var module in modules)
                 Assert.DoesNotContain(Refs(assembly), n => n.StartsWith(module, StringComparison.Ordinal));
@@ -99,7 +99,7 @@ public sealed class PurchasingBoundaryTests
     [Fact(DisplayName = "ARCH-PUR-011: Purchasing.Application and Infrastructure reference other modules only through the allowed *.Contracts")]
     public void CrossModuleReferences_AreContractsOnly_AndMatchTheAllowedSet()
     {
-        string[] modules = ["Catalog.", "Inventory.", "Sales.", "POS.", "Customers.", "Suppliers.", "Pricing.", "Payments.", "Users.", "Audit.", "CashManagement.", "Reporting."];
+        string[] modules = ["Catalog.", "Inventory.", "Sales.", "POS.", "Customers.", "Suppliers.", "Pricing.", "Payments.", "Users.", "Audit.", "CashManagement.", "Reporting.", "Accounting."];
         foreach (var assembly in new[] { Assemblies.PurchasingApplication, Assemblies.PurchasingInfrastructure })
         {
             var moduleRefs = Refs(assembly).Where(n => modules.Any(m => n.StartsWith(m, StringComparison.Ordinal))).OrderBy(n => n).ToList();

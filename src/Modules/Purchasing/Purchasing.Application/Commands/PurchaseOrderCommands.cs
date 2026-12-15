@@ -265,8 +265,12 @@ public sealed class ReceivePurchaseOrderCommandHandler(
     IAtomicOperation? atomicOperation = null,
     Platform.Application.Abstractions.Auditing.IBusinessEventSink? businessEvents = null,
     IInventoryReader? inventory = null,
-    IProductCostService? productCosts = null)
+    IProductCostService? productCosts = null,
+    Accounting.Contracts.Interfaces.ISupplierLedger? supplierLedger = null)
 {
+    /// <summary>MISS-13c: the reference a delivery has on the supplier's account (each call of this handler is one delivery).</summary>
+    public const string DeliveryReference = "delivery";
+
     public async Task<Result<int>> HandleAsync(ReceivePurchaseOrderCommand command, CancellationToken cancellationToken = default)
     {
         var allowed = await authorization.AuthorizeAsync(Purchasing.Application.Security.PurchasingCapabilities.ReceiveOrder, cancellationToken);
@@ -332,6 +336,7 @@ public sealed class ReceivePurchaseOrderCommandHandler(
             return Result.Failure<int>(Error.Conflict("Purchasing.Receive.NothingOutstanding", "Every line of this order was already received."));
 
         var receivedNow = 0;
+        var receivedValue = 0m;   // MISS-13c: what this delivery is worth at the order's unit costs
         foreach (var (line, quantity) in delivery)
         {
             // MISS-13a: the average cost, from the stock on hand BEFORE this line arrives
@@ -368,7 +373,18 @@ public sealed class ReceivePurchaseOrderCommandHandler(
             var recorded = order.ReceiveLine(line.Id, quantity);
             if (recorded.IsFailure) return Result.Failure<int>(recorded.Error);   // cannot happen: checked above
             receivedNow++;
+            receivedValue += quantity.Value * line.UnitCost.Amount;
             await unitOfWork.SaveChangesAsync(cancellationToken);       // durable progress after every line (inside the transaction when there is one)
+        }
+
+        // MISS-13c: the shop now owes the supplier this delivery's value (in the desktop, a refusal leaves the whole delivery unreceived)
+        if (supplierLedger is not null && receivedValue > 0m)
+        {
+            var owed = await supplierLedger.RecordGoodsReceivedAsync(new Accounting.Contracts.Models.SupplierGoodsRequest(
+                order.SupplierId, DeliveryReference, Guid.NewGuid(), receivedValue, order.Number), cancellationToken);
+            if (!owed.IsSuccess && transactional)
+                return Result.Failure<int>(Error.Failure("Purchasing.Receive.SupplierAccountFailed",
+                    $"Could not put the delivery on the supplier's account: [{owed.ErrorCode}] {owed.ErrorMessage} Nothing was received: no stock was changed and the order is unchanged."));
         }
 
         var status = order.UpdateReceivingStatus();

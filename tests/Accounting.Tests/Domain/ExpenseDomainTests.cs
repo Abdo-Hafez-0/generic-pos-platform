@@ -10,16 +10,16 @@ public sealed class ExpenseDomainTests
 
     private static ExpenseCategory Rent() => ExpenseCategory.Create("Rent", 1, At).Value;
 
-    private static Expense Record(decimal amount = 500m, ExpensePaymentMethod method = ExpensePaymentMethod.BankTransfer, string? note = null, DateOnly? day = null)
+    private static Expense Record(decimal amount = 500m, AccountingPaymentMethod method = AccountingPaymentMethod.BankTransfer, string? note = null, DateOnly? day = null)
         => Expense.Record(day ?? Today, Today, Rent(), amount, method, note, "ann", At).Value;
 
     [Fact]
     public void An_expense_keeps_its_day_category_amount_method_and_who_recorded_it()
     {
         var category = Rent();
-        var expense = Expense.Record(Today.AddDays(-3), Today, category, 1250.5m, ExpensePaymentMethod.Cash, "  December rent  ", "ann", At).Value;
+        var expense = Expense.Record(Today.AddDays(-3), Today, category, 1250.5m, AccountingPaymentMethod.Cash, "  December rent  ", "ann", At).Value;
 
-        Assert.Equal((Today.AddDays(-3), category.Id, 1250.5m, ExpensePaymentMethod.Cash), (expense.SpentOn, expense.CategoryId, expense.Amount, expense.Method));
+        Assert.Equal((Today.AddDays(-3), category.Id, 1250.5m, AccountingPaymentMethod.Cash), (expense.SpentOn, expense.CategoryId, expense.Amount, expense.Method));
         Assert.Equal(("December rent", "ann", At, false), (expense.Note, expense.RecordedBy, expense.RecordedAt, expense.IsCancelled));
         Assert.Matches("^E-[0-9A-F]{8}$", expense.Number);
     }
@@ -31,12 +31,12 @@ public sealed class ExpenseDomainTests
     [InlineData("100000001")]
     public void The_amount_is_more_than_zero_with_at_most_2_decimals(string amount)
         => Assert.True(Expense.Record(Today, Today, Rent(), decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture),
-            ExpensePaymentMethod.BankTransfer, null, null, At).IsFailure);
+            AccountingPaymentMethod.BankTransfer, null, null, At).IsFailure);
 
     [Fact]
     public void An_expense_cannot_be_for_a_day_still_to_come()
     {
-        var result = Expense.Record(Today.AddDays(1), Today, Rent(), 10m, ExpensePaymentMethod.BankTransfer, null, null, At);
+        var result = Expense.Record(Today.AddDays(1), Today, Rent(), 10m, AccountingPaymentMethod.BankTransfer, null, null, At);
 
         Assert.Equal("Accounting.Expense.DayInFuture", result.Error.Code);
     }
@@ -44,8 +44,8 @@ public sealed class ExpenseDomainTests
     [Fact]
     public void Paid_another_way_the_note_says_how()
     {
-        Assert.Equal("Accounting.Expense.NoteRequired", Expense.Record(Today, Today, Rent(), 10m, ExpensePaymentMethod.Other, " ", null, At).Error.Code);
-        Assert.True(Expense.Record(Today, Today, Rent(), 10m, ExpensePaymentMethod.Other, "Owner's card", null, At).IsSuccess);
+        Assert.Equal("Accounting.Expense.NoteRequired", Expense.Record(Today, Today, Rent(), 10m, AccountingPaymentMethod.Other, " ", null, At).Error.Code);
+        Assert.True(Expense.Record(Today, Today, Rent(), 10m, AccountingPaymentMethod.Other, "Owner's card", null, At).IsSuccess);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class ExpenseDomainTests
         var category = Rent();
         category.SetActive(false, At);
 
-        Assert.Equal("Accounting.Expense.CategoryInactive", Expense.Record(Today, Today, category, 10m, ExpensePaymentMethod.BankTransfer, null, null, At).Error.Code);
+        Assert.Equal("Accounting.Expense.CategoryInactive", Expense.Record(Today, Today, category, 10m, AccountingPaymentMethod.BankTransfer, null, null, At).Error.Code);
     }
 
     [Fact]

@@ -1,0 +1,189 @@
+<UserControl x:Class="Accounting.UI.Views.SupplierAccountsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:Accounting.UI.Resources"
+             xmlns:vm="clr-namespace:Accounting.UI.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SupplierAccountsViewModel}">
+
+    <!--
+        SUPPLIER ACCOUNTS (MISS-13c, owner's choices 2026-12-12: like Customer accounts). DataContext: SupplierAccountsViewModel.
+        Texts: Resources/AccountingText.resx. The suppliers with what the shop owes them and, beside the list, the chosen account (what is
+        owed and its forms); the statement full width in place of the list. No left/right-specific placement.
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBlock">
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Number" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="90"/>
+        </Style>
+        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="IsReadOnly" Value="True"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ======== the suppliers and the chosen account beside them -->
+        <Grid x:Name="SupplierAccountsPanel" Visibility="{Binding IsListShown, Converter={StaticResource VisibleWhenTrue}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBox x:Name="SupplierAccountSearchBox" Width="240" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Tag="{x:Static res:AccountingText.SearchHint}" AutomationProperties.Name="{x:Static res:AccountingText.SearchHint}" ToolTip="{x:Static res:AccountingText.SearchHint}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button x:Name="SupplierAccountSearchButton" Content="{x:Static res:AccountingText.Search}" Margin="8,0,16,0" Command="{Binding SearchCommand}"/>
+                <CheckBox x:Name="OnlyOwedBox" Content="{x:Static res:AccountingText.OnlyOwed}" IsChecked="{Binding OnlyOwing}" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <DataGrid Grid.Row="1" x:Name="SupplierAccountGrid" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}"
+                      AutomationProperties.Name="{x:Static res:AccountingText.SupplierAccountsTitle}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Code}" Binding="{Binding Row.Code}" Width="100" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Name}" Binding="{Binding Row.Name}" Width="*" MinWidth="140" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.ShopOwes}" Binding="{Binding OwedText}" Width="130" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.InShopsFavour}" Binding="{Binding InFavourText}" Width="150" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Status}" Binding="{Binding StatusText}" Width="90" ElementStyle="{StaticResource Cell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- the chosen account: what is owed and its buttons; each form in the same panel -->
+            <Border Grid.Column="1" Grid.RowSpan="2" x:Name="SupplierAccountPanel" Style="{StaticResource Panel.Side}" Width="360"
+                    Visibility="{Binding HasSelection, Converter={StaticResource VisibleWhenTrue}}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" x:Name="SupplierAccountTitle" Text="{Binding SelectedTitle}" Style="{StaticResource Box.Title}" TextWrapping="Wrap"/>
+
+                    <StackPanel x:Name="SupplierAccountSummary" Visibility="{Binding IsSummary, Converter={StaticResource VisibleWhenTrue}}">
+                        <DockPanel Margin="0,4,0,0">
+                            <TextBlock DockPanel.Dock="Right" x:Name="SupplierBalanceText" Text="{Binding BalanceText}" FontWeight="SemiBold" FontSize="18"/>
+                            <TextBlock x:Name="SupplierBalanceLabel" Text="{Binding BalanceLabel}" Style="{StaticResource Muted}"/>
+                        </DockPanel>
+                        <WrapPanel Margin="0,14,0,0">
+                            <Button x:Name="SupplierStatementButton" Content="{x:Static res:AccountingText.Statement}" Style="{StaticResource Button.Primary}" Margin="0,0,8,8" Command="{Binding StatementCommand}"/>
+                            <Button x:Name="PaySupplierButton" Content="{x:Static res:AccountingText.PaySupplier}" Margin="0,0,8,8" Command="{Binding PayCommand}"
+                                    Visibility="{Binding CanManage, Converter={StaticResource VisibleWhenTrue}}"/>
+                            <Button x:Name="SupplierOpeningButton" Content="{x:Static res:AccountingText.OpeningBalance}" Margin="0,0,8,8" Command="{Binding OpeningCommand}"
+                                    Visibility="{Binding CanManage, Converter={StaticResource VisibleWhenTrue}}"/>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- a form: the opening balance, a payment -->
+                    <DockPanel x:Name="SupplierAccountForm">
+                        <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSummary}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DockPanel.Style>
+                        <TextBlock DockPanel.Dock="Top" x:Name="SupplierFormTitle" Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="14" Margin="0,4,0,8"/>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button x:Name="SaveSupplierFormButton" Content="{Binding SaveText}" Style="{StaticResource Button.Primary}" IsDefault="True" Margin="0,0,8,0"
+                                    Command="{Binding SaveFormCommand}" AutomationProperties.Name="{Binding SaveText}"/>
+                            <Button x:Name="CancelSupplierFormButton" Content="{x:Static res:AccountingText.Cancel}" Command="{Binding CancelFormCommand}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:AccountingText.Amount}" Style="{StaticResource Label.Field}"/>
+                            <TextBox x:Name="SupplierAmountBox" FontSize="18" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static res:AccountingText.Amount}"/>
+                            <TextBlock Text="{x:Static res:AccountingText.SupplierOpeningHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                       Visibility="{Binding IsOpeningForm, Converter={StaticResource VisibleWhenTrue}}"/>
+                            <StackPanel Visibility="{Binding IsPayForm, Converter={StaticResource VisibleWhenTrue}}">
+                                <TextBlock Text="{x:Static res:AccountingText.PaidBy}" Style="{StaticResource Label.Field}" Margin="0,10,0,4"/>
+                                <Border Style="{StaticResource Segments}" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static res:AccountingText.PaidBy}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="SupplierCashChoice" Style="{StaticResource Segment}" Content="{x:Static res:AccountingText.Cash}" IsChecked="{Binding IsCash}"
+                                                     Visibility="{Binding CanUseCash, Converter={StaticResource VisibleWhenTrue}}"/>
+                                        <RadioButton x:Name="SupplierBankChoice" Style="{StaticResource Segment}" Content="{x:Static res:AccountingText.BankTransfer}" IsChecked="{Binding IsBankTransfer}"/>
+                                        <RadioButton x:Name="SupplierOtherChoice" Style="{StaticResource Segment}" Content="{x:Static res:AccountingText.Other}" IsChecked="{Binding IsOther}"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="{x:Static res:AccountingText.CashHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                           Visibility="{Binding IsCash, Converter={StaticResource VisibleWhenTrue}}"/>
+                                <TextBlock Text="{x:Static res:AccountingText.OtherHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                                           Visibility="{Binding IsOther, Converter={StaticResource VisibleWhenTrue}}"/>
+                                <TextBlock Text="{x:Static res:AccountingText.PayHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <TextBlock Text="{x:Static res:AccountingText.Note}" Style="{StaticResource Label.Field}" Margin="0,10,0,4"/>
+                            <TextBox x:Name="SupplierNoteBox" Text="{Binding NoteText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static res:AccountingText.Note}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ======== the statement, full width in place of the list -->
+        <DockPanel x:Name="SupplierStatementPanel" Visibility="{Binding IsStatementShown, Converter={StaticResource VisibleWhenTrue}}">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Button x:Name="BackToSuppliersButton" DockPanel.Dock="Right" Content="{x:Static res:AccountingText.BackToSuppliers}" Command="{Binding BackToListCommand}"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,16,0">
+                    <TextBlock Text="{x:Static res:AccountingText.From}" Style="{StaticResource Muted}" Margin="0,0,6,0"/>
+                    <DatePicker x:Name="SupplierStatementFromBox" SelectedDate="{Binding StatementFrom}" Width="130" AutomationProperties.Name="{x:Static res:AccountingText.From}"/>
+                    <TextBlock Text="{x:Static res:AccountingText.To}" Style="{StaticResource Muted}" Margin="10,0,6,0"/>
+                    <DatePicker x:Name="SupplierStatementToBox" SelectedDate="{Binding StatementTo}" Width="130" AutomationProperties.Name="{x:Static res:AccountingText.To}"/>
+                    <Button x:Name="ShowSupplierStatementButton" Content="{x:Static res:AccountingText.Show}" Margin="8,0,0,0" Command="{Binding StatementCommand}"/>
+                </StackPanel>
+                <TextBlock x:Name="SupplierStatementTitleText" Text="{Binding StatementTitle}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <TextBlock x:Name="SupplierOpeningBalanceText" DockPanel.Dock="Right" Text="{Binding OpeningBalanceText}" FontWeight="SemiBold"/>
+                <TextBlock Text="{x:Static res:AccountingText.OpeningLine}" Style="{StaticResource Muted}"/>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                <TextBlock x:Name="SupplierClosingBalanceText" DockPanel.Dock="Right" Text="{Binding ClosingBalanceText}" FontWeight="SemiBold" FontSize="16"/>
+                <TextBlock Text="{x:Static res:AccountingText.ClosingLine}" FontWeight="SemiBold"/>
+            </DockPanel>
+            <DataGrid x:Name="SupplierStatementGrid" ItemsSource="{Binding StatementLines}" AutomationProperties.Name="{x:Static res:AccountingText.Statement}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.When}" Binding="{Binding WhenText}" Width="150" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.What}" Binding="{Binding WhatText}" Width="*" MinWidth="180" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Added}" Binding="{Binding AddedText}" Width="110" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Paid}" Binding="{Binding PaidText}" Width="110" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Balance}" Binding="{Binding BalanceText}" Width="110" ElementStyle="{StaticResource Number}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.Note}" Binding="{Binding Note}" Width="160" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="{x:Static res:AccountingText.By}" Binding="{Binding By}" Width="100" ElementStyle="{StaticResource Cell}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,8,0,0">
+            <TextBlock x:Name="SupplierAccountsInfoText" Text="{Binding ResultInfo}" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="SupplierAccountsStatusText" Text="{Binding StatusMessage}" Foreground="{DynamicResource Brush.Success}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="SupplierAccountsErrorText" Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

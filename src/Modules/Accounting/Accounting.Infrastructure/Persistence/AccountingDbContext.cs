@@ -16,6 +16,8 @@ public sealed class AccountingDbContext : DbContext
 
     public DbSet<ExpenseCategory> ExpenseCategories { get; set; } = null!;
     public DbSet<Expense> Expenses { get; set; } = null!;
+    public DbSet<SupplierAccount> SupplierAccounts { get; set; } = null!;   // MISS-13c
+    public DbSet<SupplierEntry> SupplierEntries { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

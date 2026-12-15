@@ -35,8 +35,12 @@ public sealed class ReturnToSupplierCommandHandler(
     IPurchasingUnitOfWork unitOfWork,
     IAuthorizationService authorization,
     IAtomicOperation? atomicOperation = null,
-    IBusinessEventSink? businessEvents = null)
+    IBusinessEventSink? businessEvents = null,
+    Accounting.Contracts.Interfaces.ISupplierLedger? supplierLedger = null)
 {
+    /// <summary>MISS-13c: the reference a return has on the supplier's account (the return's ID).</summary>
+    public const string ReturnReference = "supplier-return";
+
     private sealed record Returned(Guid ReturnId, string Number, string OrderNumber, string Supplier, int Lines, decimal Total, Guid WarehouseId, string Reason);
 
     public async Task<Result<Guid>> HandleAsync(ReturnToSupplierCommand command, CancellationToken cancellationToken = default)
@@ -111,6 +115,16 @@ public sealed class ReturnToSupplierCommandHandler(
             var recorded = order.RecordReturn(supplierReturn, line.Id, quantity);
             if (recorded.IsFailure) return Result.Failure<Returned>(recorded.Error);   // cannot happen: checked above
             await unitOfWork.SaveChangesAsync(cancellationToken);   // inside the transaction when there is one
+        }
+
+        // MISS-13c: the goods sent back come off what the shop owes the supplier (in the desktop, a refusal leaves nothing returned)
+        if (supplierLedger is not null && supplierReturn.TotalAmount.Amount > 0m)
+        {
+            var credited = await supplierLedger.RecordGoodsReturnedAsync(new Accounting.Contracts.Models.SupplierGoodsRequest(
+                order.SupplierId, ReturnReference, supplierReturn.Id.Value, supplierReturn.TotalAmount.Amount, supplierReturn.Number), cancellationToken);
+            if (!credited.IsSuccess && transactional)
+                return Result.Failure<Returned>(Error.Failure("Purchasing.SupplierReturn.SupplierAccountFailed",
+                    $"Could not take the return off the supplier's account: [{credited.ErrorCode}] {credited.ErrorMessage} Nothing was returned: no stock was changed and the order is unchanged."));
         }
 
         return Result.Success(new Returned(supplierReturn.Id.Value, supplierReturn.Number, order.Number, order.SupplierName,

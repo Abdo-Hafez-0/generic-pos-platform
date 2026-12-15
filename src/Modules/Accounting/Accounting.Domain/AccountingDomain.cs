@@ -18,7 +18,7 @@ namespace Accounting.Domain.ValueObjects
 namespace Accounting.Domain.Enums
 {
     /// <summary>How an expense was paid (MISS-13, owner 2026-12-12): cash out of this computer's drawer shift, a bank transfer, or another way.</summary>
-    public enum ExpensePaymentMethod
+    public enum AccountingPaymentMethod
     {
         /// <summary>Taken out of the open drawer shift of this computer (a Pay out movement with the expense as its reason).</summary>
         Cash = 1,
@@ -122,7 +122,7 @@ namespace Accounting.Domain.Entities
 
         public ExpenseCategoryId CategoryId { get; private set; }
         public decimal Amount { get; private set; }
-        public ExpensePaymentMethod Method { get; private set; }
+        public AccountingPaymentMethod Method { get; private set; }
         public string? Note { get; private set; }
 
         public DateTime RecordedAt { get; private set; }
@@ -140,7 +140,7 @@ namespace Accounting.Domain.Entities
         public static string NumberOf(Guid id) => "E-" + id.ToString("N")[..8].ToUpperInvariant();
 
         /// <param name="today">The shop's calendar day now: an expense cannot be for a day still to come.</param>
-        public static Result<Expense> Record(DateOnly spentOn, DateOnly today, ExpenseCategory category, decimal amount, ExpensePaymentMethod method,
+        public static Result<Expense> Record(DateOnly spentOn, DateOnly today, ExpenseCategory category, decimal amount, AccountingPaymentMethod method,
             string? note, string? by, DateTime at)
         {
             if (!category.IsActive)
@@ -157,7 +157,7 @@ namespace Accounting.Domain.Entities
             if (day.IsFailure) return Result.Failure<Expense>(day.Error);
             var cleanNote = CleanNote(note);
             if (cleanNote.IsFailure) return Result.Failure<Expense>(cleanNote.Error);
-            if (method == ExpensePaymentMethod.Other && cleanNote.Value is null)
+            if (method == AccountingPaymentMethod.Other && cleanNote.Value is null)
                 return Result.Failure<Expense>(Error.Validation("Accounting.Expense.NoteRequired", "Say in the note how the expense was paid."));
 
             return Result.Success(new Expense
@@ -185,7 +185,7 @@ namespace Accounting.Domain.Entities
             if (day.IsFailure) return day;
             var cleanNote = CleanNote(note);
             if (cleanNote.IsFailure) return Result.Failure(cleanNote.Error);
-            if (Method == ExpensePaymentMethod.Other && cleanNote.Value is null)
+            if (Method == AccountingPaymentMethod.Other && cleanNote.Value is null)
                 return Result.Failure(Error.Validation("Accounting.Expense.NoteRequired", "Say in the note how the expense was paid."));
 
             (SpentOn, CategoryId, Note, UpdatedAt) = (spentOn, category.Id, cleanNote.Value, at);

@@ -250,7 +250,7 @@
     <value>A copy of the receipt was sent to the printer.</value>
   </data>
   <data name="ScanHint" xml:space="preserve">
-    <value>Scan or type a barcode</value>
+    <value>Scan, or type a name, barcode or SKU</value>
   </data>
   <data name="CustomerPlaceholder" xml:space="preserve">
     <value>Code or name</value>
@@ -457,5 +457,11 @@
   </data>
   <data name="StatementPrinted" xml:space="preserve">
     <value>The statement was printed.</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>Matching products</value>
+  </data>
+  <data name="SuggestionAdded" xml:space="preserve">
+    <value>{0} added.</value>
   </data>
 </root>

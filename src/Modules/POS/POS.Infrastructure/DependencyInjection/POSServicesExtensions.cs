@@ -109,6 +109,7 @@ public static class POSServicesExtensions
         services.AddTransient<GetCurrentCartQueryHandler>();
         services.AddTransient<GetOpenSessionForCashierQueryHandler>();
         services.AddTransient<GetSaleWarehousesQueryHandler>();
+        services.AddTransient<SuggestProductsQueryHandler>();   // MISS-14a
 
         services.AddTransient<PrintReceiptCommandHandler>();
         services.AddTransient<GetRecentReceiptsQueryHandler>();   // MISS-07c

@@ -250,7 +250,7 @@
     <value>أُرسلت نسخة من الإيصال إلى الطابعة.</value>
   </data>
   <data name="ScanHint" xml:space="preserve">
-    <value>امسح الباركود أو اكتبه</value>
+    <value>امسح الباركود أو اكتب الاسم أو الباركود أو الكود</value>
   </data>
   <data name="CustomerPlaceholder" xml:space="preserve">
     <value>الكود أو الاسم</value>
@@ -457,5 +457,11 @@
   </data>
   <data name="StatementPrinted" xml:space="preserve">
     <value>تمت طباعة كشف الحساب.</value>
+  </data>
+  <data name="Suggestions" xml:space="preserve">
+    <value>الأصناف المطابقة</value>
+  </data>
+  <data name="SuggestionAdded" xml:space="preserve">
+    <value>تمت إضافة {0}.</value>
   </data>
 </root>

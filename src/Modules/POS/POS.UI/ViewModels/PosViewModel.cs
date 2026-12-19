@@ -464,7 +464,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
     public string ProductCode
     {
         get => _productCode;
-        set => Set(ref _productCode, value);
+        set { if (Set(ref _productCode, value)) ScheduleSuggestions(); }   // MISS-14a: search as you type
     }
 
     /// <summary>The quantity as typed (parsed in the current culture when the product is added).</summary>
@@ -739,6 +739,14 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
             return;
         }
 
+        // MISS-14a: Enter on a suggestion picked with the arrow keys adds that product; otherwise the code typed (or scanned) as before
+        if (IsSuggestionsOpen && Highlighted is { } picked)
+        {
+            _productCode = picked.Product.Sku;
+            Raise(nameof(ProductCode));
+        }
+
+        CloseSuggestions();
         var code = ProductCode.Trim();
         var added = await _runner.QueryAsync(async (scope, ct) =>
         {

@@ -83,3 +83,47 @@ public sealed class GetSaleWarehousesQueryHandler(IInventoryReader inventory)
             .ToList();
     }
 }
+
+/// <summary>MISS-14a: a product suggested while the cashier types in the till's search box, at the till's price for one.</summary>
+public sealed record POSProductSuggestion(Guid ProductId, string Sku, string Name, string? Barcode, decimal Price, string UnitAbbreviation);
+
+/// <summary>
+/// MISS-14a (owner, 2026-12-19): the products matching what was typed in the till's search box (name, SKU or barcode; similar spellings
+/// too), best first, at most <see cref="SuggestProductsQueryHandler.Limit"/>. Anyone who may sell. Each is shown at the till's price (the
+/// Pricing module's when it has one, as the cart would take it, else the catalogue's). Fewer than 2 characters suggest nothing.
+/// </summary>
+public sealed record SuggestProductsQuery(string Text);
+
+public sealed class SuggestProductsQueryHandler(
+    Platform.Application.Abstractions.Authorization.IAuthorizationService authorization,
+    Catalog.Contracts.Interfaces.IProductSearch? search = null,
+    Pricing.Contracts.Interfaces.IPriceResolver? priceResolver = null)
+{
+    public const int Limit = 8;
+    public const int MinimumLength = 2;
+
+    public async Task<Platform.Core.Results.Result<IReadOnlyList<POSProductSuggestion>>> HandleAsync(SuggestProductsQuery query, CancellationToken cancellationToken = default)
+    {
+        var allowed = await authorization.AuthorizeAsync(POS.Application.Security.POSCapabilities.CreateSale, cancellationToken);
+        if (allowed.IsFailure) return Platform.Core.Results.Result.Failure<IReadOnlyList<POSProductSuggestion>>(allowed.Error);
+
+        var text = query.Text?.Trim() ?? string.Empty;
+        if (search is null || text.Length < MinimumLength) return Platform.Core.Results.Result.Success<IReadOnlyList<POSProductSuggestion>>([]);
+
+        var found = await search.SearchAsync(text, Limit, cancellationToken);
+        var list = new List<POSProductSuggestion>(found.Count);
+        foreach (var p in found)
+        {
+            var price = p.SalePrice;
+            if (priceResolver is not null)
+            {
+                var resolved = await priceResolver.ResolveAsync(p.ProductId, 1m, null, null, cancellationToken);
+                if (resolved.Found) price = resolved.Amount;
+            }
+
+            list.Add(new POSProductSuggestion(p.ProductId, p.Sku, p.Name, p.Barcode, price, p.UnitAbbreviation));
+        }
+
+        return Platform.Core.Results.Result.Success<IReadOnlyList<POSProductSuggestion>>(list);
+    }
+}

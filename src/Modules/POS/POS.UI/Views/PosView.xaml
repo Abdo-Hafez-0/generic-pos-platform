@@ -136,8 +136,46 @@
                              AutomationProperties.Name="{x:Static res:PosText.ProductCode}" Tag="{x:Static res:PosText.ScanHint}">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Enter" Command="{Binding AddCommand}"/>
+                            <!-- MISS-14a: the arrow keys pick a suggestion, Escape closes them -->
+                            <KeyBinding Key="Down" Command="{Binding NextSuggestionCommand}"/>
+                            <KeyBinding Key="Up" Command="{Binding PreviousSuggestionCommand}"/>
+                            <KeyBinding Key="Escape" Command="{Binding CloseSuggestionsCommand}"/>
                         </TextBox.InputBindings>
                     </TextBox>
+                    <!-- MISS-14a (owner, 2026-12-19): products matching what is typed, under the box; a tap (or Enter on the one picked) adds it -->
+                    <Popup x:Name="SuggestionsPopup" Grid.Column="0" PlacementTarget="{Binding ElementName=ProductCodeBox}" Placement="Bottom" StaysOpen="False"
+                           AllowsTransparency="True" IsOpen="{Binding IsSuggestionsOpen, Mode=TwoWay}" Width="{Binding ActualWidth, ElementName=ProductCodeBox}"
+                           FlowDirection="{Binding FlowDirection, ElementName=ProductCodeBox}">
+                        <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.LineStrong}" BorderThickness="1" CornerRadius="6"
+                                Margin="0,4,0,0" Padding="4">
+                            <ListBox x:Name="SuggestionList" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding Highlighted}" BorderThickness="0"
+                                     Background="Transparent" MaxHeight="440" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="{x:Static res:PosText.Suggestions}">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button x:Name="SuggestionButton" MinHeight="52" MinWidth="0" Padding="10,4" HorizontalContentAlignment="Stretch" Focusable="False"
+                                                Background="Transparent" BorderThickness="0" AutomationProperties.Name="{Binding Name}"
+                                                Command="{Binding DataContext.ChooseSuggestionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding PriceText}" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontSize="16" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding CodesText}" Style="{StaticResource Muted}" FontSize="12"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
                         <TextBlock Text="{x:Static res:PosText.Quantity}" Style="{StaticResource Muted}" Margin="0,0,8,0"/>
                         <TextBox x:Name="QuantityBox" Width="76" MinHeight="52" FontSize="18" HorizontalContentAlignment="Center"

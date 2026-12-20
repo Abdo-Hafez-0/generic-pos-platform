@@ -464,4 +464,7 @@
   <data name="SuggestionAdded" xml:space="preserve">
     <value>{0} added.</value>
   </data>
+  <data name="FrequentSellers" xml:space="preserve">
+    <value>Frequent sellers</value>
+  </data>
 </root>

@@ -127,3 +127,49 @@ public sealed class SuggestProductsQueryHandler(
         return Platform.Core.Results.Result.Success<IReadOnlyList<POSProductSuggestion>>(list);
     }
 }
+
+/// <summary>
+/// MISS-14b (owner, 2026-12-19): the till's frequent sellers - the active products in the most sales of the last <see cref="Days"/> days
+/// (how many sales had them, not the quantity), at most <see cref="GetFrequentSellersQueryHandler.Count"/>, each at the till's price for one.
+/// Anyone who may sell. Without the sales history (no Sales module) or the catalogue, none.
+/// </summary>
+public sealed record GetFrequentSellersQuery(int Days = GetFrequentSellersQueryHandler.DefaultDays);
+
+public sealed class GetFrequentSellersQueryHandler(
+    Platform.Application.Abstractions.Authorization.IAuthorizationService authorization,
+    Sales.Contracts.Interfaces.ISalesReader? sales = null,
+    Catalog.Contracts.Interfaces.IProductLookup? products = null,
+    Pricing.Contracts.Interfaces.IPriceResolver? priceResolver = null,
+    TimeProvider? timeProvider = null)
+{
+    public const int Count = 8;
+    public const int DefaultDays = 30;
+
+    public async Task<Platform.Core.Results.Result<IReadOnlyList<POSProductSuggestion>>> HandleAsync(GetFrequentSellersQuery query, CancellationToken cancellationToken = default)
+    {
+        var allowed = await authorization.AuthorizeAsync(POS.Application.Security.POSCapabilities.CreateSale, cancellationToken);
+        if (allowed.IsFailure) return Platform.Core.Results.Result.Failure<IReadOnlyList<POSProductSuggestion>>(allowed.Error);
+        if (sales is null || products is null) return Platform.Core.Results.Result.Success<IReadOnlyList<POSProductSuggestion>>([]);
+
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        // a few more than shown: products made inactive since are left out
+        var top = await sales.GetTopSellersAsync(now.AddDays(-Math.Clamp(query.Days, 1, 366)), now, Count * 3, cancellationToken);
+        var list = new List<POSProductSuggestion>(Count);
+        foreach (var seller in top)
+        {
+            if (list.Count == Count) break;
+            var product = await products.FindByIdAsync(seller.CatalogProductId, cancellationToken);
+            if (product is null || product.Status != Catalog.Contracts.Models.ProductStatusContract.Active) continue;
+            var price = product.SalePrice;
+            if (priceResolver is not null)
+            {
+                var resolved = await priceResolver.ResolveAsync(product.ProductId, 1m, null, null, cancellationToken);
+                if (resolved.Found) price = resolved.Amount;
+            }
+
+            list.Add(new POSProductSuggestion(product.ProductId, product.Sku, product.Name, null, price, product.UnitAbbreviation));
+        }
+
+        return Platform.Core.Results.Result.Success<IReadOnlyList<POSProductSuggestion>>(list);
+    }
+}

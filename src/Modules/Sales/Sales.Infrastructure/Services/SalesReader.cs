@@ -207,6 +207,26 @@ internal sealed class SalesReader(SalesDbContext dbContext, IProductLookup? prod
         return entries.OrderBy(e => e.AtUtc).ToList().AsReadOnly();
     }
 
+    public async Task<IReadOnlyList<TopSellerResult>> GetTopSellersAsync(DateTime fromUtc, DateTime toUtc, int count, CancellationToken cancellationToken = default)
+    {
+        if (count <= 0) return [];
+        var (from, to) = (AsUtc(fromUtc), AsUtc(toUtc));
+
+        // one row per (sale, product): a product counts once per sale whatever the quantity
+        var rows = await dbContext.Sales.AsNoTracking()
+            .Where(s => s.Status == SaleStatus.Completed && s.CompletedAt != null && s.CompletedAt >= from && s.CompletedAt <= to)
+            .SelectMany(s => s.Items, (s, i) => new { SaleId = s.Id, i.CatalogProductId, At = s.CompletedAt })   // a join (SQLite has no APPLY)
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(r => r.CatalogProductId)
+            .Select(g => (Product: g.Key, Sales: g.Select(r => r.SaleId).Distinct().Count(), Last: g.Max(r => r.At)))
+            .OrderByDescending(x => x.Sales).ThenByDescending(x => x.Last)
+            .Take(count)
+            .Select(x => new TopSellerResult(x.Product, x.Sales))
+            .ToList().AsReadOnly();
+    }
+
     private static DateTime AsUtc(DateTime value)
         => value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 

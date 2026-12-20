@@ -464,4 +464,7 @@
   <data name="SuggestionAdded" xml:space="preserve">
     <value>تمت إضافة {0}.</value>
   </data>
+  <data name="FrequentSellers" xml:space="preserve">
+    <value>الأكثر مبيعًا</value>
+  </data>
 </root>

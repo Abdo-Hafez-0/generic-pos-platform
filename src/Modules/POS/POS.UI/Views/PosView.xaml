@@ -246,6 +246,28 @@
                     <!-- MISS-12d (owner's choice): the short statement on the receipt printer -->
                     <Button x:Name="PrintStatementButton" Content="{x:Static res:PosText.PrintStatement}" Margin="8,0,0,0" Command="{Binding PrintStatementCommand}"/>
                 </WrapPanel>
+                <!-- MISS-14b (owner, 2026-12-19): the frequent sellers - two rows of four large buttons above the cart; a tap adds one -->
+                <ItemsControl x:Name="FrequentSellersStrip" ItemsSource="{Binding FrequentSellers}" Margin="0,10,0,0" Focusable="False"
+                              Visibility="{Binding HasFrequentSellers, Converter={StaticResource VisibleWhenTrue}}"
+                              AutomationProperties.Name="{x:Static res:PosText.FrequentSellers}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button x:Name="FrequentSellerButton" MinHeight="58" MinWidth="0" Margin="0,0,8,8" Padding="8,4" HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}"
+                                    Command="{Binding DataContext.AddFrequentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PriceText}" FontSize="13" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 </StackPanel>
 
                 <!-- the cart: rows large enough for a finger -->

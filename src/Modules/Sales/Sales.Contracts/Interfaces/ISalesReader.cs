@@ -47,4 +47,11 @@ public interface ISalesReader
     /// cost back (they are a loss). The caller groups by its own day and decides who may see costs (Sales does not check catalog.cost.view).
     /// </summary>
     Task<IReadOnlyList<CostOfSalesEntry>> GetCostOfSalesBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// MISS-14b: the products in the most sales completed between two times (UTC, both included) - how many sales had each product, not
+    /// the quantity - most first (ties: the later sold first), at most <paramref name="count"/>.
+    /// </summary>
+    Task<IReadOnlyList<TopSellerResult>> GetTopSellersAsync(DateTime fromUtc, DateTime toUtc, int count, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<TopSellerResult>>([]);
 }

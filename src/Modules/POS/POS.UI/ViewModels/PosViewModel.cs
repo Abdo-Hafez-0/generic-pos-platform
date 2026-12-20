@@ -632,6 +632,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         {
             SetSession(sessionId, resumed.Value.Cart);
             await RefreshAccountAsync(cancellationToken);
+            await RefreshFrequentAsync(force: true, cancellationToken);   // MISS-14b
             if (resumed.Value.Error is { } error) Fail(error);
             else StatusMessage = PosText.SessionResumed;
             return;
@@ -726,6 +727,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         }
 
         SetSession(sessionId, opened.Value.Cart);
+        await RefreshFrequentAsync(force: true);   // MISS-14b
         if (opened.Value.Error is { } error) Fail(error);
         else StatusMessage = PosText.SessionOpened;
     }
@@ -844,6 +846,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         ShowCart(nextCart);
         await RefreshFiscalNoticeAsync(CancellationToken.None);
         await RefreshAccountAsync(CancellationToken.None);
+        await RefreshFrequentAsync(force: false);   // MISS-14b: again once they are older than half an hour
         StatusMessage = sale.AccountBalanceAfter is { } balance   // MISS-12b: what went on the account and the customer's balance now
             ? string.Format(CultureInfo.CurrentCulture, PosText.SaleOnAccount, total, sale.OnAccount, BalanceNow(balance))
             : sale.ChangeDue > 0m
@@ -1123,6 +1126,8 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         Raise(nameof(ShowsWarehouseChoice));
         Raise(nameof(SessionId));
         Raise(nameof(CanCheckout));
+        if (!HasOpenSession) FrequentSellers.Clear();   // MISS-14b
+        Raise(nameof(HasFrequentSellers));
     }
 
     private void Fail(string? message)

@@ -68,4 +68,22 @@
   <data name="AddLineHeading" xml:space="preserve">
     <value>Add a line</value>
   </data>
+  <data name="LabelOfferTitle" xml:space="preserve">
+    <value>Print the labels of what arrived? (labels of each)</value>
+  </data>
+  <data name="LabelCopies" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="PrintLabels" xml:space="preserve">
+    <value>Print labels</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="LabelCopiesInvalid" xml:space="preserve">
+    <value>Enter how many labels of {0}: 0 to 100.</value>
+  </data>
+  <data name="LabelsPrinted" xml:space="preserve">
+    <value>{0} label(s) of {1} product(s) sent to the label printer.</value>
+  </data>
 </root>

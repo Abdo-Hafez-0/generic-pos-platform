@@ -72,7 +72,7 @@ public sealed class OrderLineRow(PurchaseOrderLineDto line) : System.ComponentMo
 /// line go back to the supplier with a reason (shown only to people holding purchasing.return.create; the handler checks again), and the
 /// order's earlier returns are listed.
 /// </summary>
-public sealed class PurchaseOrdersViewModel : ViewModelBase, INavigationAware
+public sealed partial class PurchaseOrdersViewModel : ViewModelBase, INavigationAware
 {
     private readonly IUiActionRunner _runner;
 
@@ -180,7 +180,9 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase, INavigationAware
         get => _order;
         private set
         {
+            var before = _order?.OrderId;
             if (!Set(ref _order, value)) return;
+            if (value?.OrderId != before) ClearLabelOffer();   // MISS-15b: the offer belongs to the order just received
             Lines.Clear();
             if (value is not null) foreach (var line in value.Lines) Lines.Add(new OrderLineRow(line));
             foreach (var name in new[] { nameof(HasOrder), nameof(HasNoOrder), nameof(IsDraft), nameof(IsSubmitted), nameof(IsPartiallyReceived),
@@ -228,6 +230,7 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase, INavigationAware
         var mayReturn = await _runner.QueryAsync(async (scope, ct) =>
             scope.Find<IAuthorizationService>() is { } authorization && await authorization.IsAllowedAsync(Purchasing.Application.Security.PurchasingCapabilities.ReturnGoods, ct), cancellationToken);
         CanReturnGoods = mayReturn.IsSuccess && mayReturn.Value;
+        await RefreshCanPrintLabelsAsync(cancellationToken);   // MISS-15b
 
         var warehouses = await _runner.QueryAsync((scope, ct) => scope.Get<ListReceivingWarehousesQueryHandler>().HandleAsync(new ListReceivingWarehousesQuery(), ct), cancellationToken);
         if (Accept(warehouses))
@@ -379,6 +382,7 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase, INavigationAware
 
         var (reason, warehouseId) = (CancelReason.Trim(), Warehouse?.WarehouseId ?? Guid.Empty);
         var received = 0;
+        var linesBefore = Lines.ToList();   // MISS-15b: what was expected, for the labels of what arrived
         var done = await ChangeOrderAsync(order.OrderId, async (scope, ct) => change switch
         {
             OrderChange.Submit => await scope.Get<SubmitPurchaseOrderCommandHandler>().HandleAsync(new SubmitPurchaseOrderCommand(order.OrderId), ct),
@@ -390,6 +394,7 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase, INavigationAware
 
         if (change is OrderChange.Cancel or OrderChange.CloseShort) CancelReason = string.Empty;
         await LoadOrdersAsync(CancellationToken.None);
+        if (change == OrderChange.Receive) OfferLabels(delivery, linesBefore);   // MISS-15b (owner): print the labels of what arrived?
         StatusMessage = change switch
         {
             OrderChange.Submit => string.Format(CultureInfo.CurrentCulture, PurchasingText.OrderSubmitted, order.Number),

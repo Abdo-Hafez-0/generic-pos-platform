@@ -190,4 +190,22 @@
   <data name="AddLineHeading" xml:space="preserve">
     <value>إضافة سطر</value>
   </data>
+  <data name="LabelOfferTitle" xml:space="preserve">
+    <value>طباعة ملصقات ما تم استلامه؟ (عدد الملصقات لكل صنف)</value>
+  </data>
+  <data name="LabelCopies" xml:space="preserve">
+    <value>عدد الملصقات</value>
+  </data>
+  <data name="PrintLabels" xml:space="preserve">
+    <value>طباعة الملصقات</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>ليس الآن</value>
+  </data>
+  <data name="LabelCopiesInvalid" xml:space="preserve">
+    <value>أدخل عدد ملصقات {0}: من 0 إلى 100.</value>
+  </data>
+  <data name="LabelsPrinted" xml:space="preserve">
+    <value>تم إرسال {0} ملصق لعدد {1} صنف إلى طابعة الملصقات.</value>
+  </data>
 </root>

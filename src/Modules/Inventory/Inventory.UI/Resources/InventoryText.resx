@@ -59,4 +59,37 @@
   <data name="CorrectTitle" xml:space="preserve">
     <value>Correct stock</value>
   </data>
+  <data name="RunningLowTitle" xml:space="preserve">
+    <value>Running low</value>
+  </data>
+  <data name="RunningLowTab" xml:space="preserve">
+    <value>Running low ({0})</value>
+  </data>
+  <data name="AllStock" xml:space="preserve">
+    <value>All stock</value>
+  </data>
+  <data name="ShopWideLabel" xml:space="preserve">
+    <value>Running low at (shop-wide)</value>
+  </data>
+  <data name="ShopWideHint" xml:space="preserve">
+    <value>For products without their own reorder level (set on the Products screen).</value>
+  </data>
+  <data name="ShopWideLevel" xml:space="preserve">
+    <value>{0} (shop-wide)</value>
+  </data>
+  <data name="ShopWideInvalid" xml:space="preserve">
+    <value>Enter a number of 0 or more.</value>
+  </data>
+  <data name="ShopWideSaved" xml:space="preserve">
+    <value>Running low is now {0} or fewer for products without their own level.</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
 </root>

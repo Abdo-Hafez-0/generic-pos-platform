@@ -18,4 +18,5 @@ public sealed record ProductDto(
     decimal? CostPrice,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    IReadOnlyList<BarcodeDto> Barcodes);
+    IReadOnlyList<BarcodeDto> Barcodes,
+    decimal? ReorderLevel = null);   // MISS-14c: null = the shop-wide number

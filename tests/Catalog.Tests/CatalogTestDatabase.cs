@@ -55,6 +55,7 @@ public sealed class CatalogTestDatabase : IAsyncDisposable
         // Application: Command handlers (needed by integration tests)
         services.AddTransient<CreateProductCommandHandler>();
         services.AddTransient<UpdateProductCommandHandler>();
+        services.AddTransient<SetReorderLevelCommandHandler>();   // MISS-14c
         services.AddTransient<DeactivateProductCommandHandler>();
         services.AddTransient<CreateCategoryCommandHandler>();
         services.AddTransient<CreateUnitCommandHandler>();

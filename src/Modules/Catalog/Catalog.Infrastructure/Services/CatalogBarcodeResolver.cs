@@ -46,6 +46,9 @@ internal sealed class CatalogBarcodeResolver(CatalogDbContext dbContext) : IProd
             unit?.Abbreviation ?? "",
             product.SalePrice,
             product.CostPrice,
-            (ProductStatusContract)(int)product.Status);
+            (ProductStatusContract)(int)product.Status)
+        {
+            ReorderLevel = product.ReorderLevel,   // MISS-14c
+        };
     }
 }

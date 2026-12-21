@@ -467,4 +467,10 @@
   <data name="FrequentSellers" xml:space="preserve">
     <value>Frequent sellers</value>
   </data>
+  <data name="RunningLow" xml:space="preserve">
+    <value>Only {0} of {1} left in stock: running low.</value>
+  </data>
+  <data name="RunningLowNone" xml:space="preserve">
+    <value>{0} is out of stock in this warehouse once this sale is done.</value>
+  </data>
 </root>

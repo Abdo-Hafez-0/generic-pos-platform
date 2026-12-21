@@ -687,8 +687,13 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         }
 
         ErrorMessage = null;
+        var before = Items.ToList();   // MISS-14c
         await RefreshCartAsync(CancellationToken.None);
-        if (ErrorMessage is null) StatusMessage = PosText.ItemAdded;
+        if (ErrorMessage is null)
+        {
+            StatusMessage = PosText.ItemAdded;
+            await CheckRunningLowAsync(before);
+        }
     }
 
     private static readonly POSPaymentRequest CashPayment = new(POSPaymentMethod.Cash);
@@ -749,6 +754,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         }
 
         CloseSuggestions();
+        var before = Items.ToList();   // MISS-14c: to see which product grew
         var code = ProductCode.Trim();
         var added = await _runner.QueryAsync(async (scope, ct) =>
         {
@@ -767,6 +773,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         ProductCode = string.Empty;
         QuantityText = "1";
         StatusMessage = PosText.ItemAdded;
+        await CheckRunningLowAsync(before);   // MISS-14c
     }
 
     private async Task RemoveProductAsync(Guid productId)
@@ -847,6 +854,7 @@ public sealed partial class PosViewModel : ViewModelBase, INavigationAware, IScr
         await RefreshFiscalNoticeAsync(CancellationToken.None);
         await RefreshAccountAsync(CancellationToken.None);
         await RefreshFrequentAsync(force: false);   // MISS-14b: again once they are older than half an hour
+        RunningLowNotice = null;   // MISS-14c: the sale is done
         StatusMessage = sale.AccountBalanceAfter is { } balance   // MISS-12b: what went on the account and the customer's balance now
             ? string.Format(CultureInfo.CurrentCulture, PosText.SaleOnAccount, total, sale.OnAccount, BalanceNow(balance))
             : sale.ChangeDue > 0m

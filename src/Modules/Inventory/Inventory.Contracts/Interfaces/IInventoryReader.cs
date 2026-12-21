@@ -31,6 +31,12 @@ public interface IInventoryReader
     /// <summary>MISS-13a: how much of a catalog product is on hand in every warehouse together (0 when it has no stock item).</summary>
     Task<decimal> GetTotalOnHandAsync(Guid catalogProductId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// MISS-14c: the shop-wide "running low" number - a product without its own reorder level is running low when this many or fewer are
+    /// left in a warehouse (5 until the shop changes it on the Stock screen).
+    /// </summary>
+    Task<decimal> GetRunningLowDefaultAsync(CancellationToken cancellationToken = default) => Task.FromResult(5m);
+
     /// <summary>Gets all warehouses.</summary>
     Task<IReadOnlyList<WarehouseDto>> GetAllWarehousesAsync(CancellationToken cancellationToken = default);
 }

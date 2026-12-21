@@ -36,6 +36,14 @@ public sealed class Product
     public ProductStatus Status { get; private set; }
     public decimal SalePrice { get; private set; }
     public decimal? CostPrice { get; private set; }
+
+    /// <summary>
+    /// MISS-14c (owner, 2026-12-19): the product is running low when this many or fewer are left in a warehouse. Null: the shop-wide number
+    /// (kept by Inventory) applies.
+    /// </summary>
+    public decimal? ReorderLevel { get; private set; }
+
+    public const decimal MaxReorderLevel = 1_000_000m;
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -150,6 +158,25 @@ public sealed class Product
             : (onHand * current + receivedQuantity * unitCost) / (onHand + receivedQuantity);
 
         CostPrice = Math.Round(newCost, CostDecimals, MidpointRounding.AwayFromZero);
+        UpdatedAt = DateTime.UtcNow;
+        return Result.Success();
+    }
+
+    /// <summary>MISS-14c: sets the reorder level (null: the shop-wide number applies); 0 or more, at most 3 decimals.</summary>
+    public Result SetReorderLevel(decimal? level)
+    {
+        if (level is { } value)
+        {
+            if (value < 0m)
+                return Result.Failure(Error.Validation("Catalog.Product.ReorderLevelNegative", "The reorder level cannot be negative."));
+            if (value > MaxReorderLevel)
+                return Result.Failure(Error.Validation("Catalog.Product.ReorderLevelTooLarge", "The reorder level is too large."));
+            if (decimal.Round(value, 3) != value)
+                return Result.Failure(Error.Validation("Catalog.Product.ReorderLevelDecimals", "The reorder level has at most 3 decimals."));
+        }
+
+        if (ReorderLevel == level) return Result.Success();
+        ReorderLevel = level;
         UpdatedAt = DateTime.UtcNow;
         return Result.Success();
     }

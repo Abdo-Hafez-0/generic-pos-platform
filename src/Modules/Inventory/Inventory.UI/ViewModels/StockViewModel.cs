@@ -19,6 +19,16 @@ public sealed record WarehouseChoice(Guid? WarehouseId, string Name);
 /// <summary>An adjustment reason with its plain-words name.</summary>
 public sealed record ReasonChoice(AdjustmentReason Reason, string Name);
 
+/// <summary>MISS-14c: a product running low as the Stock screen lists it - what is left and its level ("5 (shop-wide)" or its own).</summary>
+public sealed record RunningLowRow(RunningLowItem Item)
+{
+    public string LeftText => Item.OnHand.ToString("0.###", CultureInfo.CurrentCulture);
+    public string LevelText => Item.OwnLevel
+        ? Item.Level.ToString("0.###", CultureInfo.CurrentCulture)
+        : string.Format(CultureInfo.CurrentCulture, InventoryText.ShopWideLevel, Item.Level.ToString("0.###", CultureInfo.CurrentCulture));
+    public bool IsOut => Item.OnHand <= 0m;
+}
+
 /// <summary>
 /// The stock screen (FIX-01c): what is on hand per product and warehouse (filter by warehouse and SKU/name), receive stock by SKU or
 /// barcode, and correct the selected line with a reason. Through the runner and the Inventory handlers, which authorize
@@ -44,6 +54,8 @@ public sealed class StockViewModel : ViewModelBase, INavigationAware
     private string _adjustNotes = string.Empty;
     private bool _isReceiving;
     private bool _isCorrecting;
+    private bool _showRunningLow;
+    private string _shopWideText = string.Empty;
 
     public StockViewModel(IUiActionRunner runner)
     {
@@ -61,6 +73,7 @@ public sealed class StockViewModel : ViewModelBase, INavigationAware
         _adjustReason = Reasons[0];
 
         SearchCommand = Command(() => RefreshAsync(CancellationToken.None));
+        SaveShopWideCommand = Command(SaveShopWideAsync, () => !string.IsNullOrWhiteSpace(ShopWideText));   // MISS-14c
         ReceiveCommand = Command(ReceiveAsync, () => IsReceiving && !string.IsNullOrWhiteSpace(ReceiveCode) && !string.IsNullOrWhiteSpace(ReceiveQuantity));
         AdjustCommand = Command(AdjustAsync, () => IsCorrecting && Selected is not null && !string.IsNullOrWhiteSpace(AdjustBy) && AdjustReason is not null);
         // MISS-08c (owner's choices): "Receive stock" by the title and the row's "Correct" open the panel beside the list
@@ -70,6 +83,26 @@ public sealed class StockViewModel : ViewModelBase, INavigationAware
     }
 
     public ObservableCollection<StockOverviewItem> Stock { get; } = [];
+
+    /// <summary>MISS-14c: the products at or under their level, least left first.</summary>
+    public ObservableCollection<RunningLowRow> RunningLow { get; } = [];
+
+    public ICommand SaveShopWideCommand { get; }
+
+    /// <summary>MISS-14c: the "Running low" list is shown in place of all the stock.</summary>
+    public bool ShowRunningLow
+    {
+        get => _showRunningLow;
+        set { if (Set(ref _showRunningLow, value)) { Raise(nameof(ShowAllStock)); Raise(nameof(RunningLowTabText)); } }
+    }
+
+    public bool ShowAllStock { get => !ShowRunningLow; set => ShowRunningLow = !value; }
+
+    /// <summary>"Running low (3)".</summary>
+    public string RunningLowTabText => string.Format(CultureInfo.CurrentCulture, InventoryText.RunningLowTab, RunningLow.Count);
+
+    /// <summary>The shop-wide number: a product without its own reorder level is running low at this many or fewer.</summary>
+    public string ShopWideText { get => _shopWideText; set => Set(ref _shopWideText, value); }
     public ObservableCollection<WarehouseChoice> FilterWarehouses { get; } = [];
     public ObservableCollection<WarehouseDto> Warehouses { get; } = [];
     public IReadOnlyList<ReasonChoice> Reasons { get; }
@@ -133,6 +166,34 @@ public sealed class StockViewModel : ViewModelBase, INavigationAware
         var (search, warehouseId) = (SearchText, FilterWarehouse?.WarehouseId);
         var stock = await _runner.RunAsync((scope, ct) => scope.Get<GetStockOverviewQueryHandler>().HandleAsync(new GetStockOverviewQuery(search, warehouseId), ct), cancellationToken);
         if (Accept(stock)) Show(stock.Value);
+        await RefreshRunningLowAsync(cancellationToken);
+    }
+
+    /// <summary>MISS-14c: the running-low list of the warehouse chosen (or all) and the shop-wide number.</summary>
+    private async Task RefreshRunningLowAsync(CancellationToken cancellationToken)
+    {
+        var warehouseId = FilterWarehouse?.WarehouseId;
+        var low = await _runner.RunAsync((scope, ct) => scope.Get<GetRunningLowQueryHandler>().HandleAsync(new GetRunningLowQuery(warehouseId), ct), cancellationToken);
+        if (!Accept(low)) return;
+        RunningLow.Clear();
+        foreach (var item in low.Value.Items) RunningLow.Add(new RunningLowRow(item));
+        ShopWideText = low.Value.ShopWideLevel.ToString("0.###", CultureInfo.CurrentCulture);
+        Raise(nameof(RunningLowTabText));
+    }
+
+    private async Task SaveShopWideAsync()
+    {
+        if (!decimal.TryParse(ShopWideText, NumberStyles.Number, CultureInfo.CurrentCulture, out var level) || level < 0m)
+        {
+            ErrorMessage = InventoryText.ShopWideInvalid;
+            StatusMessage = null;
+            return;
+        }
+
+        var saved = await _runner.RunAsync((scope, ct) => scope.Get<SetRunningLowDefaultCommandHandler>().HandleAsync(new SetRunningLowDefaultCommand(level), ct));
+        if (!Accept(saved)) return;
+        await RefreshRunningLowAsync(CancellationToken.None);
+        StatusMessage = string.Format(CultureInfo.CurrentCulture, InventoryText.ShopWideSaved, ShopWideText);
     }
 
     private async Task ReceiveAsync()

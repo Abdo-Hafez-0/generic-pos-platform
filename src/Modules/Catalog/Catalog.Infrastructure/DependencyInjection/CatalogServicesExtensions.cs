@@ -88,6 +88,7 @@ public static class CatalogServicesExtensions
         services.AddSingleton<Platform.Application.Abstractions.Authorization.ICapabilityProvider, Catalog.Application.Security.CatalogCapabilityProvider>();
         services.AddTransient<CreateProductCommandHandler>();
         services.AddTransient<UpdateProductCommandHandler>();
+        services.AddTransient<SetReorderLevelCommandHandler>();   // MISS-14c
         services.AddTransient<DeactivateProductCommandHandler>();
         services.AddTransient<CreateCategoryCommandHandler>();
         services.AddTransient<CreateUnitCommandHandler>();

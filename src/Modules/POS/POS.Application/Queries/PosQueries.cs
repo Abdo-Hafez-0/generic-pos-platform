@@ -173,3 +173,37 @@ public sealed class GetFrequentSellersQueryHandler(
         return Platform.Core.Results.Result.Success<IReadOnlyList<POSProductSuggestion>>(list);
     }
 }
+
+/// <summary>MISS-14c: a product running low at the till - how many are left in the till's warehouse once the cart is sold, and its level.</summary>
+public sealed record POSRunningLow(Guid ProductId, string ProductName, decimal Left, decimal Level);
+
+/// <summary>
+/// MISS-14c (owner, 2026-12-19): after a product was added to the cart, whether it is running low - what is left in the till's warehouse
+/// after the quantity in the cart is this many or fewer than the product's reorder level (or the shop-wide number). Null when it is not, or
+/// when the product, the stock or the inventory module is unknown.
+/// </summary>
+public sealed record GetRunningLowNoticeQuery(Guid CartId, Guid ProductId);
+
+public sealed class GetRunningLowNoticeQueryHandler(
+    POS.Application.Repositories.IPosCartRepository carts,
+    POS.Application.Repositories.IPosSessionRepository sessions,
+    Catalog.Contracts.Interfaces.IProductLookup products,
+    IInventoryReader? inventory = null)
+{
+    public async Task<POSRunningLow?> HandleAsync(GetRunningLowNoticeQuery query, CancellationToken cancellationToken = default)
+    {
+        if (inventory is null) return null;
+        var cart = await carts.GetByIdAsync(new PosCartId(query.CartId), cancellationToken);
+        if (cart is null) return null;
+        var session = await sessions.GetByIdAsync(cart.SessionId, cancellationToken);
+        var product = await products.FindByIdAsync(query.ProductId, cancellationToken);
+        if (session is null || product is null) return null;
+
+        var stock = await inventory.GetStockLevelByProductAsync(query.ProductId, session.WarehouseId, cancellationToken);
+        if (stock is null) return null;   // not stocked in this warehouse: nothing to say
+        var inCart = cart.Items.Where(i => i.CatalogProductId == query.ProductId).Sum(i => i.Quantity.Value);
+        var left = stock.OnHand - inCart;
+        var level = product.ReorderLevel ?? await inventory.GetRunningLowDefaultAsync(cancellationToken);
+        return left <= level ? new POSRunningLow(product.ProductId, product.Name, left, level) : null;
+    }
+}

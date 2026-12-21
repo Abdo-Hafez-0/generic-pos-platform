@@ -74,6 +74,7 @@ public static class InventoryServicesExtensions
         services.AddScoped<IStockMovementRepository, EfStockMovementRepository>();
         services.AddScoped<IStockAdjustmentRepository, EfStockAdjustmentRepository>();
         services.AddScoped<IInventoryBalanceRepository, EfInventoryBalanceRepository>();
+        services.AddScoped<IInventorySettingsRepository, EfInventorySettingsRepository>();   // MISS-14c
 
         // Cross-module Contracts (Inventory.Contracts implementations)
         services.AddScoped<IInventoryReader, InventoryReader>();
@@ -103,6 +104,8 @@ public static class InventoryServicesExtensions
         services.AddTransient<GetStockOverviewQueryHandler>();
         services.AddTransient<FindStockProductQueryHandler>();
         services.AddTransient<GetStockMovementsQueryHandler>();
+        services.AddTransient<GetRunningLowQueryHandler>();   // MISS-14c
+        services.AddTransient<SetRunningLowDefaultCommandHandler>();   // MISS-14c
 
         return services;
     }

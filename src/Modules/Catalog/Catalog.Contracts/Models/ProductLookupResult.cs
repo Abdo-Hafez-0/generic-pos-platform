@@ -20,4 +20,8 @@ public sealed record ProductLookupResult(
     string UnitAbbreviation,
     decimal SalePrice,
     decimal? CostPrice,
-    ProductStatusContract Status);
+    ProductStatusContract Status)
+{
+    /// <summary>MISS-14c: running low at this many or fewer in a warehouse; null = the shop-wide number (Inventory's).</summary>
+    public decimal? ReorderLevel { get; init; }
+}

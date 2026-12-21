@@ -13,6 +13,10 @@ namespace Inventory.Infrastructure.Services;
 /// </summary>
 internal sealed class InventoryReader(InventoryDbContext dbContext) : IInventoryReader
 {
+    public async Task<decimal> GetRunningLowDefaultAsync(CancellationToken cancellationToken = default)   // MISS-14c
+        => (await dbContext.Settings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == Inventory.Domain.Entities.InventorySettings.SingleId, cancellationToken))
+            ?.RunningLowDefault ?? Inventory.Domain.Entities.InventorySettings.StartingRunningLowDefault;
+
     public async Task<StockLevelDto?> GetStockLevelAsync(
         Guid stockItemId,
         CancellationToken cancellationToken = default)

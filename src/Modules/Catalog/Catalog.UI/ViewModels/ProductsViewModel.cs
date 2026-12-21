@@ -44,6 +44,7 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
     private UnitDto? _editUnit;
     private string _editSalePrice = string.Empty;
     private string _editCostPrice = string.Empty;
+    private string _editReorderLevel = string.Empty;
     private string _editDescription = string.Empty;
     private string _editBarcode = string.Empty;
 
@@ -95,6 +96,9 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
     public UnitDto? EditUnit { get => _editUnit; set => Set(ref _editUnit, value); }
     public string EditSalePrice { get => _editSalePrice; set => Set(ref _editSalePrice, value); }
     public string EditCostPrice { get => _editCostPrice; set => Set(ref _editCostPrice, value); }
+
+    /// <summary>MISS-14c: the product's reorder level; empty = the shop-wide number (set on the Stock screen).</summary>
+    public string EditReorderLevel { get => _editReorderLevel; set => Set(ref _editReorderLevel, value); }
     public string EditDescription { get => _editDescription; set => Set(ref _editDescription, value); }
 
     /// <summary>An optional barcode to add when saving (existing barcodes stay).</summary>
@@ -140,6 +144,7 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
         EditUnit = Units.FirstOrDefault(u => u.Id == product?.UnitId) ?? (Units.Count == 1 ? Units[0] : null);
         EditSalePrice = product?.SalePrice.ToString("0.##", CultureInfo.CurrentCulture) ?? string.Empty;
         EditCostPrice = product?.CostPrice?.ToString("0.##", CultureInfo.CurrentCulture) ?? string.Empty;
+        EditReorderLevel = product?.ReorderLevel?.ToString("0.###", CultureInfo.CurrentCulture) ?? string.Empty;
         EditDescription = product?.Description ?? string.Empty;
         EditBarcode = string.Empty;
         ErrorMessage = null;
@@ -161,6 +166,13 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
             costPrice = cost;
         }
 
+        decimal? reorderLevel = null;   // MISS-14c
+        if (!string.IsNullOrWhiteSpace(EditReorderLevel))
+        {
+            if (!decimal.TryParse(EditReorderLevel, NumberStyles.Number, CultureInfo.CurrentCulture, out var level) || level < 0) { Fail(CatalogText.ReorderLevelInvalid); return; }
+            reorderLevel = level;
+        }
+
         var editingId = _editingId;
         var (sku, name, description, barcode) = (EditSku, EditName, Blank(EditDescription), EditBarcode.Trim());
         var search = (SearchText, IncludeInactive);
@@ -180,6 +192,9 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
                 if (created.IsFailure) return Result.Failure<ProductSearchResult>(created.Error);
                 productId = created.Value.Value;
             }
+
+            var levelSet = await scope.Get<SetReorderLevelCommandHandler>().HandleAsync(new SetReorderLevelCommand(productId, reorderLevel), ct);   // MISS-14c
+            if (levelSet.IsFailure) return Result.Failure<ProductSearchResult>(levelSet.Error);
 
             if (barcode.Length > 0)
             {

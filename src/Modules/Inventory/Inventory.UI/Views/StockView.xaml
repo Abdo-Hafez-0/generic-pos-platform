@@ -72,13 +72,52 @@
                 <ComboBox x:Name="FilterWarehouseBox" Width="180" Margin="8,0,0,0" ItemsSource="{Binding FilterWarehouses}" SelectedItem="{Binding FilterWarehouse}" DisplayMemberPath="Name"
                           AutomationProperties.Name="{x:Static res:InventoryText.Warehouse}"/>
                 <Button x:Name="StockSearchButton" Content="{x:Static res:InventoryText.Search}" Command="{Binding SearchCommand}" Margin="8,0,0,0"/>
+                <!-- MISS-14c (owner, 2026-12-19): all the stock, or only what is running low -->
+                <Border Style="{StaticResource Segments}" Margin="16,0,0,0" AutomationProperties.Name="{x:Static res:InventoryText.RunningLowTitle}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="AllStockChoice" Style="{StaticResource Segment}" Content="{x:Static res:InventoryText.AllStock}" IsChecked="{Binding ShowAllStock}"/>
+                        <RadioButton x:Name="RunningLowChoice" Style="{StaticResource Segment}" Content="{Binding RunningLowTabText}" IsChecked="{Binding ShowRunningLow}"
+                                     AutomationProperties.Name="{Binding RunningLowTabText}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <!-- MISS-14c: the shop-wide number, for products without their own reorder level -->
+            <StackPanel x:Name="ShopWidePanel" Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding ShowRunningLow, Converter={StaticResource VisibleWhenTrue}}">
+                <TextBlock Text="{x:Static res:InventoryText.ShopWideLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox x:Name="ShopWideBox" Width="90" Text="{Binding ShopWideText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static res:InventoryText.ShopWideLabel}"/>
+                <Button x:Name="SaveShopWideButton" Content="{x:Static res:InventoryText.Save}" Command="{Binding SaveShopWideCommand}" Margin="8,0,0,0"/>
+                <TextBlock Text="{x:Static res:InventoryText.ShopWideHint}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="420"/>
             </StackPanel>
             <TextBlock x:Name="StockNoWarehousesText" Text="{x:Static res:InventoryText.NoWarehouses}" Foreground="{DynamicResource Brush.Warning}" Margin="0,0,0,8"
                        Visibility="{Binding HasNoWarehouses, Converter={StaticResource VisibleWhenTrue}}"/>
         </StackPanel>
 
+        <!-- MISS-14c: the products running low, least left first -->
+        <DataGrid Grid.Row="1" x:Name="RunningLowGrid" ItemsSource="{Binding RunningLow}" IsReadOnly="True" AutomationProperties.Name="{x:Static res:InventoryText.RunningLowTitle}"
+                  Visibility="{Binding ShowRunningLow, Converter={StaticResource VisibleWhenTrue}}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static res:InventoryText.Sku}" Binding="{Binding Item.Sku}" Width="120" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{x:Static res:InventoryText.Product}" Binding="{Binding Item.ProductName}" Width="*" MinWidth="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{x:Static res:InventoryText.Warehouse}" Binding="{Binding Item.WarehouseName}" Width="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{x:Static res:InventoryText.Left}" Binding="{Binding LeftText}" Width="90">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Number}">
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOut}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="{x:Static res:InventoryText.Level}" Binding="{Binding LevelText}" Width="140" ElementStyle="{StaticResource Number}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
         <DataGrid Grid.Row="1" x:Name="StockGrid" ItemsSource="{Binding Stock}" SelectedItem="{Binding Selected}" IsReadOnly="True"
-                  AutomationProperties.Name="{x:Static res:InventoryText.StockTitle}">
+                  AutomationProperties.Name="{x:Static res:InventoryText.StockTitle}" Visibility="{Binding ShowAllStock, Converter={StaticResource VisibleWhenTrue}}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{x:Static res:InventoryText.Sku}" Binding="{Binding Sku}" Width="120" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{x:Static res:InventoryText.Product}" Binding="{Binding ProductName}" Width="*" MinWidth="140" ElementStyle="{StaticResource Cell}"/>

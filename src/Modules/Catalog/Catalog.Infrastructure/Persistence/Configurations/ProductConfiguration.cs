@@ -47,6 +47,9 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.CostPrice)
             .HasColumnType("TEXT");
 
+        builder.Property(p => p.ReorderLevel)   // MISS-14c
+            .HasColumnType("TEXT");
+
         builder.Property(p => p.CreatedAt).IsRequired();
         builder.Property(p => p.UpdatedAt).IsRequired();
 

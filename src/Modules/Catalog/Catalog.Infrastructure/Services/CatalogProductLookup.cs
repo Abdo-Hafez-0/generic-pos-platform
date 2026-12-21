@@ -61,6 +61,9 @@ internal sealed class CatalogProductLookup(CatalogDbContext dbContext) : IProduc
             unit?.Abbreviation ?? "",
             product.SalePrice,
             product.CostPrice,
-            (ProductStatusContract)(int)product.Status);
+            (ProductStatusContract)(int)product.Status)
+        {
+            ReorderLevel = product.ReorderLevel,   // MISS-14c
+        };
     }
 }

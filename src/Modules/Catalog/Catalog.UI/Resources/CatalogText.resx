@@ -53,4 +53,13 @@
   <data name="EditProductTitle" xml:space="preserve">
     <value>Edit product</value>
   </data>
+  <data name="ReorderLevel" xml:space="preserve">
+    <value>Reorder level</value>
+  </data>
+  <data name="ReorderLevelHint" xml:space="preserve">
+    <value>Running low at this many or fewer in a warehouse. Empty: the shop-wide number (Stock screen).</value>
+  </data>
+  <data name="ReorderLevelInvalid" xml:space="preserve">
+    <value>Enter the reorder level as a number of 0 or more, or leave it empty.</value>
+  </data>
 </root>

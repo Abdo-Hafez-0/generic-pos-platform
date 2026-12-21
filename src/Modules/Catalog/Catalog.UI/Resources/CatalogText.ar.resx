@@ -129,4 +129,13 @@
   <data name="EditProductTitle" xml:space="preserve">
     <value>تعديل الصنف</value>
   </data>
+  <data name="ReorderLevel" xml:space="preserve">
+    <value>حد إعادة الطلب</value>
+  </data>
+  <data name="ReorderLevelHint" xml:space="preserve">
+    <value>تُعتبر الكمية قاربت على النفاد عند هذا العدد أو أقل في المخزن. فارغ: الرقم العام للمحل (شاشة المخزون).</value>
+  </data>
+  <data name="ReorderLevelInvalid" xml:space="preserve">
+    <value>أدخل حد إعادة الطلب رقمًا يساوي 0 أو أكثر، أو اتركه فارغًا.</value>
+  </data>
 </root>

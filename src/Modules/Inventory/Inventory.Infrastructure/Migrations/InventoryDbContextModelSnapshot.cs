@@ -33,6 +33,22 @@ namespace Inventory.Infrastructure.Migrations
                     b.ToTable("inv_InventoryBalances", (string)null);
                 });
 
+            modelBuilder.Entity("Inventory.Domain.Entities.InventorySettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("RunningLowDefault")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("inv_Settings", (string)null);
+                });
+
             modelBuilder.Entity("Inventory.Domain.Entities.Location", b =>
                 {
                     b.Property<Guid>("Id")

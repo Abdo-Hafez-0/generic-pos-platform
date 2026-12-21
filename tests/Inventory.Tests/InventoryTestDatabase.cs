@@ -53,6 +53,7 @@ public sealed class InventoryTestDatabase : IAsyncDisposable
         services.AddScoped<IStockMovementRepository, EfStockMovementRepository>();
         services.AddScoped<IStockAdjustmentRepository, EfStockAdjustmentRepository>();
         services.AddScoped<IInventoryBalanceRepository, EfInventoryBalanceRepository>();
+        services.AddScoped<IInventorySettingsRepository, EfInventorySettingsRepository>();   // MISS-14c
 
         // Contracts implementations
         services.AddScoped<IInventoryReader, InventoryReader>();
@@ -79,6 +80,8 @@ public sealed class InventoryTestDatabase : IAsyncDisposable
         services.AddTransient<GetStockOverviewQueryHandler>();
         services.AddTransient<FindStockProductQueryHandler>();
         services.AddTransient<GetStockMovementsQueryHandler>();
+        services.AddTransient<GetRunningLowQueryHandler>();   // MISS-14c
+        services.AddTransient<SetRunningLowDefaultCommandHandler>();   // MISS-14c
 
         // Business tests are not about security; security tests pass their own (scripted or real) authorization.
         services.AddSingleton(authorization ?? new global::Tests.Common.Security.AllowAllAuthorizationService());
@@ -110,7 +113,9 @@ public sealed class StubProductLookup : IProductLookup
     public void Register(
         Guid productId,
         string sku = "TEST-SKU",
-        string name = "Test Product")
+        string name = "Test Product",
+        decimal? reorderLevel = null,
+        ProductStatusContract status = ProductStatusContract.Active)
     {
         _products[productId] = new ProductLookupResult(
             ProductId: productId,
@@ -124,7 +129,7 @@ public sealed class StubProductLookup : IProductLookup
             UnitAbbreviation: "ea",
             SalePrice: 10m,
             CostPrice: null,
-            Status: ProductStatusContract.Active);
+            Status: status) { ReorderLevel = reorderLevel };
     }
 
     public Task<ProductLookupResult?> FindByIdAsync(Guid productId, CancellationToken cancellationToken = default)

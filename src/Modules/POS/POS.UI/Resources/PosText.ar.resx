@@ -467,4 +467,10 @@
   <data name="FrequentSellers" xml:space="preserve">
     <value>الأكثر مبيعًا</value>
   </data>
+  <data name="RunningLow" xml:space="preserve">
+    <value>تبقى {0} فقط من {1} في المخزون: الكمية قاربت على النفاد.</value>
+  </data>
+  <data name="RunningLowNone" xml:space="preserve">
+    <value>{0} ينفد من مخزون هذا المخزن بعد إتمام هذا البيع.</value>
+  </data>
 </root>

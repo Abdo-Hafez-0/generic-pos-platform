@@ -96,6 +96,9 @@ namespace Catalog.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("ReorderLevel")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("SalePrice")
                         .HasColumnType("TEXT");
 

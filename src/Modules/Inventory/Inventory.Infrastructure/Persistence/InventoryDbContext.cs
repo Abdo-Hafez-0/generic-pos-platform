@@ -31,6 +31,7 @@ public sealed class InventoryDbContext : DbContext
     public DbSet<StockMovement> StockMovements { get; set; } = null!;
     public DbSet<StockAdjustment> StockAdjustments { get; set; } = null!;
     public DbSet<InventoryBalance> InventoryBalances { get; set; } = null!;
+    public DbSet<InventorySettings> Settings { get; set; } = null!;   // MISS-14c: inv_Settings
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

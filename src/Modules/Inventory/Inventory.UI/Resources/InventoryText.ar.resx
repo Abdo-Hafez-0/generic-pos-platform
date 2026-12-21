@@ -141,4 +141,37 @@
   <data name="CorrectTitle" xml:space="preserve">
     <value>تصحيح المخزون</value>
   </data>
+  <data name="RunningLowTitle" xml:space="preserve">
+    <value>قاربت على النفاد</value>
+  </data>
+  <data name="RunningLowTab" xml:space="preserve">
+    <value>قاربت على النفاد ({0})</value>
+  </data>
+  <data name="AllStock" xml:space="preserve">
+    <value>كل المخزون</value>
+  </data>
+  <data name="ShopWideLabel" xml:space="preserve">
+    <value>حد النفاد العام للمحل</value>
+  </data>
+  <data name="ShopWideHint" xml:space="preserve">
+    <value>للأصناف التي ليس لها حد إعادة طلب خاص (يُضبط في شاشة الأصناف).</value>
+  </data>
+  <data name="ShopWideLevel" xml:space="preserve">
+    <value>{0} (عام)</value>
+  </data>
+  <data name="ShopWideInvalid" xml:space="preserve">
+    <value>أدخل رقمًا يساوي 0 أو أكثر.</value>
+  </data>
+  <data name="ShopWideSaved" xml:space="preserve">
+    <value>أصبح حد النفاد {0} أو أقل للأصناف التي ليس لها حد خاص.</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>المتبقي</value>
+  </data>
+  <data name="Level" xml:space="preserve">
+    <value>الحد</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
 </root>

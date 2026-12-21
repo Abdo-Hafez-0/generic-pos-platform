@@ -30,7 +30,8 @@ internal static class DtoMapper
             product.CostPrice,
             product.CreatedAt,
             product.UpdatedAt,
-            product.Barcodes.Select(b => new BarcodeDto(b.Id.Value, b.Value, b.Format)).ToList());
+            product.Barcodes.Select(b => new BarcodeDto(b.Id.Value, b.Value, b.Format)).ToList(),
+            product.ReorderLevel);
     }
 
     public static CategoryDto ToDto(Category category) =>

@@ -308,3 +308,78 @@ public sealed class GetDeviceStatusQueryHandler(
         return results;
     }
 }
+
+/// <summary>MISS-15: labels for several products, each so many times.</summary>
+public sealed record PrintProductLabelsCommand(IReadOnlyList<Catalog.Contracts.Models.ProductLabelRequest> Labels);
+
+/// <summary>
+/// MISS-15 (owner, 2026-12-21): shelf / product labels for chosen products - the name, the TILL's price for one (a price list's when there
+/// is one, else the catalogue's) and the product's first barcode, or its SKU when it has none (the till finds products by SKU; printed as
+/// Code 128). Needs "Print product labels". Every product is checked before anything is printed; a device problem stops the printing and
+/// says how many products were printed.
+/// </summary>
+public sealed class PrintProductLabelsCommandHandler(
+    IProductLookup productLookup,
+    IAuthorizationService authorization,
+    Pricing.Contracts.Interfaces.IPriceResolver? priceResolver = null,
+    ILabelPrinter? printer = null)
+{
+    public const int MaxProducts = 200;
+    public const int MaxCopies = 100;
+
+    public async Task<bool> CanPrintAsync(CancellationToken cancellationToken = default)
+        => printer is not null
+           && await authorization.IsAllowedAsync(POS.Application.Security.POSCapabilities.PrintLabel, cancellationToken)
+           && (await HardwareGuard.RunAsync("label printer", async () => Result.Success(await printer.GetStatusAsync(cancellationToken)))) is { IsSuccess: true } status
+           && status.Value.State != DeviceState.NotConfigured;
+
+    public async Task<Result<(int Products, int Labels)>> HandleAsync(PrintProductLabelsCommand command, CancellationToken cancellationToken = default)
+    {
+        var allowed = await authorization.AuthorizeAsync(POS.Application.Security.POSCapabilities.PrintLabel, cancellationToken);
+        if (allowed.IsFailure) return Result.Failure<(int, int)>(allowed.Error);
+
+        var wanted = (command.Labels ?? []).Where(l => l.Copies > 0).ToList();
+        if (wanted.Count == 0)
+            return Result.Failure<(int, int)>(Error.Validation("POS.Labels.NothingToPrint", "Choose at least one product and how many labels."));
+        if (wanted.Count > MaxProducts)
+            return Result.Failure<(int, int)>(Error.Validation("POS.Labels.TooMany", $"At most {MaxProducts} products at a time."));
+        if (wanted.Any(l => l.Copies > MaxCopies))
+            return Result.Failure<(int, int)>(Error.Validation("POS.Labels.TooManyCopies", $"At most {MaxCopies} labels of one product at a time."));
+        if (printer is null) return Result.Failure<(int, int)>(HardwareErrors.NotConfigured("label printer"));
+
+        // every product first: nothing is printed when one is unknown
+        var labels = new List<LabelDocument>(wanted.Count);
+        foreach (var request in wanted)
+        {
+            var product = await productLookup.FindByIdAsync(request.ProductId, cancellationToken);
+            if (product is null)
+                return Result.Failure<(int, int)>(Error.NotFound("POS.Labels.ProductNotFound", "A product chosen was not found; nothing was printed."));
+
+            var price = product.SalePrice;
+            if (priceResolver is not null)
+            {
+                var resolved = await priceResolver.ResolveAsync(product.ProductId, 1m, null, null, cancellationToken);
+                if (resolved.Found) price = resolved.Amount;
+            }
+
+            labels.Add(new LabelDocument(product.Name, LabelCode(product), price, request.Copies));
+        }
+
+        var (printedProducts, printedLabels) = (0, 0);
+        foreach (var label in labels)
+        {
+            var printed = await HardwareGuard.RunAsync("label printer", () => printer.PrintAsync(label, cancellationToken));
+            if (printed.IsFailure)
+                return Result.Failure<(int, int)>(printedProducts == 0
+                    ? printed.Error
+                    : Error.Failure(printed.Error.Code, $"{printed.Error.Description} {printedProducts} product(s) were printed before it stopped ({printedLabels} labels)."));
+            (printedProducts, printedLabels) = (printedProducts + 1, printedLabels + label.Copies);
+        }
+
+        return Result.Success((printedProducts, printedLabels));
+    }
+
+    /// <summary>The first barcode that prints as Code 128 (printable ASCII), else the SKU.</summary>
+    public static string LabelCode(Catalog.Contracts.Models.ProductLookupResult product)
+        => product.Barcodes.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b) && b.All(c => c is >= ' ' and <= '~'))?.Trim() ?? product.Sku;
+}

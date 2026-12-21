@@ -24,4 +24,7 @@ public sealed record ProductLookupResult(
 {
     /// <summary>MISS-14c: running low at this many or fewer in a warehouse; null = the shop-wide number (Inventory's).</summary>
     public decimal? ReorderLevel { get; init; }
+
+    /// <summary>MISS-15a: the product's barcodes, in the order they were assigned (empty when it has none, or the source does not load them).</summary>
+    public IReadOnlyList<string> Barcodes { get; init; } = [];
 }

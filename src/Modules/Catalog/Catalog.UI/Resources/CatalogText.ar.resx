@@ -138,4 +138,31 @@
   <data name="ReorderLevelInvalid" xml:space="preserve">
     <value>أدخل حد إعادة الطلب رقمًا يساوي 0 أو أكثر، أو اتركه فارغًا.</value>
   </data>
+  <data name="PrintLabels" xml:space="preserve">
+    <value>طباعة ملصقات...</value>
+  </data>
+  <data name="PrintLabelsHint" xml:space="preserve">
+    <value>ملصقات للأصناف المحددة في القائمة (Ctrl أو Shift لتحديد أكثر من صنف).</value>
+  </data>
+  <data name="LabelsTitle" xml:space="preserve">
+    <value>طباعة الملصقات</value>
+  </data>
+  <data name="LabelsHint" xml:space="preserve">
+    <value>يحمل كل ملصق الاسم وسعر نقطة البيع والباركود (أو الكود إذا لم يوجد باركود). حدد العدد لكل صنف.</value>
+  </data>
+  <data name="LabelCopies" xml:space="preserve">
+    <value>عدد الملصقات</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>طباعة</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="LabelCopiesInvalid" xml:space="preserve">
+    <value>أدخل عدد ملصقات {0}: من 1 إلى 100.</value>
+  </data>
+  <data name="LabelsPrinted" xml:space="preserve">
+    <value>تم إرسال {0} ملصق لعدد {1} صنف إلى طابعة الملصقات.</value>
+  </data>
 </root>

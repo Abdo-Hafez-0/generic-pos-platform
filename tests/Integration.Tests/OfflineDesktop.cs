@@ -35,12 +35,13 @@ internal sealed class OfflineNetworkModule(OfflineNetwork network) : IHostingMod
         => services.ConfigureAll<HttpClientFactoryOptions>(o => o.HttpMessageHandlerBuilderActions.Add(b => b.PrimaryHandler = network));
 }
 
-internal sealed class FakeHardwareHostingModule(FakeReceiptPrinter printer, FakeCashDrawer drawer) : IHostingModule
+internal sealed class FakeHardwareHostingModule(FakeReceiptPrinter printer, FakeCashDrawer drawer, FakeLabelPrinter? labels = null) : IHostingModule
 {
     public void RegisterServices(HostBuilderContext context, IServiceCollection services)
     {
         services.AddSingleton<IReceiptPrinter>(printer);
         services.AddSingleton<ICashDrawer>(drawer);
+        if (labels is not null) services.AddSingleton<ILabelPrinter>(labels);   // MISS-15
     }
 }
 
@@ -84,6 +85,9 @@ internal sealed class OfflineDesktop : IAsyncDisposable
     public FakeReceiptPrinter Printer { get; }
     public FakeCashDrawer Drawer { get; }
 
+    /// <summary>MISS-15: the label printer of the offline desktop.</summary>
+    public FakeLabelPrinter Labels { get; private init; } = new();
+
     public static Task<OfflineDesktop> StartAsync(string? reuseFolder = null, bool keepFiles = false, IEnumerable<IHostingModule>? extra = null)
         => StartAsync(reuseFolder, keepFiles, licenses: null, clock: null, extra);
 
@@ -109,6 +113,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable
         var network = new OfflineNetwork();
         var printer = new FakeReceiptPrinter();
         var drawer = new FakeCashDrawer();
+        var labels = new FakeLabelPrinter();   // MISS-15
         var updaterFolder = Path.Combine(Path.GetTempPath(), "genericpos-upd-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -125,10 +130,10 @@ internal sealed class OfflineDesktop : IAsyncDisposable
                     new ClientSecurityHostingModule(), .. licenses.HostModules(), new LicenseHttpHostingModule(),
                     new UpdaterHostingModule(), new UpdateHttpHostingModule(), new ClientBackupHostingModule(),
                     new Client.Fiscal.Http.FiscalHttpHostingModule(),   // MISS-11c-3: the tax authority's transport, on the offline network
-                    new OfflineNetworkModule(network), new FakeHardwareHostingModule(printer, drawer), .. extra ?? []
+                    new OfflineNetworkModule(network), new FakeHardwareHostingModule(printer, drawer, labels), .. extra ?? []
                 ]);
             host.KeepFiles = keepFiles;
-            return new OfflineDesktop(host, licenses, ownsLicenses, updaterFolder, clock, network, printer, drawer);
+            return new OfflineDesktop(host, licenses, ownsLicenses, updaterFolder, clock, network, printer, drawer) { Labels = labels };
         }
         catch
         {

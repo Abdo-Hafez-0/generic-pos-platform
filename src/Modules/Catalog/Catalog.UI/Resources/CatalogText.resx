@@ -62,4 +62,31 @@
   <data name="ReorderLevelInvalid" xml:space="preserve">
     <value>Enter the reorder level as a number of 0 or more, or leave it empty.</value>
   </data>
+  <data name="PrintLabels" xml:space="preserve">
+    <value>Print labels...</value>
+  </data>
+  <data name="PrintLabelsHint" xml:space="preserve">
+    <value>Labels for the products chosen in the list (Ctrl or Shift to choose several).</value>
+  </data>
+  <data name="LabelsTitle" xml:space="preserve">
+    <value>Print labels</value>
+  </data>
+  <data name="LabelsHint" xml:space="preserve">
+    <value>Each label shows the name, the till's price and the barcode (the SKU when there is none). Choose how many of each.</value>
+  </data>
+  <data name="LabelCopies" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="LabelCopiesInvalid" xml:space="preserve">
+    <value>Enter how many labels of {0}: 1 to 100.</value>
+  </data>
+  <data name="LabelsPrinted" xml:space="preserve">
+    <value>{0} label(s) of {1} product(s) sent to the label printer.</value>
+  </data>
 </root>

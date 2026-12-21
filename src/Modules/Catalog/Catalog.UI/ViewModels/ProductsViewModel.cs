@@ -26,7 +26,7 @@ public sealed record ProductRow(ProductDto Product, string StatusText, string Ba
 /// Every action runs through <see cref="IUiActionRunner"/> (one scope per click) and the Catalog handlers, which authorize. Cost prices
 /// follow catalog.cost.view: without it the field is not shown, and saving keeps the stored cost (the handler enforces that too).
 /// </summary>
-public sealed class ProductsViewModel : ViewModelBase, INavigationAware
+public sealed partial class ProductsViewModel : ViewModelBase, INavigationAware
 {
     private readonly IUiActionRunner _runner;
 
@@ -52,11 +52,11 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
     {
         _runner = runner;
         SearchCommand = Command(SearchAsync);
-        NewCommand = Command(() => { OpenEditor(null); return Task.CompletedTask; }, () => !IsEditorOpen);
+        NewCommand = Command(() => { CloseLabels(); OpenEditor(null); return Task.CompletedTask; }, () => !IsEditorOpen);
         SaveCommand = Command(SaveAsync, () => IsEditorOpen);
         CancelCommand = Command(() => { IsEditorOpen = false; return Task.CompletedTask; }, () => IsEditorOpen);
         // MISS-08c (owner: actions on each row): the row's own Edit and "⋯" > Deactivate
-        EditRowCommand = Command<ProductRow>(row => { Selected = row; OpenEditor(row); return Task.CompletedTask; }, row => !IsEditorOpen && row is not null);
+        EditRowCommand = Command<ProductRow>(row => { CloseLabels(); Selected = row; OpenEditor(row); return Task.CompletedTask; }, row => !IsEditorOpen && row is not null);
         DeactivateRowCommand = Command<ProductRow>(row => { Selected = row; return DeactivateAsync(); }, row => !IsEditorOpen && row is { IsActive: true });
     }
 
@@ -86,8 +86,8 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
     /// <summary>True when there is no category or no unit yet (a product cannot be created; the screen says where to add them).</summary>
     public bool NeedsCategoriesAndUnits => Categories.Count == 0 || Units.Count == 0;
 
-    public bool IsEditorOpen { get => _isEditorOpen; private set { if (Set(ref _isEditorOpen, value)) Raise(nameof(IsListMode)); } }
-    public bool IsListMode => !IsEditorOpen;
+    public bool IsEditorOpen { get => _isEditorOpen; private set { if (Set(ref _isEditorOpen, value)) { Raise(nameof(IsListMode)); Raise(nameof(IsSidePanelOpen)); } } }
+    public bool IsListMode => !IsEditorOpen && !IsLabelsOpen;
     public bool IsNewProduct => _editingId is null;
 
     public string EditSku { get => _editSku; set => Set(ref _editSku, value); }
@@ -124,6 +124,7 @@ public sealed class ProductsViewModel : ViewModelBase, INavigationAware
         Raise(nameof(NeedsCategoriesAndUnits));
         CanSeeCost = canSeeCost;
         if (Accept(products)) ShowProducts(products.Value);
+        await RefreshCanPrintLabelsAsync(cancellationToken);   // MISS-15a
     });
 
     private async Task SearchAsync()

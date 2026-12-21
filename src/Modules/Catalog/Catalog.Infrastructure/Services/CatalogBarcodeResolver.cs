@@ -49,6 +49,7 @@ internal sealed class CatalogBarcodeResolver(CatalogDbContext dbContext) : IProd
             (ProductStatusContract)(int)product.Status)
         {
             ReorderLevel = product.ReorderLevel,   // MISS-14c
+            Barcodes = product.Barcodes.Select(b => b.Value).ToList(),   // MISS-15a
         };
     }
 }

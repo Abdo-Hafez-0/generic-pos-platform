@@ -64,6 +64,7 @@ internal sealed class CatalogProductLookup(CatalogDbContext dbContext) : IProduc
             (ProductStatusContract)(int)product.Status)
         {
             ReorderLevel = product.ReorderLevel,   // MISS-14c
+            Barcodes = product.Barcodes.Select(b => b.Value).ToList(),   // MISS-15a
         };
     }
 }

@@ -122,6 +122,8 @@ public static class POSServicesExtensions
         services.AddTransient<TestDeviceCommandHandler>();
         services.AddTransient<SaveDeviceSettingsCommandHandler>();
         services.AddTransient<PrintProductLabelCommandHandler>();
+        services.AddTransient<PrintProductLabelsCommandHandler>();   // MISS-15
+        services.AddScoped<Catalog.Contracts.Interfaces.IProductLabels, ProductLabels>();   // MISS-15: the till prints labels for Products and Purchasing
         services.AddTransient<ReadWeightQueryHandler>();
         services.AddTransient<GetDeviceStatusQueryHandler>();
 

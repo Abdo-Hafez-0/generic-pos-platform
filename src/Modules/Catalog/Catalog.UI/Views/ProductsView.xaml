@@ -63,7 +63,10 @@
                         <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
                     </TextBox.InputBindings>
                 </TextBox>
-                <Button x:Name="SearchButton" Content="{x:Static res:CatalogText.Search}" Margin="8,0,16,0" Command="{Binding SearchCommand}"/>
+                <Button x:Name="SearchButton" Content="{x:Static res:CatalogText.Search}" Margin="8,0,8,0" Command="{Binding SearchCommand}"/>
+                <!-- MISS-15a (owner, 2026-12-21): labels for the products chosen in the list (Ctrl / Shift to choose several); before the check box so it stays in view while a panel is open -->
+                <Button x:Name="PrintLabelsButton" Content="{x:Static res:CatalogText.PrintLabels}" Margin="0,0,16,0" Click="OnPrintLabels"
+                        Visibility="{Binding CanPrintLabels, Converter={StaticResource VisibleWhenTrue}}" ToolTip="{x:Static res:CatalogText.PrintLabelsHint}"/>
                 <CheckBox x:Name="IncludeInactiveBox" Content="{x:Static res:CatalogText.IncludeInactive}" IsChecked="{Binding IncludeInactive}"/>
             </DockPanel>
             <TextBlock x:Name="NeedsCategoriesText" Text="{x:Static res:CatalogText.NeedCategoriesAndUnits}" Foreground="{DynamicResource Brush.Warning}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -72,7 +75,7 @@
 
         <!-- columns are not in the element tree: they read the view model through this element (x:Reference) -->
         <FrameworkElement x:Name="ColumnsSource" Visibility="Collapsed"/>
-        <DataGrid Grid.Row="1" x:Name="ProductGrid" ItemsSource="{Binding Products}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+        <DataGrid Grid.Row="1" x:Name="ProductGrid" ItemsSource="{Binding Products}" SelectedItem="{Binding Selected}" IsReadOnly="True" SelectionMode="Extended"
                   AutomationProperties.Name="{x:Static res:CatalogText.ProductsTitle}">
             <DataGrid.InputBindings>
                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditRowCommand}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
@@ -98,6 +101,9 @@
                                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGrid}}">
                                     <Button.ContextMenu>
                                         <ContextMenu>
+                                            <MenuItem x:Name="RowPrintLabelsItem" Header="{x:Static res:CatalogText.PrintLabels}" CommandParameter="{Binding}"
+                                                      Command="{Binding PlacementTarget.Tag.LabelRowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      Visibility="{Binding PlacementTarget.Tag.CanPrintLabels, RelativeSource={RelativeSource AncestorType=ContextMenu}, Converter={StaticResource VisibleWhenTrue}}"/>
                                             <MenuItem x:Name="RowDeactivateItem" Header="{x:Static pres:PresentationText.RowDeactivate}" CommandParameter="{Binding}"
                                                       Command="{Binding PlacementTarget.Tag.DeactivateRowCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                                         </ContextMenu>
@@ -109,6 +115,37 @@
                 </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
+
+        <!-- MISS-15a: the labels panel, beside the list (in place of the editor) -->
+        <Border Grid.Column="1" Grid.RowSpan="2" x:Name="LabelsPanel" Style="{StaticResource Panel.Side}" Width="380"
+                Visibility="{Binding IsLabelsOpen, Converter={StaticResource VisibleWhenTrue}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" x:Name="LabelsTitle" Text="{x:Static res:CatalogText.LabelsTitle}" Style="{StaticResource Box.Title}"/>
+                <TextBlock DockPanel.Dock="Top" Text="{x:Static res:CatalogText.LabelsHint}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button x:Name="PrintLabelsNowButton" Style="{StaticResource Button.Primary}" IsDefault="True" Margin="0,0,8,0" Content="{x:Static res:CatalogText.Print}" Command="{Binding PrintLabelsCommand}"/>
+                    <Button x:Name="CloseLabelsButton" Content="{x:Static res:CatalogText.Cancel}" Command="{Binding CloseLabelsCommand}"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="LabelLinesList" ItemsSource="{Binding LabelLines}" AutomationProperties.Name="{x:Static res:CatalogText.LabelsTitle}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button x:Name="RemoveLabelButton" DockPanel.Dock="Right" Style="{StaticResource Button.Link}" Content="{x:Static res:CatalogText.Remove}" Margin="8,0,0,0"
+                                            Command="{Binding DataContext.RemoveLabelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                    <TextBox x:Name="LabelCopiesBox" DockPanel.Dock="Right" Width="64" Text="{Binding CopiesText, UpdateSourceTrigger=PropertyChanged}"
+                                             HorizontalContentAlignment="Center" AutomationProperties.Name="{x:Static res:CatalogText.LabelCopies}" ToolTip="{x:Static res:CatalogText.LabelCopies}"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Sku}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="12"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
 
         <!-- the editor, beside the list -->
         <Border Grid.Column="1" Grid.RowSpan="2" x:Name="EditorPanel" Style="{StaticResource Panel.Side}" Width="380"

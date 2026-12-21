@@ -402,7 +402,27 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- screen readers hear an item by the text shown (DisplayMemberPath), never the data's ToString() -->
+    <themes:ItemNameConverter x:Key="ItemNameOf"/>
+    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="AutomationProperties.Name">
+            <Setter.Value>
+                <MultiBinding Converter="{StaticResource ItemNameOf}">
+                    <Binding/>
+                    <Binding Path="DisplayMemberPath" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
+                </MultiBinding>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="ComboBoxItem">
+        <Setter Property="AutomationProperties.Name">
+            <Setter.Value>
+                <MultiBinding Converter="{StaticResource ItemNameOf}">
+                    <Binding/>
+                    <Binding Path="DisplayMemberPath" RelativeSource="{RelativeSource AncestorType=ComboBox}"/>
+                </MultiBinding>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
         <Setter Property="Padding" Value="8,6"/>
         <Setter Property="Cursor" Value="Hand"/>

@@ -101,6 +101,7 @@ public static class CatalogServicesExtensions
         services.AddTransient<FindProductByBarcodeQueryHandler>();
         services.AddTransient<GetAllCategoriesQueryHandler>();
         services.AddTransient<GetAllUnitsQueryHandler>();
+        services.AddTransient<Catalog.Application.Import.CheckProductImportQueryHandler>();   // MISS-16a
 
         return services;
     }

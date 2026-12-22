@@ -10,4 +10,13 @@
     <ProjectReference Include="..\..\..\Platform\Platform.Core\Platform.Core.csproj" />
     <ProjectReference Include="..\..\..\Platform\Platform.Application\Platform.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- MISS-16: the import's own texts (English, Arabic): the template, the columns, what is wrong with a row -->
+    <EmbeddedResource Update="Import\ProductImportText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="ProductImportText"
+                      StronglyTypedNamespace="Catalog.Application.Import"
+                      PublicClass="true"
+                      StronglyTypedFileName="$(IntermediateOutputPath)ProductImportText.Designer.cs" />
+  </ItemGroup>
 </Project>

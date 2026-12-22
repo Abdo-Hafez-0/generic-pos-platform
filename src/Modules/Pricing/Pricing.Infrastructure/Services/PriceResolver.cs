@@ -29,6 +29,16 @@ internal sealed class TaxRateResolver(GetProductTaxQueryHandler handler) : ITaxR
     }
 }
 
+/// <summary>MISS-16: the tax rates in use, for a product file to name (Catalog's contract, so Catalog never depends on Pricing).</summary>
+internal sealed class ProductImportTaxRates(Pricing.Application.Repositories.ITaxRateRepository rates) : Catalog.Contracts.Interfaces.IProductImportTaxRates
+{
+    public async Task<IReadOnlyList<Catalog.Contracts.Models.ImportTaxRate>> ListAsync(CancellationToken cancellationToken = default)
+        => (await rates.ListAsync(cancellationToken))
+            .Where(r => r.Status == Pricing.Domain.Enums.TaxRateStatus.Active)
+            .Select(r => new Catalog.Contracts.Models.ImportTaxRate(r.Id.Value, r.Code, r.Name, r.Rate))
+            .ToList();
+}
+
 /// <summary>MISS-11b: implements Pricing.Contracts' tax rate listing (every rate, by code).</summary>
 internal sealed class TaxRateListing(Pricing.Application.Repositories.ITaxRateRepository rates) : ITaxRateListing
 {

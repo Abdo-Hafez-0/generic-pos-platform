@@ -50,6 +50,7 @@ public static class PricingServicesExtensions
         services.AddScoped<Pricing.Application.Repositories.IProductTaxRateRepository, Pricing.Infrastructure.Repositories.EfProductTaxRateRepository>();
         services.AddScoped<Pricing.Contracts.Interfaces.ITaxRateResolver, Pricing.Infrastructure.Services.TaxRateResolver>();
         services.AddScoped<Pricing.Contracts.Interfaces.ITaxRateListing, Pricing.Infrastructure.Services.TaxRateListing>();   // MISS-11b
+        services.AddScoped<Catalog.Contracts.Interfaces.IProductImportTaxRates, Pricing.Infrastructure.Services.ProductImportTaxRates>();   // MISS-16
         services.AddTransient<Pricing.Application.Commands.CreateTaxRateCommandHandler>();
         services.AddTransient<Pricing.Application.Commands.UpdateTaxRateCommandHandler>();
         services.AddTransient<Pricing.Application.Commands.SetDefaultTaxRateCommandHandler>();

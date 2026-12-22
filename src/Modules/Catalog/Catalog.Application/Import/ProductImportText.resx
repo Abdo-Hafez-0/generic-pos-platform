@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PieceName" xml:space="preserve">
+    <value>Piece</value>
+  </data>
+  <data name="GeneralCategoryName" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="TemplateSheet" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="HelpSheet" xml:space="preserve">
+    <value>How to fill it in</value>
+  </data>
+  <data name="HelpColumn" xml:space="preserve">
+    <value>Column</value>
+  </data>
+  <data name="HelpMeaning" xml:space="preserve">
+    <value>What to write</value>
+  </data>
+  <data name="HelpExample" xml:space="preserve">
+    <value>Example</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColumnPrice" xml:space="preserve">
+    <value>Selling price</value>
+  </data>
+  <data name="ColumnSku" xml:space="preserve">
+    <value>SKU</value>
+  </data>
+  <data name="ColumnBarcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="ColumnCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="ColumnUnit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="ColumnCost" xml:space="preserve">
+    <value>Cost</value>
+  </data>
+  <data name="ColumnTaxRate" xml:space="preserve">
+    <value>Tax rate</value>
+  </data>
+  <data name="ColumnReorderLevel" xml:space="preserve">
+    <value>Reorder level</value>
+  </data>
+  <data name="ColumnOpeningStock" xml:space="preserve">
+    <value>Opening stock</value>
+  </data>
+  <data name="HelpName" xml:space="preserve">
+    <value>Required. The product's name as it appears at the till and on the receipt.</value>
+  </data>
+  <data name="HelpPrice" xml:space="preserve">
+    <value>Required. The selling price, tax included.</value>
+  </data>
+  <data name="HelpSku" xml:space="preserve">
+    <value>The shop's own code. Empty: the barcode is used, or a new code is made.</value>
+  </data>
+  <data name="HelpBarcode" xml:space="preserve">
+    <value>The barcode on the package.</value>
+  </data>
+  <data name="HelpCategory" xml:space="preserve">
+    <value>A category the shop does not have yet is added. Empty: General.</value>
+  </data>
+  <data name="HelpUnit" xml:space="preserve">
+    <value>A unit the shop already has, by its name or its short form. Empty: the usual unit.</value>
+  </data>
+  <data name="HelpCost" xml:space="preserve">
+    <value>What one unit costs the shop.</value>
+  </data>
+  <data name="HelpTaxRate" xml:space="preserve">
+    <value>A tax rate the shop already has: its code, its name or its percentage. Empty: the usual rate.</value>
+  </data>
+  <data name="HelpReorderLevel" xml:space="preserve">
+    <value>The product is running low at this quantity. Empty: the shop-wide number.</value>
+  </data>
+  <data name="HelpOpeningStock" xml:space="preserve">
+    <value>How many are in the shop now. Only for new products.</value>
+  </data>
+  <data name="ExampleName" xml:space="preserve">
+    <value>Mineral water 600 ml</value>
+  </data>
+  <data name="ExamplePrice" xml:space="preserve">
+    <value>7.50</value>
+  </data>
+  <data name="ExampleSku" xml:space="preserve">
+    <value>WATER-600</value>
+  </data>
+  <data name="ExampleBarcode" xml:space="preserve">
+    <value>6291000000013</value>
+  </data>
+  <data name="ExampleCategory" xml:space="preserve">
+    <value>Drinks</value>
+  </data>
+  <data name="ExampleUnit" xml:space="preserve">
+    <value>Piece</value>
+  </data>
+  <data name="ExampleCost" xml:space="preserve">
+    <value>5.25</value>
+  </data>
+  <data name="ExampleTaxRate" xml:space="preserve">
+    <value>14%</value>
+  </data>
+  <data name="ExampleReorderLevel" xml:space="preserve">
+    <value>24</value>
+  </data>
+  <data name="ExampleOpeningStock" xml:space="preserve">
+    <value>120</value>
+  </data>
+  <data name="ProblemCellError" xml:space="preserve">
+    <value>The cell shows an Excel error: {0}</value>
+  </data>
+  <data name="ProblemNameMissing" xml:space="preserve">
+    <value>The name is missing.</value>
+  </data>
+  <data name="ProblemNameTooLong" xml:space="preserve">
+    <value>The name is too long (at most 200 characters).</value>
+  </data>
+  <data name="ProblemPriceMissing" xml:space="preserve">
+    <value>The selling price is missing.</value>
+  </data>
+  <data name="ProblemPriceInvalid" xml:space="preserve">
+    <value>The selling price "{0}" is not a valid price.</value>
+  </data>
+  <data name="ProblemSkuTooLong" xml:space="preserve">
+    <value>The SKU is too long (at most 50 characters).</value>
+  </data>
+  <data name="ProblemBarcodeTooLong" xml:space="preserve">
+    <value>The barcode is too long (at most 100 characters).</value>
+  </data>
+  <data name="ProblemCodeCutShort" xml:space="preserve">
+    <value>The code "{0}" was cut short by Excel. Format the column as text and type it again.</value>
+  </data>
+  <data name="ProblemCategoryTooLong" xml:space="preserve">
+    <value>The category is too long (at most 100 characters).</value>
+  </data>
+  <data name="ProblemUnitUnknown" xml:space="preserve">
+    <value>The shop has no unit "{0}". Add it under Categories and units, or correct it.</value>
+  </data>
+  <data name="ProblemCostInvalid" xml:space="preserve">
+    <value>The cost "{0}" is not a valid amount.</value>
+  </data>
+  <data name="ProblemTaxRateUnknown" xml:space="preserve">
+    <value>The shop has no tax rate "{0}".</value>
+  </data>
+  <data name="ProblemTaxRateAmbiguous" xml:space="preserve">
+    <value>More than one tax rate is "{0}". Write the rate's code instead.</value>
+  </data>
+  <data name="ProblemReorderLevelInvalid" xml:space="preserve">
+    <value>The reorder level "{0}" is not a valid quantity.</value>
+  </data>
+  <data name="ProblemOpeningStockInvalid" xml:space="preserve">
+    <value>The opening stock "{0}" is not a valid quantity.</value>
+  </data>
+  <data name="ProblemRepeatsRow" xml:space="preserve">
+    <value>The same product is already in row {0} of the file.</value>
+  </data>
+  <data name="ProblemTwoProducts" xml:space="preserve">
+    <value>The SKU belongs to one product of the shop and the barcode "{0}" to another.</value>
+  </data>
+</root>

@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PieceName" xml:space="preserve">
+    <value>قطعة</value>
+  </data>
+  <data name="GeneralCategoryName" xml:space="preserve">
+    <value>عام</value>
+  </data>
+  <data name="TemplateSheet" xml:space="preserve">
+    <value>المنتجات</value>
+  </data>
+  <data name="HelpSheet" xml:space="preserve">
+    <value>طريقة التعبئة</value>
+  </data>
+  <data name="HelpColumn" xml:space="preserve">
+    <value>العمود</value>
+  </data>
+  <data name="HelpMeaning" xml:space="preserve">
+    <value>ماذا تكتب</value>
+  </data>
+  <data name="HelpExample" xml:space="preserve">
+    <value>مثال</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="ColumnPrice" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
+  <data name="ColumnSku" xml:space="preserve">
+    <value>رمز المنتج</value>
+  </data>
+  <data name="ColumnBarcode" xml:space="preserve">
+    <value>الباركود</value>
+  </data>
+  <data name="ColumnCategory" xml:space="preserve">
+    <value>الفئة</value>
+  </data>
+  <data name="ColumnUnit" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
+  <data name="ColumnCost" xml:space="preserve">
+    <value>التكلفة</value>
+  </data>
+  <data name="ColumnTaxRate" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="ColumnReorderLevel" xml:space="preserve">
+    <value>حد إعادة الطلب</value>
+  </data>
+  <data name="ColumnOpeningStock" xml:space="preserve">
+    <value>المخزون الافتتاحي</value>
+  </data>
+  <data name="HelpName" xml:space="preserve">
+    <value>مطلوب. اسم المنتج كما يظهر في نقطة البيع وعلى الإيصال.</value>
+  </data>
+  <data name="HelpPrice" xml:space="preserve">
+    <value>مطلوب. سعر البيع شاملاً الضريبة.</value>
+  </data>
+  <data name="HelpSku" xml:space="preserve">
+    <value>الرمز الخاص بالمتجر. إذا تُرك فارغاً يُستخدم الباركود أو يُنشأ رمز جديد.</value>
+  </data>
+  <data name="HelpBarcode" xml:space="preserve">
+    <value>الباركود المطبوع على العبوة.</value>
+  </data>
+  <data name="HelpCategory" xml:space="preserve">
+    <value>الفئة غير الموجودة في المتجر تُضاف. إذا تُركت فارغة: عام.</value>
+  </data>
+  <data name="HelpUnit" xml:space="preserve">
+    <value>وحدة موجودة في المتجر، باسمها أو اختصارها. إذا تُركت فارغة: الوحدة المعتادة.</value>
+  </data>
+  <data name="HelpCost" xml:space="preserve">
+    <value>تكلفة الوحدة الواحدة على المتجر.</value>
+  </data>
+  <data name="HelpTaxRate" xml:space="preserve">
+    <value>ضريبة موجودة في المتجر: رمزها أو اسمها أو نسبتها. إذا تُركت فارغة: الضريبة المعتادة.</value>
+  </data>
+  <data name="HelpReorderLevel" xml:space="preserve">
+    <value>الكمية التي يُعتبر المنتج عندها على وشك النفاد. إذا تُركت فارغة: الرقم العام للمتجر.</value>
+  </data>
+  <data name="HelpOpeningStock" xml:space="preserve">
+    <value>الكمية الموجودة الآن في المتجر. للمنتجات الجديدة فقط.</value>
+  </data>
+  <data name="ExampleName" xml:space="preserve">
+    <value>مياه معدنية 600 مل</value>
+  </data>
+  <data name="ExamplePrice" xml:space="preserve">
+    <value>7.50</value>
+  </data>
+  <data name="ExampleSku" xml:space="preserve">
+    <value>WATER-600</value>
+  </data>
+  <data name="ExampleBarcode" xml:space="preserve">
+    <value>6291000000013</value>
+  </data>
+  <data name="ExampleCategory" xml:space="preserve">
+    <value>مشروبات</value>
+  </data>
+  <data name="ExampleUnit" xml:space="preserve">
+    <value>قطعة</value>
+  </data>
+  <data name="ExampleCost" xml:space="preserve">
+    <value>5.25</value>
+  </data>
+  <data name="ExampleTaxRate" xml:space="preserve">
+    <value>14%</value>
+  </data>
+  <data name="ExampleReorderLevel" xml:space="preserve">
+    <value>24</value>
+  </data>
+  <data name="ExampleOpeningStock" xml:space="preserve">
+    <value>120</value>
+  </data>
+  <data name="ProblemCellError" xml:space="preserve">
+    <value>تظهر في الخلية رسالة خطأ من إكسل: {0}</value>
+  </data>
+  <data name="ProblemNameMissing" xml:space="preserve">
+    <value>الاسم غير موجود.</value>
+  </data>
+  <data name="ProblemNameTooLong" xml:space="preserve">
+    <value>الاسم طويل جداً (200 حرف كحد أقصى).</value>
+  </data>
+  <data name="ProblemPriceMissing" xml:space="preserve">
+    <value>سعر البيع غير موجود.</value>
+  </data>
+  <data name="ProblemPriceInvalid" xml:space="preserve">
+    <value>سعر البيع "{0}" غير صحيح.</value>
+  </data>
+  <data name="ProblemSkuTooLong" xml:space="preserve">
+    <value>رمز المنتج طويل جداً (50 حرفاً كحد أقصى).</value>
+  </data>
+  <data name="ProblemBarcodeTooLong" xml:space="preserve">
+    <value>الباركود طويل جداً (100 حرف كحد أقصى).</value>
+  </data>
+  <data name="ProblemCodeCutShort" xml:space="preserve">
+    <value>اختصر إكسل الرمز "{0}". اجعل تنسيق العمود نصاً واكتبه من جديد.</value>
+  </data>
+  <data name="ProblemCategoryTooLong" xml:space="preserve">
+    <value>اسم الفئة طويل جداً (100 حرف كحد أقصى).</value>
+  </data>
+  <data name="ProblemUnitUnknown" xml:space="preserve">
+    <value>لا توجد وحدة باسم "{0}" في المتجر. أضفها من شاشة الفئات والوحدات أو صححها.</value>
+  </data>
+  <data name="ProblemCostInvalid" xml:space="preserve">
+    <value>التكلفة "{0}" غير صحيحة.</value>
+  </data>
+  <data name="ProblemTaxRateUnknown" xml:space="preserve">
+    <value>لا توجد ضريبة "{0}" في المتجر.</value>
+  </data>
+  <data name="ProblemTaxRateAmbiguous" xml:space="preserve">
+    <value>توجد أكثر من ضريبة "{0}". اكتب رمز الضريبة بدلاً منها.</value>
+  </data>
+  <data name="ProblemReorderLevelInvalid" xml:space="preserve">
+    <value>حد إعادة الطلب "{0}" غير صحيح.</value>
+  </data>
+  <data name="ProblemOpeningStockInvalid" xml:space="preserve">
+    <value>المخزون الافتتاحي "{0}" غير صحيح.</value>
+  </data>
+  <data name="ProblemRepeatsRow" xml:space="preserve">
+    <value>المنتج نفسه موجود في الصف {0} من الملف.</value>
+  </data>
+  <data name="ProblemTwoProducts" xml:space="preserve">
+    <value>رمز المنتج يخص منتجاً في المتجر والباركود "{0}" يخص منتجاً آخر.</value>
+  </data>
+</root>

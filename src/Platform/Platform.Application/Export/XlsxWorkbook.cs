@@ -15,10 +15,11 @@ public sealed class XlsxWorkbook
     /// <summary>A money amount: written as a number shown with 2 decimals and thousands separators.</summary>
     public readonly record struct Money(decimal Value);
 
-    private readonly List<(string Name, IReadOnlyList<string> Header, List<IReadOnlyList<object?>> Rows, bool RightToLeft)> _sheets = [];
+    private readonly List<(string Name, IReadOnlyList<string> Header, List<IReadOnlyList<object?>> Rows, bool RightToLeft, IReadOnlyCollection<int> TextColumns)> _sheets = [];
 
     /// <summary>A new sheet (its name is cut to Excel's 31 characters and made unique); add rows with <see cref="AddRow"/>.</summary>
-    public int AddSheet(string name, IReadOnlyList<string> header, bool rightToLeft = false)
+    /// <param name="textColumns">Columns Excel keeps exactly as typed (a barcode keeps its leading zeros) - MISS-16a, for a sheet to fill in.</param>
+    public int AddSheet(string name, IReadOnlyList<string> header, bool rightToLeft = false, IReadOnlyCollection<int>? textColumns = null)
     {
         var clean = new string((name ?? "Sheet").Where(c => c is not ('[' or ']' or ':' or '*' or '?' or '/' or '\\')).ToArray()).Trim();
         if (clean.Length == 0) clean = "Sheet";
@@ -26,7 +27,7 @@ public sealed class XlsxWorkbook
         var unique = clean;
         for (var n = 2; _sheets.Any(s => string.Equals(s.Name, unique, StringComparison.OrdinalIgnoreCase)); n++)
             unique = (clean.Length > 28 ? clean[..28] : clean) + " " + n.ToString(CultureInfo.InvariantCulture);
-        _sheets.Add((unique, header, [], rightToLeft));
+        _sheets.Add((unique, header, [], rightToLeft, textColumns ?? []));
         return _sheets.Count - 1;
     }
 
@@ -61,7 +62,7 @@ public sealed class XlsxWorkbook
 
     private const string Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
-    /// <summary>Styles: 0 plain, 1 bold (the header), 2 money "#,##0.00", 3 a day "yyyy-mm-dd", 4 a whole number.</summary>
+    /// <summary>Styles: 0 plain, 1 bold (the header), 2 money "#,##0.00", 3 a day "yyyy-mm-dd", 4 a whole number, 5 text as typed.</summary>
     private const string StylesXml =
         "<styleSheet xmlns=\"" + Main + "\">"
         + "<numFmts count=\"1\"><numFmt numFmtId=\"164\" formatCode=\"yyyy-mm-dd\"/></numFmts>"
@@ -69,12 +70,13 @@ public sealed class XlsxWorkbook
         + "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
         + "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
         + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
-        + "<cellXfs count=\"5\">"
+        + "<cellXfs count=\"6\">"
         + "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"
         + "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/>"
         + "<xf numFmtId=\"4\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>"
         + "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>"
         + "<xf numFmtId=\"1\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>"
+        + "<xf numFmtId=\"49\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>"
         + "</cellXfs>"
         + "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>"
         + "</styleSheet>";
@@ -109,7 +111,7 @@ public sealed class XlsxWorkbook
 
     private string SheetXml(int index)
     {
-        var (_, header, rows, rtl) = _sheets[index];
+        var (_, header, rows, rtl, textColumns) = _sheets[index];
         var columns = Math.Max(header.Count, rows.Count == 0 ? 0 : rows.Max(r => r.Count));
         var sb = new StringBuilder($"<worksheet xmlns=\"{Main}\">");
         sb.Append("<sheetViews><sheetView workbookViewId=\"0\"").Append(rtl ? " rightToLeft=\"1\"" : string.Empty).Append('>');
@@ -122,7 +124,7 @@ public sealed class XlsxWorkbook
             {
                 var widest = Math.Max(c < header.Count ? header[c].Length : 0, rows.Select(r => c < r.Count ? Shown(r[c]).Length : 0).DefaultIfEmpty(0).Max());
                 var width = Math.Clamp(widest + 2, 8, 60);
-                sb.Append($"<col min=\"{c + 1}\" max=\"{c + 1}\" width=\"{width}\" customWidth=\"1\"/>");
+                sb.Append($"<col min=\"{c + 1}\" max=\"{c + 1}\" width=\"{width}\"{(textColumns.Contains(c) ? " style=\"5\"" : string.Empty)} customWidth=\"1\"/>");
             }
 
             sb.Append("</cols>");

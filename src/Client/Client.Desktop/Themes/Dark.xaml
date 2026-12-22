@@ -33,7 +33,7 @@
     <SolidColorBrush x:Key="Brush.AccentHover" Color="#5ED39A"/>
     <SolidColorBrush x:Key="Brush.OnAccent" Color="#0F1612"/>
     <SolidColorBrush x:Key="Brush.Checkout" Color="#1E7B4F"/>
-    <SolidColorBrush x:Key="Brush.CheckoutHover" Color="#238A59"/>
+    <SolidColorBrush x:Key="Brush.CheckoutHover" Color="#218355"/>
     <SolidColorBrush x:Key="Brush.OnCheckout" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Brush.ButtonFace" Color="#18211B"/>
     <SolidColorBrush x:Key="Brush.DisabledFace" Color="#151C17"/>

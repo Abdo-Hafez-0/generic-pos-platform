@@ -78,11 +78,20 @@ public sealed class ProfitOnRealDesktopTests
             await vm.ExportAsync(path);
             Assert.Null(vm.ErrorMessage);
             Assert.Contains(Path.GetFileName(path), vm.StatusMessage);
-            using var zip = ZipFile.OpenRead(path);
-            Assert.Equal(4, zip.Entries.Count(e => e.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)));
+            using (var zip = ZipFile.OpenRead(path))
+                Assert.Equal(4, zip.Entries.Count(e => e.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)));
+
+            // Arabic chosen in the header while the thread still has the old language: the sheets read right to left
+            Platform.Presentation.Localization.UiCulture.Apply("ar");
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en");
+            await vm.ExportAsync(path);
+            using var arabic = ZipFile.OpenRead(path);
+            using var sheet = new StreamReader(arabic.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+            Assert.Contains("rightToLeft=\"1\"", sheet.ReadToEnd());
         }
         finally
         {
+            Platform.Presentation.Localization.UiCulture.Apply("en");
             if (File.Exists(path)) File.Delete(path);
         }
 

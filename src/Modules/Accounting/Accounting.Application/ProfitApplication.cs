@@ -151,7 +151,7 @@ namespace Accounting.Application.Commands
             var profit = await calculator.ExecuteAsync(command.From, command.To, cancellationToken);
             if (profit.IsFailure) return Result.Failure<byte[]>(profit.Error);
 
-            var rtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+            var rtl = (ExportText.Culture ?? CultureInfo.CurrentUICulture).TextInfo.IsRightToLeft;
             var book = new XlsxWorkbook();
             static XlsxWorkbook.Money M(decimal value) => new(value);
 

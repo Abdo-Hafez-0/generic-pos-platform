@@ -438,7 +438,7 @@ public sealed class CustomerAccountsViewModel : ViewModelBase, INavigationAware,
             blocks.Add(new PrintableFields([new(AccountsText.Overdue, string.Format(CultureInfo.CurrentCulture, AccountsText.OverdueSince, a.Overdue, LocalDate(since)), Strong: true)]));
 
         return new PrintableDocument(string.Format(CultureInfo.CurrentCulture, AccountsText.StatementOf, $"{row.Row.Code} {row.Row.Name}"), header, blocks,
-            CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft)
+            (AccountsText.Culture ?? CultureInfo.CurrentUICulture).TextInfo.IsRightToLeft)
         {
             PageNumberFormat = AccountsText.PageOf,
         };

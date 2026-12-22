@@ -15,7 +15,8 @@ public partial class OnboardingWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
-        FlowDirection = System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        // on the content, never the window: Windows mirrors a right-to-left window's frame and the mouse then misses (Client.Desktop WindowDirection)
+        ((FrameworkElement)Content).FlowDirection = Platform.Presentation.Localization.UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Platform.Presentation.Screens.OwnedWindows.Follow(this);   // the dark title bar in the dark theme
     }
 

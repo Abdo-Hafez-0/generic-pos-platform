@@ -39,12 +39,6 @@
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource Brush.Hover}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource Brush.Pressed}"/>
-                        </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
                             <Setter TargetName="Face" Property="BorderThickness" Value="2"/>
@@ -59,6 +53,15 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <!-- under the mouse and pressed: here and not in the template, where they would win over the green buttons' own (white text on a light face) -->
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Hover}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Pressed}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="Button.Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -68,6 +71,9 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.AccentHover}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.AccentHover}"/>
             </Trigger>
         </Style.Triggers>
@@ -81,6 +87,14 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="MinHeight" Value="56"/>
         <Setter Property="Padding" Value="24,10"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.CheckoutHover}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.CheckoutHover}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- the shell's menu entries: flat, a sand marker and a soft green background on the open screen (Tag = True) -->

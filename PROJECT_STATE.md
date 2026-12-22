@@ -2991,7 +2991,7 @@ FIX-13 decisions (user, 2026-10-09): every screen text in Arabic with right-to-l
     - Choices: skip | update, the warehouse (only when a new product has opening stock; chosen already when there is one), the ten columns, the heading row. Each change checks again; a change made during a check starts one more.
     - `Take` looks up `CatalogText` "ImportError_" + the code's last part: a new refusal code needs its text there.
     - The screen language lives in the resource classes, not in the thread: use `XText.Culture ?? CurrentUICulture` (as `ProductImportTemplate.Language`) or `UiCulture`. Reading `CurrentUICulture` alone gives the old language after a change in the header.
-    - Known, not changed: `Accounting ProfitApplication`, `CustomerAccountsViewModel` (A4 statement), and the Fiscal `OnboardingWindow` / `TillRegistrationWindow` read `CurrentUICulture` for right-to-left; the theme's `Button.Primary` under the mouse gets the light `Brush.Hover` behind white text (the template's trigger wins over the style's `AccentHover`).
+    - Fixed after MISS-16 (2026-12-22): right-to-left in the accounts workbook, the A4 statement and the two Fiscal windows follows the display language, and the Fiscal windows turn only their content (never the window: see `WindowDirection`). The buttons' hover/pressed colours are style triggers in `Controls.xaml`, not template triggers, so `Button.Primary` and `Button.Checkout` keep their own green; the dark `Brush.CheckoutHover` is #218355 for contrast. Tests: `ButtonColoursTests`, `UiCultureTests`, `ProfitOnRealDesktopTests`.
 
 ---
 
@@ -3072,4 +3072,4 @@ Notes:
 
 ---
 
-Last updated: 2026-12-22 - MISS-16c: the import screen; MISS-16 complete; 3558 tests + 8 opt-in skipped, 0 warnings; checked on the real app and in Excel. Next: MISS-17, the end-of-day report. (Before: 2026-12-22 - MISS-16b: the good rows imported in one transaction; 3540 tests. 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)
+Last updated: 2026-12-22 - two display faults fixed (green buttons under the mouse, right-to-left after a language change); 3562 tests + 8 opt-in skipped, 0 warnings. Next: MISS-17, the end-of-day report. (Before: 2026-12-22 - MISS-16c: the import screen; MISS-16 complete; 3558 tests + 8 opt-in skipped, 0 warnings; checked on the real app and in Excel. 2026-12-22 - MISS-16b: the good rows imported in one transaction; 3540 tests. 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)

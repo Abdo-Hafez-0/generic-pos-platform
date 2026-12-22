@@ -82,4 +82,36 @@ public sealed class UiCultureTests : IDisposable
         Assert.Equal("2.50", 2.5m.ToString("0.00", CultureInfo.CurrentCulture));
         UiCulture.Apply("en");
     }
+
+    private sealed class Restore(Action restore) : IDisposable
+    {
+        public void Dispose() => restore();
+    }
+
+    /// <summary>After a change in the header the thread can still have the old language; what is printed and the windows opened follow the new one.</summary>
+    [Fact]
+    public void Right_to_left_follows_the_display_language_not_the_thread()
+    {
+        UiCulture.Apply("ar");
+        using var english = new Restore(() => UiCulture.Apply("en"));
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+
+        var row = new CustomerAccounts.UI.ViewModels.AccountRow(new CustomerAccounts.Application.Queries.AccountRowResult(Guid.NewGuid(), "C001", "Sara", true,
+            new CustomerAccounts.Contracts.Models.CustomerAccountResult(Guid.NewGuid(), true, 0m, 30, 0m, 0m, 0m, 0m, null, null)));
+        var statement = new CustomerAccounts.Contracts.Models.AccountStatementResult(Guid.NewGuid(), DateTime.UtcNow, DateTime.UtcNow, 0m, [], 0m);
+        Assert.True(CustomerAccounts.UI.ViewModels.CustomerAccountsViewModel.StatementPages(statement, row, new CustomerAccounts.Application.Printing.StatementPrintOptions(),
+            "Owner", DateTime.Today, DateTime.Today, DateTime.Now).RightToLeft);
+
+        WpfThread.Run(() =>
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+            foreach (var window in new System.Windows.Window[] { new Fiscal.UI.Views.OnboardingWindow(null!), new Fiscal.UI.Views.TillRegistrationWindow(null!) })
+            {
+                // the content only: a right-to-left window gets a mirrored frame and the mouse misses (WindowDirection)
+                Assert.Equal(System.Windows.FlowDirection.LeftToRight, window.FlowDirection);
+                Assert.Equal(System.Windows.FlowDirection.RightToLeft, ((System.Windows.FrameworkElement)window.Content).FlowDirection);
+                window.Close();
+            }
+        });
+    }
 }

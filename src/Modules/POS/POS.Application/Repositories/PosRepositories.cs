@@ -26,5 +26,8 @@ public interface IPosCartRepository
     /// <summary>MISS-10: the checked-out cart that became the given sale (its till session tells which warehouse it was sold from), or null.</summary>
     Task<PosCart?> GetBySaleIdAsync(Guid saleId, CancellationToken cancellationToken = default);
 
+    /// <summary>MISS-17: who sold each of these sales at the till (a sale made elsewhere is left out).</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetCashiersBySaleAsync(IReadOnlyCollection<Guid> saleIds, CancellationToken cancellationToken = default);
+
     Task AddAsync(PosCart cart, CancellationToken cancellationToken = default);
 }

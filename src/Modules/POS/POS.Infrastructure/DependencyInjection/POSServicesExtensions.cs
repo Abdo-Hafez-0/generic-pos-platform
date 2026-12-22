@@ -112,6 +112,8 @@ public static class POSServicesExtensions
         services.AddTransient<SuggestProductsQueryHandler>();   // MISS-14a
         services.AddTransient<GetFrequentSellersQueryHandler>();   // MISS-14b
         services.AddTransient<GetRunningLowNoticeQueryHandler>();   // MISS-14c
+        services.AddTransient<GetShiftReportQueryHandler>();   // MISS-17
+        services.AddScoped<CashManagement.Contracts.Interfaces.IShiftReports, ShiftReports>();   // MISS-17: the till's figures for the Cash drawer screen
 
         services.AddTransient<PrintReceiptCommandHandler>();
         services.AddTransient<GetRecentReceiptsQueryHandler>();   // MISS-07c

@@ -289,7 +289,7 @@ public sealed class PayOutAccountCommandHandler(
                     $"The cash drawer '{drawer}' has no open shift. Open it on the Cash drawer screen, or give the money back by card. Nothing was saved."));
             if (shift.Balance < command.Amount)
                 return Result.Failure<decimal>(Error.Conflict("POS.AccountPayout.NotEnoughCash",
-                    $"The drawer holds {Money(shift.Balance)}, less than {Money(command.Amount)}. Nothing was saved."));
+                    await DrawerCash.TooLittleAsync(authorization, shift.Balance, Money(command.Amount), cancellationToken) + " Nothing was saved."));
 
             var cash = await cashRecorder.RecordMovementAsync(new RecordCashMovementRequest(shift.SessionId, CashMovementKindContract.AccountPayout, command.Amount,
                 Reason: note, ReferenceType: ReferenceType, ReferenceId: payoutId, RecordedBy: by), cancellationToken);

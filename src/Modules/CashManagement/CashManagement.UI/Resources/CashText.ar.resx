@@ -112,4 +112,10 @@
   <data name="AccountPayout" xml:space="preserve">
     <value>صرف من حساب</value>
   </data>
+  <data name="MovementRecordedBlind" xml:space="preserve">
+    <value>تم التسجيل.</value>
+  </data>
+  <data name="BlindCountHint" xml:space="preserve">
+    <value>عُدّ النقد واكتب ما عددته. يظهر الفرق بعد الإغلاق.</value>
+  </data>
 </root>

@@ -51,6 +51,7 @@ public static class CashManagementServicesExtensions
         services.AddTransient<CashManagement.Application.Commands.CloseCashSessionCommandHandler>();
         services.AddTransient<CashManagement.Application.Queries.GetCashSessionQueryHandler>();
         services.AddTransient<CashManagement.Application.Queries.GetOpenCashSessionQueryHandler>();
+        services.AddTransient<CashManagement.Application.Queries.GetDrawerShiftQueryHandler>();   // MISS-17
         services.AddTransient<CashManagement.Application.Queries.ListCashSessionsQueryHandler>();
         return services;
     }

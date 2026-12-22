@@ -23,7 +23,8 @@ internal sealed class AccountingCashDesk(
     PosReceiptOptions? receiptOptions = null,
     ICashDrawer? cashDrawer = null,
     ICurrentUser? currentUser = null,
-    ILogger<AccountingCashDesk>? logger = null) : IAccountingCashDesk
+    ILogger<AccountingCashDesk>? logger = null,
+    IAuthorizationService? authorization = null) : IAccountingCashDesk
 {
     private readonly ILogger _logger = logger ?? NullLogger<AccountingCashDesk>.Instance;
 
@@ -70,7 +71,7 @@ internal sealed class AccountingCashDesk(
                 $"The cash drawer '{drawer}' has no open shift. Open it on the Cash drawer screen, or choose bank transfer or other.");
         if (kind == CashMovementKindContract.PayOut && shift.Balance < request.Amount)
             return AccountingCashResult.Failure("POS.AccountingCash.NotEnoughCash",
-                $"The drawer holds {Money(shift.Balance)}, less than {Money(request.Amount)}.");
+                await POS.Application.Commands.DrawerCash.TooLittleAsync(authorization, shift.Balance, Money(request.Amount), cancellationToken));
 
         var by = currentUser is { IsAuthenticated: true } me ? me.UserName : null;
         var moved = await cashRecorder.RecordMovementAsync(new RecordCashMovementRequest(shift.SessionId, kind, request.Amount,

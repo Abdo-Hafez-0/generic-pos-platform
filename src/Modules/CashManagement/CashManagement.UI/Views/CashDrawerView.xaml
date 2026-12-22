@@ -89,8 +89,10 @@
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,10">
                     <TextBlock DockPanel.Dock="Left" x:Name="OpenedText" Text="{Binding OpenedText}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center"/>
-                    <TextBlock DockPanel.Dock="Right" x:Name="BalanceText" Text="{Binding Session.Balance, StringFormat=N2}" FontSize="20" FontWeight="Bold"/>
-                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Label}" Text="{x:Static res:CashText.Balance}" Margin="0,0,8,0"/>
+                    <TextBlock DockPanel.Dock="Right" x:Name="BalanceText" Text="{Binding Session.Balance, StringFormat=N2}" FontSize="20" FontWeight="Bold"
+                               Visibility="{Binding SeesExpected, Converter={StaticResource VisibleWhenTrue}}"/>
+                    <TextBlock DockPanel.Dock="Right" x:Name="BalanceLabel" Style="{StaticResource Label}" Text="{x:Static res:CashText.Balance}" Margin="0,0,8,0"
+                               Visibility="{Binding SeesExpected, Converter={StaticResource VisibleWhenTrue}}"/>
                 </DockPanel>
                 <DataGrid x:Name="MovementGrid" ItemsSource="{Binding Movements}" IsReadOnly="True" MinHeight="100">
                     <DataGrid.Columns>
@@ -128,6 +130,8 @@
             <Border Style="{StaticResource Box}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Box.Title}" Text="{x:Static res:CashText.CloseHeading}"/>
+                    <TextBlock x:Name="BlindCountText" Text="{x:Static res:CashText.BlindCountHint}" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Visibility="{Binding CountsBlind, Converter={StaticResource VisibleWhenTrue}}"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>

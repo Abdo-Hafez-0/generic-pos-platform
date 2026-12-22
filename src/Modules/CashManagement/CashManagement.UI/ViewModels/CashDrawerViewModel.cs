@@ -15,7 +15,7 @@ using Platform.Presentation.Screens;
 namespace CashManagement.UI.ViewModels;
 
 /// <summary>A movement as the shift shows it.</summary>
-public sealed record MovementRow(CashMovementDto Movement, string KindText, string TimeText);
+public sealed record MovementRow(DrawerMovementDto Movement, string KindText, string TimeText);
 
 /// <summary>A shift as the recent list shows it.</summary>
 public sealed record ShiftRow(CashSessionSummaryDto Shift, string OpenedText, string ClosedText);
@@ -26,7 +26,8 @@ public sealed record KindChoice(CashMovementKind Kind, string Name);
 /// <summary>
 /// The cash drawer (FIX-01d): open a shift with a float, pay in / pay out with a reason, count and close (the expected amount and the
 /// difference are kept), and the recent shifts. The person recorded is always the signed-in user (the handlers enforce it). Through the
-/// per-action runner; the handlers authorize (cash.session.manage, cash.movement.record).
+/// per-action runner; the handlers authorize (cash.session.manage, cash.movement.record). MISS-17: without cash.expected.view the drawer is
+/// counted blind - no balance and no amounts of the till's movements until the shift is closed.
 /// </summary>
 public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
 {
@@ -34,7 +35,7 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
     private readonly ICurrentUser _currentUser;
 
     private string _drawerCode = "MAIN";
-    private CashSessionDto? _session;
+    private DrawerShiftDto? _session;
     private string _openingFloat = string.Empty;
     private KindChoice _kind;
     private string _amount = string.Empty;
@@ -67,7 +68,7 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
     public string DrawerCode { get => _drawerCode; set => Set(ref _drawerCode, value); }
 
     /// <summary>The open shift of the drawer, or null.</summary>
-    public CashSessionDto? Session
+    public DrawerShiftDto? Session
     {
         get => _session;
         private set
@@ -76,11 +77,17 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
             Raise(nameof(HasOpenShift));
             Raise(nameof(HasNoOpenShift));
             Raise(nameof(OpenedText));
+            Raise(nameof(SeesExpected));
+            Raise(nameof(CountsBlind));
         }
     }
 
     public bool HasOpenShift => Session is not null;
     public bool HasNoOpenShift => Session is null;
+
+    /// <summary>MISS-17: the expected cash is shown (cash.expected.view); otherwise the screen says it shows after closing.</summary>
+    public bool SeesExpected => Session?.Balance is not null;
+    public bool CountsBlind => Session is { Balance: null };
 
     public string OpenedText => Session is null ? string.Empty
         : string.Format(CultureInfo.CurrentCulture, CashText.OpenedBy, Session.OpenedBy, LocalTime(Session.OpenedAt));
@@ -100,7 +107,7 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
         if (drawer.Length == 0) { Fail(CashText.DrawerRequired); return; }
 
         var loaded = await _runner.QueryAsync(async (scope, ct) => (
-            Open: await scope.Get<GetOpenCashSessionQueryHandler>().HandleAsync(new GetOpenCashSessionQuery(drawer), ct),
+            Open: await scope.Get<GetDrawerShiftQueryHandler>().HandleAsync(new GetDrawerShiftQuery(drawer), ct),
             Recent: await scope.Get<ListCashSessionsQueryHandler>().HandleAsync(new ListCashSessionsQuery(drawer, null, 1, 20), ct)), cancellationToken);
         if (!Accept(loaded)) return;
 
@@ -140,7 +147,9 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
 
         Amount = Reason = string.Empty;
         await LoadAsync(CancellationToken.None);
-        StatusMessage = string.Format(CultureInfo.CurrentCulture, CashText.MovementRecorded, recorded.Value.BalanceAfter);
+        StatusMessage = recorded.Value.BalanceAfter is { } balance
+            ? string.Format(CultureInfo.CurrentCulture, CashText.MovementRecorded, balance)
+            : CashText.MovementRecordedBlind;
     }
 
     private async Task CloseAsync()
@@ -158,7 +167,7 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
         StatusMessage = string.Format(CultureInfo.CurrentCulture, CashText.ShiftClosed, closed.Value.ExpectedAmount, closed.Value.CountedAmount, closed.Value.Variance);
     }
 
-    private void Show(CashSessionDto? session)
+    private void Show(DrawerShiftDto? session)
     {
         Session = session;
         Movements.Clear();

@@ -19,6 +19,10 @@ namespace Payments.Application.Repositories
         Task<Payment?> GetByIdAsync(PaymentId id, CancellationToken cancellationToken = default);
         Task AddAsync(Payment payment, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<Payment>> ListForReferenceAsync(string referenceType, Guid referenceId, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-17: read-only, oldest first.</summary>
+        Task<IReadOnlyList<Payment>> ListForReferencesAsync(string referenceType, IReadOnlyCollection<Guid> referenceIds, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<Payment>> ListBetweenAsync(IReadOnlyCollection<string> referenceTypes, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
     }
 }
 

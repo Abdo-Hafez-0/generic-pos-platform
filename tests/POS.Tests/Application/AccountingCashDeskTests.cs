@@ -71,7 +71,9 @@ public sealed class AccountingCashDeskTests
         drawer.Open = new CashSessionResult(Guid.NewGuid(), "MAIN", "ann", 50m, 100m, true, DateTime.UtcNow);
         var short_ = await desk.TakeCashAsync(Rent);
         Assert.Equal("POS.AccountingCash.NotEnoughCash", short_.ErrorCode);
-        Assert.Equal("The drawer holds 100.00, less than 120.00.", short_.ErrorMessage);
+        Assert.Equal("The drawer holds less than 120.00.", short_.ErrorMessage);   // MISS-17: the number only for who may see the expected cash
+        var manager = new AccountingCashDesk(drawer, drawer, authorization: new global::Tests.Common.Security.ScriptedAuthorizationService("cash.expected.view"));
+        Assert.Equal("The drawer holds 100.00, less than 120.00.", (await manager.TakeCashAsync(Rent)).ErrorMessage);
 
         Assert.True((await desk.ReturnCashAsync(Rent)).IsSuccess);   // putting cash back needs no cash in the drawer
         Assert.Single(drawer.Movements);

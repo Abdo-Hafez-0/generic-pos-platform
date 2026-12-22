@@ -42,4 +42,10 @@
   <data name="AccountPayout" xml:space="preserve">
     <value>Account pay-out</value>
   </data>
+  <data name="MovementRecordedBlind" xml:space="preserve">
+    <value>Recorded.</value>
+  </data>
+  <data name="BlindCountHint" xml:space="preserve">
+    <value>Count the cash and type what you counted. The difference shows after closing.</value>
+  </data>
 </root>

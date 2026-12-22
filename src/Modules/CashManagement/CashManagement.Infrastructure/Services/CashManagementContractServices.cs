@@ -33,19 +33,32 @@ internal sealed class CashMovementRecorder(RecordCashMovementCommandHandler hand
         }
 
         return result.IsSuccess
-            ? RecordCashMovementResult.Success(result.Value.MovementId, result.Value.BalanceAfter)
+            ? RecordCashMovementResult.Success(result.Value.MovementId, result.Value.BalanceAfter!.Value)
             : RecordCashMovementResult.Failure(result.Error.Code, result.Error.Description);
     }
 }
 
 /// <summary>Implements ICashSessionReader from CashManagement.Contracts (read-only).</summary>
-internal sealed class CashSessionReader(GetCashSessionQueryHandler getHandler, GetOpenCashSessionQueryHandler openHandler) : ICashSessionReader
+internal sealed class CashSessionReader(GetCashSessionQueryHandler getHandler, GetOpenCashSessionQueryHandler openHandler,
+    CashManagement.Application.Repositories.ICashSessionRepository sessions) : ICashSessionReader
 {
     public async Task<CashSessionResult?> GetOpenSessionAsync(string drawerCode, CancellationToken cancellationToken = default)
         => ToResult(await openHandler.HandleAsync(new GetOpenCashSessionQuery(drawerCode, IncludeMovements: false), cancellationToken));   // MISS-06a
 
     public async Task<CashSessionResult?> GetSessionAsync(Guid sessionId, CancellationToken cancellationToken = default)
         => ToResult(await getHandler.HandleAsync(new GetCashSessionQuery(sessionId, IncludeMovements: false), cancellationToken));
+
+    public async Task<CashShiftResult?> GetShiftAsync(Guid sessionId, CancellationToken cancellationToken = default)   // MISS-17
+    {
+        if (await getHandler.HandleAsync(new GetCashSessionQuery(sessionId), cancellationToken) is not { } s) return null;
+        var previous = await sessions.GetPreviousClosedAtAsync(s.DrawerCode, s.OpenedAt, cancellationToken);
+        return new CashShiftResult(s.SessionId, s.DrawerCode, s.OpenedBy, Utc(s.OpenedAt), s.OpeningFloat, s.ExpectedAmount ?? s.Balance,
+            s.ClosedAt is { } closed ? Utc(closed) : null, s.ClosedBy, s.CountedAmount, s.Variance, s.Notes,
+            s.Movements.Select(m => new CashShiftMovementResult((CashMovementKindContract)(int)m.Kind, m.Amount, m.Reason, m.RecordedBy, Utc(m.RecordedAt))).ToList(),
+            previous is { } p ? Utc(p) : null);
+    }
+
+    private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     private static CashSessionResult? ToResult(CashSessionDto? s)
         => s is null

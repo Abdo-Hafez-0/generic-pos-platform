@@ -30,6 +30,9 @@ namespace CashManagement.Application.Repositories
 
         Task<(IReadOnlyList<CashSession> Items, int TotalCount)> ListAsync(
             string? drawerCode, CashSessionStatus? status, int skip, int take, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-17: when the drawer's last shift closed by <paramref name="openedAt"/> was closed; null when there is none.</summary>
+        Task<DateTime?> GetPreviousClosedAtAsync(string drawerCode, DateTime openedAt, CancellationToken cancellationToken = default);
     }
 }
 
@@ -46,6 +49,13 @@ namespace CashManagement.Application.DTOs
 
     public sealed record CashSessionSummaryDto(
         Guid SessionId, string DrawerCode, string OpenedBy, CashSessionStatus Status, DateTime OpenedAt, DateTime? ClosedAt, decimal? Variance);
+
+    /// <summary>MISS-17: a movement as the drawer screen may show it; the amount is null for someone who may not see the expected cash.</summary>
+    public sealed record DrawerMovementDto(Guid MovementId, CashMovementKind Kind, decimal? Amount, decimal? SignedAmount, string? Reason, string? RecordedBy, DateTime RecordedAt);
+
+    /// <summary>MISS-17: the open shift as the drawer screen may show it; <see cref="Balance"/> is null for someone who may not see the expected cash.</summary>
+    public sealed record DrawerShiftDto(Guid SessionId, string DrawerCode, string OpenedBy, decimal OpeningFloat, decimal? Balance, DateTime OpenedAt,
+        IReadOnlyList<DrawerMovementDto> Movements);
 
     public sealed record PagedCashSessions(IReadOnlyList<CashSessionSummaryDto> Items, int TotalCount, int Page, int PageSize);
 }
@@ -106,7 +116,8 @@ namespace CashManagement.Application.Commands
         Guid SessionId, CashMovementKind Kind, decimal Amount, string? Reason = null,
         string? ReferenceType = null, Guid? ReferenceId = null, string? RecordedBy = null);
 
-    public sealed record RecordedCashMovement(Guid MovementId, decimal BalanceAfter);
+    /// <summary><paramref name="BalanceAfter"/> is null for someone who may not see the expected cash (MISS-17).</summary>
+    public sealed record RecordedCashMovement(Guid MovementId, decimal? BalanceAfter);
 
     public sealed class RecordCashMovementCommandHandler(ICashSessionRepository sessions, ICashManagementUnitOfWork unitOfWork, IAuthorizationService authorization, ICurrentUser? currentUser = null,
         Platform.Application.Abstractions.Auditing.IBusinessEventSink? businessEvents = null)
@@ -127,11 +138,16 @@ namespace CashManagement.Application.Commands
                     CashMovementKind.CashSale => "cash-sale", CashMovementKind.AccountPayment => "account-payment", CashMovementKind.AccountPayout => "account-payout", _ => "cash-refund"
                 };
                 await CashAudit.RecordAsync(businessEvents, "cash." + kind, command.SessionId,
-                    $"{kind} of {CashAudit.Money(command.Amount)}{(string.IsNullOrWhiteSpace(command.Reason) ? string.Empty : ": " + command.Reason)}; balance {CashAudit.Money(recorded.Value.BalanceAfter)}.",
+                    $"{kind} of {CashAudit.Money(command.Amount)}{(string.IsNullOrWhiteSpace(command.Reason) ? string.Empty : ": " + command.Reason)}; balance {CashAudit.Money(recorded.Value.BalanceAfter ?? 0m)}.",
                     $"movement={recorded.Value.MovementId}");
             }
 
-            return recorded;
+            // MISS-17: the drawer is counted without knowing what it should hold - neither the balance nor a refusal gives the number away
+            if (await authorization.IsAllowedAsync(CashManagement.Application.Security.CashManagementCapabilities.ViewExpected, cancellationToken)) return recorded;
+            if (recorded.IsSuccess) return Result.Success(recorded.Value with { BalanceAfter = null });
+            return recorded.Error.Code == "CashManagement.Movement.InsufficientCash"
+                ? Result.Failure<RecordedCashMovement>(Error.Conflict(recorded.Error.Code, "There is not that much cash in the drawer."))
+                : recorded;
         }
 
         /// <summary>The same operation WITHOUT the capability check, for trusted calls from other modules through this module's
@@ -223,6 +239,32 @@ namespace CashManagement.Application.Queries
             => string.IsNullOrWhiteSpace(query.DrawerCode)
                 ? null
                 : (await sessions.GetOpenByDrawerAsync(query.DrawerCode.Trim().ToUpperInvariant(), cancellationToken, query.IncludeMovements))?.ToDto();
+    }
+
+    /// <summary>MISS-17: the drawer's open shift for the Cash drawer screen.</summary>
+    public sealed record GetDrawerShiftQuery(string DrawerCode);
+
+    /// <summary>
+    /// MISS-17 (owner 2026-12-22): cashiers count without seeing what should be there. Without the permission to see the expected cash the
+    /// balance is left out, and so are the amounts of the till's own movements (adding them up would give it away); what was paid in or out by
+    /// hand, and the opening float, stay readable. <see cref="GetOpenCashSessionQuery"/> is for the module's contract, never for a screen.
+    /// </summary>
+    public sealed class GetDrawerShiftQueryHandler(ICashSessionRepository sessions, IAuthorizationService authorization)
+    {
+        public async Task<DrawerShiftDto?> HandleAsync(GetDrawerShiftQuery query, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(query.DrawerCode)) return null;
+            var shift = await sessions.GetOpenByDrawerAsync(query.DrawerCode.Trim().ToUpperInvariant(), cancellationToken);
+            if (shift is null) return null;
+
+            var all = await authorization.IsAllowedAsync(CashManagement.Application.Security.CashManagementCapabilities.ViewExpected, cancellationToken);
+            return new DrawerShiftDto(shift.Id.Value, shift.DrawerCode, shift.OpenedBy, shift.OpeningFloat.Value, all ? shift.Balance : null, shift.OpenedAt,
+                shift.Movements.OrderBy(m => m.RecordedAt).Select(m =>
+                {
+                    var shown = all || m.Kind is CashMovementKind.PayIn or CashMovementKind.PayOut;
+                    return new DrawerMovementDto(m.Id.Value, m.Kind, shown ? m.Amount : null, shown ? m.SignedAmount : null, m.Reason, m.RecordedBy, m.RecordedAt);
+                }).ToList());
+        }
     }
 
     public sealed record ListCashSessionsQuery(string? DrawerCode = null, CashSessionStatus? Status = null, int Page = 1, int PageSize = 50);

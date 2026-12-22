@@ -283,7 +283,7 @@ public sealed class RefundSaleCommandHandler(
                     $"The cash drawer '{drawer}' has no open shift. Open it on the Cash drawer screen, or give the money back by card. Nothing was saved."));
             if (shift.Balance < givenBack)
                 return Result.Failure<RefundOutcome>(Error.Conflict("POS.Refund.NotEnoughCash",
-                    $"The drawer holds {Money(shift.Balance)}, less than the refund of {Money(givenBack)}. Nothing was saved."));
+                    await DrawerCash.TooLittleAsync(authorization, shift.Balance, $"the refund of {Money(givenBack)}", cancellationToken) + " Nothing was saved."));
 
             var cash = await cashRecorder!.RecordMovementAsync(new RecordCashMovementRequest(shift.SessionId, CashMovementKindContract.CashRefund,
                 givenBack, Reason: command.Reason.Trim(), ReferenceType: "return", ReferenceId: recorded.ReturnId, RecordedBy: by), cancellationToken);

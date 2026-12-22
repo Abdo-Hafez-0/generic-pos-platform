@@ -55,6 +55,16 @@ internal sealed class EfPosCartRepository(POSDbContext dbContext) : IPosCartRepo
         return carts.OrderByDescending(c => c.CheckedOutAt).Take(max).ToList();
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> GetCashiersBySaleAsync(IReadOnlyCollection<Guid> saleIds, CancellationToken cancellationToken = default)
+    {
+        var ids = saleIds.Select(id => (Guid?)id).ToList();
+        var rows = await dbContext.Carts.AsNoTracking()
+            .Where(c => c.Status == PosCartStatus.CheckedOut && ids.Contains(c.SaleId))
+            .Join(dbContext.Sessions.AsNoTracking(), c => c.SessionId, s => s.Id, (c, s) => new { c.SaleId, s.CashierReference })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.SaleId!.Value).ToDictionary(g => g.Key, g => g.First().CashierReference);
+    }
+
     public async Task AddAsync(PosCart cart, CancellationToken cancellationToken = default)
         => await dbContext.Carts.AddAsync(cart, cancellationToken);
 

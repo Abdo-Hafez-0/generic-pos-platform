@@ -57,6 +57,49 @@ public sealed class CashDrawerOnRealDesktopTests
         Assert.Equal(-1m, Assert.Single(vm.RecentShifts).Shift.Variance);
     }
 
+    /// <summary>MISS-17: everything but the expected cash is allowed.</summary>
+    private sealed class CannotSeeExpected(IAuthorizationService inner) : IAuthorizationService
+    {
+        private const string Hidden = "cash.expected.view";
+        public Task<Platform.Core.Results.Result> AuthorizeAsync(string capability, CancellationToken cancellationToken = default)
+            => capability == Hidden ? Task.FromResult(Platform.Core.Results.Result.Failure(SecurityErrors.Forbidden(capability))) : inner.AuthorizeAsync(capability, cancellationToken);
+        public Task<bool> IsAllowedAsync(string capability, CancellationToken cancellationToken = default)
+            => capability == Hidden ? Task.FromResult(false) : inner.IsAllowedAsync(capability, cancellationToken);
+    }
+
+    private sealed class CashierHost : Client.Host.Hosting.IHostingModule
+    {
+        public void RegisterServices(Microsoft.Extensions.Hosting.HostBuilderContext context, IServiceCollection services)
+        {
+            var registered = services.Last(d => d.ServiceType == typeof(IAuthorizationService));
+            services.Add(new ServiceDescriptor(typeof(IAuthorizationService),
+                sp => new CannotSeeExpected((IAuthorizationService)(registered.ImplementationFactory?.Invoke(sp) ?? ActivatorUtilities.CreateInstance(sp, registered.ImplementationType!))),
+                registered.Lifetime));
+        }
+    }
+
+    [Fact]
+    public async Task A_cashier_counts_without_seeing_the_expected_cash_and_reads_the_difference_after_closing()
+    {
+        await using var desktop = await OfflineDesktop.StartAsync(extra: [new CashierHost()]);
+        var vm = new CashDrawerViewModel(new UiActionRunner(desktop.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<UiActionRunner>.Instance),
+            desktop.Services.GetRequiredService<ICurrentUser>());
+        await vm.OnNavigatedToAsync();
+        Assert.Equal((false, false), (vm.SeesExpected, vm.CountsBlind));   // no shift yet: nothing to say
+
+        vm.OpeningFloat = Money(100m);
+        await Run(vm, vm.OpenCommand);
+        Assert.Equal((false, true), (vm.SeesExpected, vm.CountsBlind));
+        (vm.Kind, vm.Amount, vm.Reason) = (vm.Kinds.Single(k => k.Name == CashText.PayOut), Money(20m), "milk");
+        await Run(vm, vm.RecordCommand);
+        Assert.Equal(CashText.MovementRecordedBlind, vm.StatusMessage);
+        Assert.Null(vm.Session!.Balance);
+
+        vm.Counted = Money(79m);
+        await Run(vm, vm.CloseCommand);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, CashText.ShiftClosed, 80m, 79m, -1m), vm.StatusMessage);
+    }
+
     [Fact]
     public async Task Bad_amounts_are_refused_in_plain_words_and_nothing_is_recorded()
     {

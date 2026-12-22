@@ -25,6 +25,10 @@ public interface ISalesReader
     /// </summary>
     Task<IReadOnlyList<CompletedSaleResult>> GetCompletedBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>MISS-17: the same sales as <see cref="GetCompletedBetweenAsync"/> with their discounts and lines, oldest first.</summary>
+    Task<IReadOnlyList<CompletedSaleDetailResult>> GetCompletedDetailsBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<CompletedSaleDetailResult>>([]);
+
     /// <summary>MISS-10: a COMPLETED sale with its lines, what was already returned and refunded; null when there is no such completed sale.</summary>
     Task<ReturnableSaleResult?> GetReturnableAsync(Guid saleId, CancellationToken cancellationToken = default);
 

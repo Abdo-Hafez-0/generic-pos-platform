@@ -21,6 +21,11 @@ internal sealed class EfCashSessionRepository(CashManagementDbContext dbContext)
     private IQueryable<CashSession> Sessions(bool includeMovements)
         => includeMovements ? dbContext.CashSessions.Include(s => s.Movements) : dbContext.CashSessions;
 
+    public async Task<DateTime?> GetPreviousClosedAtAsync(string drawerCode, DateTime openedAt, CancellationToken cancellationToken = default)
+        => await dbContext.CashSessions.AsNoTracking()
+            .Where(s => s.DrawerCode == drawerCode && s.Status == CashSessionStatus.Closed && s.ClosedAt != null && s.ClosedAt <= openedAt)
+            .OrderByDescending(s => s.ClosedAt).Select(s => s.ClosedAt).FirstOrDefaultAsync(cancellationToken);
+
     public async Task AddAsync(CashSession session, CancellationToken cancellationToken = default)
         => await dbContext.CashSessions.AddAsync(session, cancellationToken);
 

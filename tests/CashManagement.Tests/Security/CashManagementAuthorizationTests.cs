@@ -112,6 +112,58 @@ public sealed class CashManagementAuthorizationTests
     }
 
     [Fact]
+    public async Task Without_the_permission_nothing_on_the_drawer_gives_the_expected_cash_away()
+    {
+        var (db, auth) = await StartAsync(CashManagementCapabilities.ManageSessions, CashManagementCapabilities.RecordMovement);
+        await using var _ = db;
+        var id = (await db.InScopeAsync(sp => sp.GetRequiredService<OpenCashSessionCommandHandler>().HandleAsync(new OpenCashSessionCommand("main", "ann", 100m)))).Value;
+        await db.InScopeAsync(sp => sp.GetRequiredService<ICashMovementRecorder>().RecordMovementAsync(
+            new RecordCashMovementRequest(id, CashMovementKindContract.CashSale, 37m, null, "sale", Guid.NewGuid(), "pos")));
+        Task<Platform.Core.Results.Result<RecordedCashMovement>> PayOut(decimal amount) => db.InScopeAsync(sp => sp.GetRequiredService<RecordCashMovementCommandHandler>()
+            .HandleAsync(new RecordCashMovementCommand(id, global::CashManagement.Domain.Enums.CashMovementKind.PayOut, amount, "milk")));
+        Task<global::CashManagement.Application.DTOs.DrawerShiftDto?> Drawer() => db.InScopeAsync(sp => sp.GetRequiredService<global::CashManagement.Application.Queries.GetDrawerShiftQueryHandler>()
+            .HandleAsync(new global::CashManagement.Application.Queries.GetDrawerShiftQuery("main")));
+
+        Assert.Null((await PayOut(7m)).Value.BalanceAfter);
+        var tooMuch = await PayOut(500m);
+        Assert.Equal("CashManagement.Movement.InsufficientCash", tooMuch.Error.Code);
+        Assert.DoesNotContain("130", tooMuch.Error.Description);
+        var blind = (await Drawer())!;
+        Assert.Null(blind.Balance);
+        Assert.Equal([null, -7m], blind.Movements.Select(m => m.SignedAmount));   // the sale's amount is left out, the pay-out made by hand is not
+        Assert.Equal([null, 7m], blind.Movements.Select(m => m.Amount));
+
+        auth.Allowed.Add(CashManagementCapabilities.ViewExpected);
+        var full = (await Drawer())!;
+        Assert.Equal(130m, full.Balance);
+        Assert.Equal([37m, -7m], full.Movements.Select(m => m.SignedAmount));
+        Assert.Contains("130", (await PayOut(500m)).Error.Description);
+        Assert.Equal(120m, (await PayOut(10m)).Value.BalanceAfter);
+    }
+
+    [Fact]
+    public async Task The_shift_for_a_report_has_its_movements_and_when_the_one_before_it_closed()
+    {
+        var (db, _) = await StartAsync(CashManagementCapabilities.ManageSessions);
+        await using var _2 = db;
+        Task<Guid> Open(string drawer) => db.InScopeAsync(async sp => (await sp.GetRequiredService<OpenCashSessionCommandHandler>().HandleAsync(new OpenCashSessionCommand(drawer, "ann", 10m))).Value);
+        Task Close(Guid id) => db.InScopeAsync(sp => sp.GetRequiredService<CloseCashSessionCommandHandler>().HandleAsync(new CloseCashSessionCommand(id, 9m, "ann")));
+        Task<CashShiftResult?> Shift(Guid id) => db.InScopeAsync(sp => sp.GetRequiredService<ICashSessionReader>().GetShiftAsync(id));
+
+        var first = await Open("main");
+        await Close(first);
+        await Close(await Open("back"));   // another drawer says nothing about this one
+        var second = await Open("main");
+
+        var closed = (await Shift(first))!;
+        Assert.Equal((10m, 9m, -1m), (closed.Expected, closed.Counted, closed.Variance));
+        Assert.Null(closed.PreviousClosedAtUtc);
+        var open = (await Shift(second))!;
+        Assert.Equal((null, closed.ClosedAtUtc), (open.ClosedAtUtc, open.PreviousClosedAtUtc));
+        Assert.Null(await Shift(Guid.NewGuid()));
+    }
+
+    [Fact]
     public void Every_capability_is_declared_once_owned_by_cash_management_and_sensitive()
     {
         var catalog = new CapabilityCatalog([new CashManagementCapabilityProvider()]);

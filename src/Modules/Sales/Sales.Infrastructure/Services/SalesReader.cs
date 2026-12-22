@@ -64,17 +64,30 @@ internal sealed class SalesReader(SalesDbContext dbContext, IProductLookup? prod
 
     public async Task<IReadOnlyList<CompletedSaleResult>> GetCompletedBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
     {
+        var sales = await CompletedBetweenAsync(fromUtc, toUtc, cancellationToken);
+        return sales.Select(s => new CompletedSaleResult(s.Id.Value, DateTime.SpecifyKind(s.CompletedAt!.Value, DateTimeKind.Utc), s.GrandTotal.Amount, s.TaxTotal.Amount, s.OnAccount))
+            .ToList().AsReadOnly();
+    }
+
+    public async Task<IReadOnlyList<CompletedSaleDetailResult>> GetCompletedDetailsBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    {
+        var sales = await CompletedBetweenAsync(fromUtc, toUtc, cancellationToken);
+        return sales.Select(s => new CompletedSaleDetailResult(s.Id.Value, DateTime.SpecifyKind(s.CompletedAt!.Value, DateTimeKind.Utc), s.GrandTotal.Amount, s.TaxTotal.Amount,
+                s.Items.Sum(i => i.Discount.Amount),
+                s.Items.Select(i => new CompletedSaleLineResult(i.CatalogProductId, i.ProductName, i.Quantity.Value, i.LineTotal.Amount)).ToList()))
+            .ToList().AsReadOnly();
+    }
+
+    private async Task<List<Sales.Domain.Entities.Sale>> CompletedBetweenAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
+    {
         var (from, to) = (AsUtc(fromUtc), AsUtc(toUtc));
 
         // Totals are computed from the lines (Sale.GrandTotal), so the lines are loaded - read-only, nothing is tracked.
-        var sales = await dbContext.Sales.AsNoTracking()
+        return await dbContext.Sales.AsNoTracking()
             .Include(s => s.Items)
             .Where(s => s.Status == SaleStatus.Completed && s.CompletedAt != null && s.CompletedAt >= from && s.CompletedAt <= to)
             .OrderBy(s => s.CompletedAt)
             .ToListAsync(cancellationToken);
-
-        return sales.Select(s => new CompletedSaleResult(s.Id.Value, DateTime.SpecifyKind(s.CompletedAt!.Value, DateTimeKind.Utc), s.GrandTotal.Amount, s.TaxTotal.Amount, s.OnAccount))
-            .ToList().AsReadOnly();
     }
 
     public async Task<ReturnableSaleResult?> GetReturnableAsync(Guid saleId, CancellationToken cancellationToken = default)

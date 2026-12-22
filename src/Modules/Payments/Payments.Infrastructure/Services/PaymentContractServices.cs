@@ -78,7 +78,7 @@ internal sealed class PaymentService(RecordPaymentCommandHandler recordHandler, 
 }
 
 /// <summary>Implements IPaymentReader from Payments.Contracts (read-only).</summary>
-internal sealed class PaymentReader(GetPaymentsForReferenceQueryHandler handler) : IPaymentReader
+internal sealed class PaymentReader(GetPaymentsForReferenceQueryHandler handler, Payments.Application.Repositories.IPaymentRepository repository) : IPaymentReader
 {
     public async Task<IReadOnlyList<PaymentResult>> GetPaymentsForReferenceAsync(string referenceType, Guid referenceId, CancellationToken cancellationToken = default)
         => (await handler.HandleAsync(new GetPaymentsForReferenceQuery(referenceType, referenceId), cancellationToken))
@@ -86,6 +86,16 @@ internal sealed class PaymentReader(GetPaymentsForReferenceQueryHandler handler)
                 p.PaymentId, p.ReferenceType, p.ReferenceId, p.Amount, (PaymentMethodContract)(int)p.Method, p.MethodDetail,
                 p.TenderedAmount, (PaymentStatusContract)(int)p.Status, p.RecordedAt, p.Direction == PaymentDirection.Refunded))
             .ToList();
+
+    public async Task<IReadOnlyList<PaymentResult>> GetPaymentsForReferencesAsync(string referenceType, IReadOnlyCollection<Guid> referenceIds, CancellationToken cancellationToken = default)
+        => (await repository.ListForReferencesAsync(referenceType, referenceIds, cancellationToken)).Select(ToResult).ToList();   // MISS-17
+
+    public async Task<IReadOnlyList<PaymentResult>> GetPaymentsBetweenAsync(IReadOnlyCollection<string> referenceTypes, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        => (await repository.ListBetweenAsync(referenceTypes, fromUtc, toUtc, cancellationToken)).Select(ToResult).ToList();   // MISS-17
+
+    private static PaymentResult ToResult(Payments.Domain.Entities.Payment p) => new(
+        p.Id.Value, p.ReferenceType, p.ReferenceId, p.Amount.Amount, (PaymentMethodContract)(int)p.Method, p.MethodDetail,
+        p.TenderedAmount, (PaymentStatusContract)(int)p.Status, p.RecordedAt, p.Direction == PaymentDirection.Refunded);
 
     public async Task<decimal> GetTotalPaidAsync(string referenceType, Guid referenceId, CancellationToken cancellationToken = default)
         => (await GetPaymentsForReferenceAsync(referenceType, referenceId, cancellationToken))

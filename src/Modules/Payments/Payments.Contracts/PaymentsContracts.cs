@@ -89,5 +89,13 @@ namespace Payments.Contracts.Interfaces
 
         /// <summary>Sum of the Recorded (not voided) payments received for the reference (refunds are not counted).</summary>
         Task<decimal> GetTotalPaidAsync(string referenceType, Guid referenceId, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-17: the payments and refunds (voided ones too) of many references of one type, for a shift's report.</summary>
+        Task<IReadOnlyList<PaymentResult>> GetPaymentsForReferencesAsync(string referenceType, IReadOnlyCollection<Guid> referenceIds, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<PaymentResult>>([]);
+
+        /// <summary>MISS-17: the payments and refunds (voided ones too) of these reference types recorded in [from, to] (inclusive, UTC).</summary>
+        Task<IReadOnlyList<PaymentResult>> GetPaymentsBetweenAsync(IReadOnlyCollection<string> referenceTypes, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<PaymentResult>>([]);
     }
 }

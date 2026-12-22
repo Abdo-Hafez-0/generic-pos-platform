@@ -174,4 +174,13 @@
   <data name="ProblemTwoProducts" xml:space="preserve">
     <value>رمز المنتج يخص منتجاً في المتجر والباركود "{0}" يخص منتجاً آخر.</value>
   </data>
+  <data name="PieceShort" xml:space="preserve">
+    <value>قطعة</value>
+  </data>
+  <data name="WrongSheet" xml:space="preserve">
+    <value>صفوف بها أخطاء</value>
+  </data>
+  <data name="WrongColumn" xml:space="preserve">
+    <value>ما الخطأ</value>
+  </data>
 </root>

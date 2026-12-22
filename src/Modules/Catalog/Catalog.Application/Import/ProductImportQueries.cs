@@ -1,8 +1,4 @@
 using System.Globalization;
-using Catalog.Application.Repositories;
-using Catalog.Application.Security;
-using Catalog.Contracts.Interfaces;
-using Platform.Application.Abstractions.Authorization;
 using Platform.Application.Export;
 using Platform.Application.Import;
 using Platform.Core.Results;
@@ -12,36 +8,13 @@ namespace Catalog.Application.Import;
 /// <summary>MISS-16: checks a product file against the shop with the columns the person confirmed. Nothing is saved.</summary>
 public sealed record CheckProductImportQuery(TableFile File, ProductImportLayout Layout, ExistingProducts Existing);
 
-public sealed class CheckProductImportQueryHandler(
-    IProductRepository products,
-    ICategoryRepository categories,
-    IUnitRepository units,
-    IAuthorizationService authorization,
-    IProductImportTaxRates? taxRates = null)
+public sealed class CheckProductImportQueryHandler(ProductImportReview review)
 {
     public async Task<Result<ProductImportPreview>> HandleAsync(CheckProductImportQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var allowed = await authorization.AuthorizeAsync(CatalogCapabilities.CreateProduct, cancellationToken);
-        if (allowed.IsSuccess && query.Existing == ExistingProducts.Update) allowed = await authorization.AuthorizeAsync(CatalogCapabilities.EditProduct, cancellationToken);
-        if (allowed.IsFailure) return Result.Failure<ProductImportPreview>(allowed.Error);
-
-        var columns = query.Layout.Columns;
-        if (columns.Values.Distinct().Count() != columns.Count)
-            return Result.Failure<ProductImportPreview>(Error.Validation("Catalog.Import.ColumnTwice", "The same column of the file is chosen for two things."));
-        // a file that only updates may leave out the name; one that names no product at all is matched wrongly
-        if (!columns.ContainsKey(ProductImportColumn.Name) && !columns.ContainsKey(ProductImportColumn.Sku) && !columns.ContainsKey(ProductImportColumn.Barcode))
-            return Result.Failure<ProductImportPreview>(Error.Validation("Catalog.Import.NameColumnMissing", "Choose which column of the file holds the product names."));
-
-        var shop = new ProductImportShop(
-            (await products.GetAllAsync(cancellationToken)).Select(p => new ImportShopProduct(p.Id.Value, p.Sku, p.Barcodes.Select(b => b.Value).ToList(), p.UnitId.Value)).ToList(),
-            (await categories.GetAllActiveAsync(cancellationToken)).Select(c => new ImportShopName(c.Id.Value, c.Name)).ToList(),
-            (await units.GetAllActiveAsync(cancellationToken)).Select(u => new ImportShopUnit(u.Id.Value, u.Name, u.Abbreviation)).ToList(),
-            taxRates is null ? [] : await taxRates.ListAsync(cancellationToken));
-        var preview = ProductImportChecker.Check(query.File, query.Layout, query.Existing, shop);
-        return preview.Rows.Count == 0
-            ? Result.Failure<ProductImportPreview>(Error.Validation("Catalog.Import.NoRows", "There are no products under the headings."))
-            : Result.Success(preview);
+        var reviewed = await review.RunAsync(query.File, query.Layout, query.Existing, cancellationToken);
+        return reviewed.IsSuccess ? Result.Success(reviewed.Value.Preview) : Result.Failure<ProductImportPreview>(reviewed.Error);
     }
 }
 

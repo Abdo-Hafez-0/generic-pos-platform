@@ -144,14 +144,14 @@ public sealed class XlsxWorkbook
         {
             rowNumber++;
             sb.Append($"<row r=\"{rowNumber}\">");
-            for (var c = 0; c < row.Count; c++) sb.Append(Cell(c, rowNumber, row[c], bold: false));
+            for (var c = 0; c < row.Count; c++) sb.Append(Cell(c, rowNumber, row[c], bold: false, asTyped: textColumns.Contains(c)));
             sb.Append("</row>");
         }
 
         return sb.Append("</sheetData></worksheet>").ToString();
     }
 
-    private static string Cell(int column, int row, object? value, bool bold)
+    private static string Cell(int column, int row, object? value, bool bold, bool asTyped = false)
     {
         var at = ColumnName(column) + row.ToString(CultureInfo.InvariantCulture);
         string Number(decimal n, int style) => $"<c r=\"{at}\" s=\"{style}\"><v>{n.ToString("0.############################", CultureInfo.InvariantCulture)}</v></c>";   // no trailing zeros
@@ -164,7 +164,7 @@ public sealed class XlsxWorkbook
             long l => Number(l, 4),
             DateOnly day => Number(Serial(day), 3),
             DateTime time => Number(Serial(DateOnly.FromDateTime(time)), 3),
-            _ => $"<c r=\"{at}\" t=\"inlineStr\"{(bold ? " s=\"1\"" : string.Empty)}><is><t xml:space=\"preserve\">{Escape(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty)}</t></is></c>",
+            _ => $"<c r=\"{at}\" t=\"inlineStr\"{(bold ? " s=\"1\"" : asTyped ? " s=\"5\"" : string.Empty)}><is><t xml:space=\"preserve\">{Escape(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty)}</t></is></c>",
         };
     }
 

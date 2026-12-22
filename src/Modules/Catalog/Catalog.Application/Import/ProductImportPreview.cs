@@ -46,5 +46,14 @@ public sealed record ProductImportRow(
 /// <summary>Everything the import would do; nothing is saved yet. The new categories and unit are those the good rows need.</summary>
 public sealed record ProductImportPreview(IReadOnlyList<ProductImportRow> Rows, IReadOnlyList<string> NewCategories, string? NewUnit)
 {
+    /// <summary>The columns the good rows need but this person has no right to fill in; the import refuses while there are any.</summary>
+    public IReadOnlyList<ProductImportColumn> NotAllowed { get; init; } = [];
+
+    /// <summary>The rows the import would save.</summary>
+    public IEnumerable<ProductImportRow> GoodRows => Rows.Where(r => r.Action is ProductImportAction.Add or ProductImportAction.Update);
+
+    /// <summary>A new product has an opening stock: a warehouse must be chosen for it.</summary>
+    public bool HasOpeningStock => GoodRows.Any(r => r.Values.OpeningStock is not null);
+
     public int Count(ProductImportAction action) => Rows.Count(r => r.Action == action);
 }

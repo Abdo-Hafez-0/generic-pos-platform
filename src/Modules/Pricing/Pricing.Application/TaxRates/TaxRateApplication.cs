@@ -28,6 +28,7 @@ namespace Pricing.Application.Repositories
     public interface IProductTaxRateRepository
     {
         Task<ProductTaxRate?> GetAsync(Guid productId, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<ProductTaxRate>> ListAsync(CancellationToken cancellationToken = default);
         Task AddAsync(ProductTaxRate assignment, CancellationToken cancellationToken = default);
         void Remove(ProductTaxRate assignment);
     }
@@ -208,6 +209,39 @@ namespace Pricing.Application.Commands
                 rate is null
                     ? $"Product {product.Sku} now uses the default tax rate."
                     : $"Product {product.Sku} now uses tax rate {rate.Code} ({TaxAudit.Percent(rate.Rate)})."));
+            return Result.Success();
+        }
+    }
+
+    /// <summary>MISS-16b: the tax rates of the products of an import, in one save (a file may hold thousands). The import writes the audit entry.</summary>
+    public sealed record SetImportedTaxRatesCommand(IReadOnlyList<(Guid ProductId, Guid TaxRateId)> Products);
+
+    public sealed class SetImportedTaxRatesCommandHandler(ITaxRateRepository rates, IProductTaxRateRepository assignments, IPricingUnitOfWork unitOfWork, IAuthorizationService authorization)
+    {
+        public async Task<Result> HandleAsync(SetImportedTaxRatesCommand command, CancellationToken cancellationToken = default)
+        {
+            var allowed = await authorization.AuthorizeAsync(Pricing.Application.Security.PricingCapabilities.ManageTaxRates, cancellationToken);
+            if (allowed.IsFailure) return allowed;
+
+            var active = (await rates.ListAsync(cancellationToken)).Where(r => r.Status == TaxRateStatus.Active).Select(r => r.Id).ToHashSet();
+            var existing = (await assignments.ListAsync(cancellationToken)).ToDictionary(a => a.ProductId);
+            foreach (var (productId, taxRateId) in command.Products)
+            {
+                var rate = new TaxRateId(taxRateId);
+                if (!active.Contains(rate)) return Result.Failure(Error.Conflict("Pricing.TaxRate.Inactive", "An inactive tax rate cannot be chosen for a product."));
+                if (existing.TryGetValue(productId, out var assignment))
+                {
+                    if (assignment.TaxRateId != rate) assignment.Change(rate);
+                    continue;
+                }
+
+                var created = ProductTaxRate.Create(productId, rate);
+                if (created.IsFailure) return created;
+                await assignments.AddAsync(created.Value, cancellationToken);
+                existing[productId] = created.Value;
+            }
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
     }

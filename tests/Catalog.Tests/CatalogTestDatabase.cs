@@ -68,6 +68,9 @@ public sealed class CatalogTestDatabase : IAsyncDisposable
         services.AddTransient<FindProductByBarcodeQueryHandler>();
         services.AddTransient<GetAllCategoriesQueryHandler>();
         services.AddTransient<GetAllUnitsQueryHandler>();
+        services.AddTransient<Catalog.Application.Import.ProductImportReview>();   // MISS-16
+        services.AddTransient<Catalog.Application.Import.CheckProductImportQueryHandler>();
+        services.AddTransient<Catalog.Application.Import.ImportProductsCommandHandler>();
 
         // Business tests are not about security; security tests pass their own (scripted or real) authorization.
         services.AddSingleton(authorization ?? new global::Tests.Common.Security.AllowAllAuthorizationService());

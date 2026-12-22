@@ -2980,6 +2980,13 @@ FIX-13 decisions (user, 2026-10-09): every screen text in Arabic with right-to-l
     - Catalog may not depend on Pricing or Inventory: `Catalog.Contracts.IProductImportTaxRates` is implemented by Pricing; 16b does the same for saving tax rates and opening stock.
     - `ProductImportValues`: null = leave as it is; a category or unit name without an id = the import adds it.
     - Tests: Platform.Infrastructure.Tests +11, Catalog.Tests +39, Integration.Tests +1. The template has not been opened in Excel itself yet (16c's check).
+- **16b - the import** (2026-12-22, no screen):
+    - `ImportProductsCommand` (file, layout, skip | update, warehouse) checks the file again inside `IAtomicOperation`, then saves categories, unit, products with barcodes, tax rates and opening stock together. `ProductImportReview` is shared with the preview and fills `preview.NotAllowed` (the columns this user may not import).
+    - `IProductImportTaxRates.AssignAsync` -> Pricing `SetImportedTaxRatesCommand`; `IProductImportStock` -> Inventory `ReceiveOpeningStockCommand` (one save for all rows; refuses products already stocked in the warehouse).
+    - Failures: `Catalog.Import.NothingToImport`, `ColumnNotAllowed`, `WarehouseMissing`, `RowFailed`, `StepFailed`; a database error in Catalog's own save is thrown, as in the other commands. 16c puts them in the user's language.
+    - Audit: `products.imported`, and `product.price-changed` entries that each list many products: the audit buffer keeps 500 entries and drops the oldest, so one entry per product would lose most of a big import.
+    - `ProductImportWrongRows.Create`: the file's own headings and cells as text plus "What is wrong"; can be corrected and imported again.
+    - Tests: business events are written in the background; use `FailureTestKit.WaitForAuditAsync` before counting them or taking a table snapshot (a stock checkout test failed now and then without it).
 
 ---
 
@@ -3060,4 +3067,4 @@ Notes:
 
 ---
 
-Last updated: 2026-12-22 - MISS-16a: product files read and checked (no screen yet); 3527 tests + 8 opt-in skipped, 0 warnings. Next: MISS-16b, the import itself. (Before: 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)
+Last updated: 2026-12-22 - MISS-16b: the good rows imported in one transaction (no screen yet); 3540 tests + 8 opt-in skipped, 0 warnings. Next: MISS-16c, the import screen. (Before: 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)

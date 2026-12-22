@@ -71,6 +71,7 @@ public sealed class ModuleIntegrationTests
         var adjusted = await InScope(desktop.Services, sp => sp.GetRequiredService<AdjustStockCommandHandler>()
             .HandleAsync(new AdjustStockCommand(Guid.Parse((string)stockItem!), -2m, AdjustmentReason.DamageWrite)));
         Assert.True(adjusted.IsSuccess, adjusted.IsFailure ? adjusted.Error.ToString() : null);
+        await WaitForAuditAsync(desktop.Host, "Action = 'stock.adjusted'");   // written in the background: it must not land between the two snapshots
         var before = await VerticalSliceOwnershipTests.TableContentsAsync(desktop.Host);
 
         var checkout = await CheckoutAsync(desktop.Services, cartId);

@@ -29,9 +29,32 @@ internal sealed class TaxRateResolver(GetProductTaxQueryHandler handler) : ITaxR
     }
 }
 
-/// <summary>MISS-16: the tax rates in use, for a product file to name (Catalog's contract, so Catalog never depends on Pricing).</summary>
-internal sealed class ProductImportTaxRates(Pricing.Application.Repositories.ITaxRateRepository rates) : Catalog.Contracts.Interfaces.IProductImportTaxRates
+/// <summary>MISS-16: the tax rates in use, for a product file to name, and its products' rates (Catalog's contract, so Catalog never depends on Pricing).</summary>
+internal sealed class ProductImportTaxRates(
+    Pricing.Application.Repositories.ITaxRateRepository rates,
+    Pricing.Application.Commands.SetImportedTaxRatesCommandHandler handler,
+    Platform.Application.Abstractions.Authorization.IAuthorizationService authorization,
+    Microsoft.Extensions.Logging.ILogger<ProductImportTaxRates>? logger = null) : Catalog.Contracts.Interfaces.IProductImportTaxRates
 {
+    public Task<bool> CanAssignAsync(CancellationToken cancellationToken = default)
+        => authorization.IsAllowedAsync(Pricing.Application.Security.PricingCapabilities.ManageTaxRates, cancellationToken);
+
+    /// <summary>An unexpected failure becomes a failed step with a plain sentence (FIX-06).</summary>
+    public async Task<Catalog.Contracts.Models.ProductImportStep> AssignAsync(
+        IReadOnlyList<Catalog.Contracts.Models.ImportedProductTaxRate> products, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var set = await handler.HandleAsync(new Pricing.Application.Commands.SetImportedTaxRatesCommand(products.Select(p => (p.ProductId, p.TaxRateId)).ToList()), cancellationToken);
+            return set.IsSuccess ? Catalog.Contracts.Models.ProductImportStep.Success : Catalog.Contracts.Models.ProductImportStep.Failure(set.Error.Code, set.Error.Description);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (logger is not null) Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, ex, "Setting the tax rates of {Count} imported products failed unexpectedly.", products.Count);
+            return Catalog.Contracts.Models.ProductImportStep.Failure("Pricing.OperationFailed", "The tax rates could not be saved.");
+        }
+    }
+
     public async Task<IReadOnlyList<Catalog.Contracts.Models.ImportTaxRate>> ListAsync(CancellationToken cancellationToken = default)
         => (await rates.ListAsync(cancellationToken))
             .Where(r => r.Status == Pricing.Domain.Enums.TaxRateStatus.Active)

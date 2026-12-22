@@ -257,8 +257,7 @@ public sealed partial class ProductsViewModel : ViewModelBase, INavigationAware
 
     /// <summary>The barcode format from its shape (the format is descriptive; the value is what scanners match).</summary>
     public static BarcodeFormat GuessFormat(string value)
-        => value.All(char.IsAsciiDigit) ? value.Length switch { 13 => BarcodeFormat.EAN13, 8 => BarcodeFormat.EAN8, 12 => BarcodeFormat.UPC, _ => BarcodeFormat.Code128 }
-            : BarcodeFormat.Code128;
+        => Catalog.Application.Commands.BarcodeFormats.Guess(value);
 
     private static string Describe(ProductStatus status) => status switch
     {

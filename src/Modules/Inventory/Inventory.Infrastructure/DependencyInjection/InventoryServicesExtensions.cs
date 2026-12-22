@@ -82,6 +82,7 @@ public static class InventoryServicesExtensions
         services.AddScoped<IStockMovementReader, StockMovementReader>();
         services.AddScoped<IStockIssueService, StockIssueService>();
         services.AddScoped<IStockReceiptService, StockReceiptService>();
+        services.AddScoped<Catalog.Contracts.Interfaces.IProductImportStock, ProductImportStock>();   // MISS-16b
 
         // Module lifecycle (Singleton)
         services.AddSingleton<IModule, InventoryModule>();
@@ -94,6 +95,7 @@ public static class InventoryServicesExtensions
         services.AddTransient<CreateWarehouseCommandHandler>();
         services.AddTransient<CreateLocationCommandHandler>();
         services.AddTransient<AddStockCommandHandler>();
+        services.AddTransient<ReceiveOpeningStockCommandHandler>();   // MISS-16b
         services.AddTransient<AdjustStockCommandHandler>();
         services.AddTransient<IssueStockCommandHandler>();
 

@@ -234,7 +234,7 @@ public sealed class ProductImportCheckTests
         var unit = (await sp.GetRequiredService<CreateUnitCommandHandler>().HandleAsync(new CreateUnitCommand("Piece", "pc"))).Value.Value;
         var cola = (await sp.GetRequiredService<CreateProductCommandHandler>().HandleAsync(new CreateProductCommand("COLA-1", "Cola", category, unit, 2.5m))).Value.Value;
         Assert.True((await sp.GetRequiredService<AssignBarcodeCommandHandler>().HandleAsync(new AssignBarcodeCommand(cola, "6291000000013", BarcodeFormat.EAN13))).IsSuccess);
-        var check = ActivatorUtilities.CreateInstance<CheckProductImportQueryHandler>(sp);   // no Pricing here: no tax rates
+        var check = sp.GetRequiredService<CheckProductImportQueryHandler>();   // no Pricing here: no tax rates
 
         var file = File("Name,Price,Barcode,Category\nCola,3,6291000000013,Drinks\nTea,2,,Hot drinks");
         var preview = (await check.HandleAsync(new CheckProductImportQuery(file, ProductImportColumns.Guess(file), ExistingProducts.Update))).Value;
@@ -258,7 +258,7 @@ public sealed class ProductImportCheckTests
         {
             await using var db = await CatalogTestDatabase.CreateAsync(new ScriptedAuthorizationService(rights));
             using var scope = db.CreateScope();
-            var check = ActivatorUtilities.CreateInstance<CheckProductImportQueryHandler>(scope.ServiceProvider);
+            var check = scope.ServiceProvider.GetRequiredService<CheckProductImportQueryHandler>();
             return (await check.HandleAsync(new CheckProductImportQuery(file, ProductImportColumns.Guess(file), existing))).IsSuccess;
         }
 

@@ -67,6 +67,17 @@ public static class FailureTestKit
         Assert.True(closed.IsSuccess, closed.IsFailure ? closed.Error.ToString() : null);
     }
 
+    /// <summary>Business events are written to the audit log in the background, in order: waits (at most 15 s) until an entry matching <paramref name="where"/> is there.</summary>
+    public static async Task WaitForAuditAsync(IntegrationHost host, string where)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (await CountAsync(host, "aud_AuditEntries", where) == 0)
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"No audit entry was written with {where}.");
+            await Task.Delay(25);
+        }
+    }
+
     /// <summary>Opens a till session and a cart holding <paramref name="quantity"/> of the shop's product (each in its own scope, like separate UI actions).</summary>
     public static async Task<(Guid SessionId, Guid CartId)> OpenCartAsync(IServiceProvider services, Shop shop, decimal quantity, string sku = Sku)
     {

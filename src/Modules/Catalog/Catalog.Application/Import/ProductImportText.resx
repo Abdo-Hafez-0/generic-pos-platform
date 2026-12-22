@@ -174,4 +174,13 @@
   <data name="ProblemTwoProducts" xml:space="preserve">
     <value>The SKU belongs to one product of the shop and the barcode "{0}" to another.</value>
   </data>
+  <data name="PieceShort" xml:space="preserve">
+    <value>pc</value>
+  </data>
+  <data name="WrongSheet" xml:space="preserve">
+    <value>Wrong rows</value>
+  </data>
+  <data name="WrongColumn" xml:space="preserve">
+    <value>What is wrong</value>
+  </data>
 </root>

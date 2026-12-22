@@ -75,6 +75,9 @@ internal sealed class EfProductTaxRateRepository(PricingDbContext dbContext) : I
     public async Task<ProductTaxRate?> GetAsync(Guid productId, CancellationToken cancellationToken = default)
         => await dbContext.ProductTaxRates.FirstOrDefaultAsync(a => a.ProductId == productId, cancellationToken);
 
+    public async Task<IReadOnlyList<ProductTaxRate>> ListAsync(CancellationToken cancellationToken = default)
+        => await dbContext.ProductTaxRates.ToListAsync(cancellationToken);
+
     public async Task AddAsync(ProductTaxRate assignment, CancellationToken cancellationToken = default)
         => await dbContext.ProductTaxRates.AddAsync(assignment, cancellationToken);
 

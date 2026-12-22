@@ -102,6 +102,8 @@ public static class CatalogServicesExtensions
         services.AddTransient<GetAllCategoriesQueryHandler>();
         services.AddTransient<GetAllUnitsQueryHandler>();
         services.AddTransient<Catalog.Application.Import.CheckProductImportQueryHandler>();   // MISS-16a
+        services.AddTransient<Catalog.Application.Import.ProductImportReview>();   // MISS-16b
+        services.AddTransient<Catalog.Application.Import.ImportProductsCommandHandler>();   // MISS-16b
 
         return services;
     }

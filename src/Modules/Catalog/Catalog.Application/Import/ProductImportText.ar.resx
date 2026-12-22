@@ -19,7 +19,7 @@
     <value>عام</value>
   </data>
   <data name="TemplateSheet" xml:space="preserve">
-    <value>المنتجات</value>
+    <value>الأصناف</value>
   </data>
   <data name="HelpSheet" xml:space="preserve">
     <value>طريقة التعبئة</value>
@@ -40,7 +40,7 @@
     <value>سعر البيع</value>
   </data>
   <data name="ColumnSku" xml:space="preserve">
-    <value>رمز المنتج</value>
+    <value>رمز الصنف</value>
   </data>
   <data name="ColumnBarcode" xml:space="preserve">
     <value>الباركود</value>
@@ -64,7 +64,7 @@
     <value>المخزون الافتتاحي</value>
   </data>
   <data name="HelpName" xml:space="preserve">
-    <value>مطلوب. اسم المنتج كما يظهر في نقطة البيع وعلى الإيصال.</value>
+    <value>مطلوب. اسم الصنف كما يظهر في نقطة البيع وعلى الإيصال.</value>
   </data>
   <data name="HelpPrice" xml:space="preserve">
     <value>مطلوب. سعر البيع شاملاً الضريبة.</value>
@@ -88,10 +88,10 @@
     <value>ضريبة موجودة في المتجر: رمزها أو اسمها أو نسبتها. إذا تُركت فارغة: الضريبة المعتادة.</value>
   </data>
   <data name="HelpReorderLevel" xml:space="preserve">
-    <value>الكمية التي يُعتبر المنتج عندها على وشك النفاد. إذا تُركت فارغة: الرقم العام للمتجر.</value>
+    <value>الكمية التي يُعتبر الصنف عندها على وشك النفاد. إذا تُركت فارغة: الرقم العام للمتجر.</value>
   </data>
   <data name="HelpOpeningStock" xml:space="preserve">
-    <value>الكمية الموجودة الآن في المتجر. للمنتجات الجديدة فقط.</value>
+    <value>الكمية الموجودة الآن في المتجر. للأصناف الجديدة فقط.</value>
   </data>
   <data name="ExampleName" xml:space="preserve">
     <value>مياه معدنية 600 مل</value>
@@ -139,7 +139,7 @@
     <value>سعر البيع "{0}" غير صحيح.</value>
   </data>
   <data name="ProblemSkuTooLong" xml:space="preserve">
-    <value>رمز المنتج طويل جداً (50 حرفاً كحد أقصى).</value>
+    <value>رمز الصنف طويل جداً (50 حرفاً كحد أقصى).</value>
   </data>
   <data name="ProblemBarcodeTooLong" xml:space="preserve">
     <value>الباركود طويل جداً (100 حرف كحد أقصى).</value>
@@ -169,10 +169,10 @@
     <value>المخزون الافتتاحي "{0}" غير صحيح.</value>
   </data>
   <data name="ProblemRepeatsRow" xml:space="preserve">
-    <value>المنتج نفسه موجود في الصف {0} من الملف.</value>
+    <value>الصنف نفسه موجود في الصف {0} من الملف.</value>
   </data>
   <data name="ProblemTwoProducts" xml:space="preserve">
-    <value>رمز المنتج يخص منتجاً في المتجر والباركود "{0}" يخص منتجاً آخر.</value>
+    <value>رمز الصنف يخص صنفاً في المتجر والباركود "{0}" يخص صنفاً آخر.</value>
   </data>
   <data name="PieceShort" xml:space="preserve">
     <value>قطعة</value>

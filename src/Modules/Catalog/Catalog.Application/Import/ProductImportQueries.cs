@@ -24,7 +24,7 @@ public static class ProductImportTemplate
     public static byte[] Create()
     {
         var columns = Enum.GetValues<ProductImportColumn>();
-        var arabic = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+        var arabic = Language.TextInfo.IsRightToLeft;
         var book = new XlsxWorkbook();
         // Excel would drop a code's leading zeros
         book.AddSheet(ProductImportText.TemplateSheet, columns.Select(Heading).ToList(), arabic, [(int)ProductImportColumn.Sku, (int)ProductImportColumn.Barcode]);
@@ -36,5 +36,8 @@ public static class ProductImportTemplate
     /// <summary>A column's name in the person's language, as the template heads it.</summary>
     public static string Heading(ProductImportColumn column) => Text("Column", column);
 
-    private static string Text(string prefix, ProductImportColumn column) => ProductImportText.ResourceManager.GetString(prefix + column, CultureInfo.CurrentUICulture) ?? column.ToString();
+    /// <summary>The screen language: the desktop keeps it in the resource classes, not in the thread (UiCulture), as a person can change it while the app runs.</summary>
+    internal static CultureInfo Language => ProductImportText.Culture ?? CultureInfo.CurrentUICulture;
+
+    private static string Text(string prefix, ProductImportColumn column) => ProductImportText.ResourceManager.GetString(prefix + column, Language) ?? column.ToString();
 }

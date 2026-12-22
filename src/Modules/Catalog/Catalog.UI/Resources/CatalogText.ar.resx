@@ -165,4 +165,199 @@
   <data name="LabelsPrinted" xml:space="preserve">
     <value>تم إرسال {0} ملصق لعدد {1} صنف إلى طابعة الملصقات.</value>
   </data>
+  <data name="Import" xml:space="preserve">
+    <value>استيراد...</value>
+  </data>
+  <data name="ImportHint" xml:space="preserve">
+    <value>إضافة أصناف كثيرة دفعة واحدة من ملف Excel أو CSV.</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>استيراد الأصناف</value>
+  </data>
+  <data name="ImportBack" xml:space="preserve">
+    <value>العودة إلى الأصناف</value>
+  </data>
+  <data name="ImportStartTitle" xml:space="preserve">
+    <value>اختر الملف الذي يحتوي على أصنافك</value>
+  </data>
+  <data name="ImportStartHint" xml:space="preserve">
+    <value>ملف Excel (.xlsx)‎ أو ملف CSV فيه صنف في كل صف، مع الاسم وسعر البيع على الأقل. أي عناوين للأعمدة تصلح: تحدد ما يقابلها في الخطوة التالية. أو احفظ النموذج الجاهز واملأه ثم اختره هنا. لا يُحفظ شيء قبل الضغط على زر الاستيراد.</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>اختيار ملف...</value>
+  </data>
+  <data name="ImportSaveTemplate" xml:space="preserve">
+    <value>حفظ النموذج...</value>
+  </data>
+  <data name="ImportFiles" xml:space="preserve">
+    <value>ملفات Excel أو CSV</value>
+  </data>
+  <data name="ImportTemplateFile" xml:space="preserve">
+    <value>نموذج الأصناف</value>
+  </data>
+  <data name="ImportWrongRowsFile" xml:space="preserve">
+    <value>الصفوف الخاطئة</value>
+  </data>
+  <data name="ImportExisting" xml:space="preserve">
+    <value>الأصناف الموجودة في المتجر</value>
+  </data>
+  <data name="ImportChoiceSkip" xml:space="preserve">
+    <value>تخطٍّ</value>
+  </data>
+  <data name="ImportChoiceUpdate" xml:space="preserve">
+    <value>تحديث</value>
+  </data>
+  <data name="ImportExistingHint" xml:space="preserve">
+    <value>تُعرف برمز الصنف أو الباركود. التحديث يغيّر ما هو مكتوب في الملف فقط، ولا يغيّر المخزون أبدًا.</value>
+  </data>
+  <data name="ImportWarehouse" xml:space="preserve">
+    <value>المخزون الافتتاحي يدخل إلى</value>
+  </data>
+  <data name="ImportColumns" xml:space="preserve">
+    <value>أعمدة الملف</value>
+  </data>
+  <data name="ImportColumnsHint" xml:space="preserve">
+    <value>اختر العمود المقابل لكل بيان في ملفك.</value>
+  </data>
+  <data name="ImportHeadings" xml:space="preserve">
+    <value>العناوين موجودة في</value>
+  </data>
+  <data name="ImportHeadingRow" xml:space="preserve">
+    <value>الصف {0}: {1}</value>
+  </data>
+  <data name="ImportNotInFile" xml:space="preserve">
+    <value>(غير موجود)</value>
+  </data>
+  <data name="ImportColumnLetter" xml:space="preserve">
+    <value>العمود {0}</value>
+  </data>
+  <data name="ImportSummary" xml:space="preserve">
+    <value>للإضافة: {0}، للتحديث: {1}، للتخطي: {2}، خطأ: {3}</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>انتهى الاستيراد: أُضيف {0}، حُدِّث {1}، تُخطي {2}، خطأ {3}</value>
+  </data>
+  <data name="ImportStocked" xml:space="preserve">
+    <value>تم إدخال المخزون الافتتاحي لعدد {0} صنف إلى {1}.</value>
+  </data>
+  <data name="ImportNewCategories" xml:space="preserve">
+    <value>ستُضاف فئات جديدة ({0}): {1}.</value>
+  </data>
+  <data name="ImportNewUnit" xml:space="preserve">
+    <value>ستُضاف الوحدة "{0}".</value>
+  </data>
+  <data name="ImportProducts" xml:space="preserve">
+    <value>استيراد {0} صنف</value>
+  </data>
+  <data name="Importing" xml:space="preserve">
+    <value>جارٍ الاستيراد. قد تستغرق القائمة الطويلة دقيقة، يرجى الانتظار...</value>
+  </data>
+  <data name="ImportSaveWrongRows" xml:space="preserve">
+    <value>حفظ الصفوف الخاطئة...</value>
+  </data>
+  <data name="ImportAnotherFile" xml:space="preserve">
+    <value>اختيار ملف آخر...</value>
+  </data>
+  <data name="ImportRows" xml:space="preserve">
+    <value>صفوف الملف</value>
+  </data>
+  <data name="ImportAllRows" xml:space="preserve">
+    <value>كل الصفوف</value>
+  </data>
+  <data name="ImportOnlyWrong" xml:space="preserve">
+    <value>الصفوف الخاطئة</value>
+  </data>
+  <data name="ImportRow" xml:space="preserve">
+    <value>الصف</value>
+  </data>
+  <data name="ImportAction" xml:space="preserve">
+    <value>النتيجة</value>
+  </data>
+  <data name="ImportNotes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="ImportBarcode" xml:space="preserve">
+    <value>الباركود</value>
+  </data>
+  <data name="ImportTax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="ImportStock" xml:space="preserve">
+    <value>المخزون الافتتاحي</value>
+  </data>
+  <data name="ImportAdd" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="ImportUpdate" xml:space="preserve">
+    <value>تحديث</value>
+  </data>
+  <data name="ImportSkip" xml:space="preserve">
+    <value>تخطٍّ</value>
+  </data>
+  <data name="ImportWrong" xml:space="preserve">
+    <value>خطأ</value>
+  </data>
+  <data name="ImportAdded" xml:space="preserve">
+    <value>أُضيف</value>
+  </data>
+  <data name="ImportUpdated" xml:space="preserve">
+    <value>حُدِّث</value>
+  </data>
+  <data name="ImportSkipped" xml:space="preserve">
+    <value>تُخطي</value>
+  </data>
+  <data name="ImportStockLeftAlone" xml:space="preserve">
+    <value>لن يتغيّر مخزونه.</value>
+  </data>
+  <data name="ImportFileSaved" xml:space="preserve">
+    <value>تم الحفظ باسم {0}.</value>
+  </data>
+  <data name="ImportFileNotSaved" xml:space="preserve">
+    <value>تعذر حفظ الملف. هل هو مفتوح في Excel؟ ({0})</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>، </value>
+  </data>
+  <data name="ImportError_FileNotOpened" xml:space="preserve">
+    <value>تعذر فتح الملف. ({0})</value>
+  </data>
+  <data name="ImportError_Empty" xml:space="preserve">
+    <value>الملف فارغ.</value>
+  </data>
+  <data name="ImportError_TooLarge" xml:space="preserve">
+    <value>الملف كبير جدًا (الحد الأقصى 20 ميجابايت).</value>
+  </data>
+  <data name="ImportError_TooManyRows" xml:space="preserve">
+    <value>عدد صفوف الملف كبير جدًا (الحد الأقصى 20,000). قسّمه إلى ملفات أصغر.</value>
+  </data>
+  <data name="ImportError_OldOrProtected" xml:space="preserve">
+    <value>هذا ملف Excel قديم (.xls) أو محمي بكلمة مرور. افتحه في Excel واحفظه بصيغة .xlsx بدون كلمة مرور.</value>
+  </data>
+  <data name="ImportError_NotReadable" xml:space="preserve">
+    <value>هذا ليس ملف Excel أو CSV يمكن قراءته.</value>
+  </data>
+  <data name="ImportError_ColumnTwice" xml:space="preserve">
+    <value>تم اختيار العمود نفسه من الملف لبيانين مختلفين.</value>
+  </data>
+  <data name="ImportError_NameColumnMissing" xml:space="preserve">
+    <value>اختر العمود الذي يحتوي على أسماء الأصناف.</value>
+  </data>
+  <data name="ImportError_NoRows" xml:space="preserve">
+    <value>لا توجد أصناف تحت العناوين.</value>
+  </data>
+  <data name="ImportError_NothingToImport" xml:space="preserve">
+    <value>لا يوجد صف في الملف يمكن استيراده.</value>
+  </data>
+  <data name="ImportError_ColumnNotAllowed" xml:space="preserve">
+    <value>ليس لديك صلاحية استيراد: {0}. اختر "(غير موجود)" أو اطلب من المدير.</value>
+  </data>
+  <data name="ImportError_WarehouseMissing" xml:space="preserve">
+    <value>اختر المخزن الذي يدخل إليه المخزون الافتتاحي.</value>
+  </data>
+  <data name="ImportError_RowFailed" xml:space="preserve">
+    <value>لم ينجح الاستيراد ولم يُحفظ شيء. ({0})</value>
+  </data>
+  <data name="ImportError_StepFailed" xml:space="preserve">
+    <value>لم ينجح الاستيراد ولم يُحفظ شيء. ({0})</value>
+  </data>
 </root>

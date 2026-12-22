@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:Catalog.UI.Resources"
+             xmlns:views="clr-namespace:Catalog.UI.Views"
              xmlns:vm="clr-namespace:Catalog.UI.ViewModels"
              xmlns:pres="clr-namespace:Platform.Presentation.Resources;assembly=Platform.Presentation"
              xmlns:screens="clr-namespace:Platform.Presentation.Screens;assembly=Platform.Presentation"
@@ -45,6 +46,7 @@
 
     <!-- MISS-08c (owner's choices): search, then the plain table with Edit and "⋯" on each row; the editor opens in a panel beside it -->
     <Grid>
+    <Grid Visibility="{Binding IsImportClosed, Converter={StaticResource VisibleWhenTrue}}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
@@ -67,6 +69,9 @@
                 <!-- MISS-15a (owner, 2026-12-21): labels for the products chosen in the list (Ctrl / Shift to choose several); before the check box so it stays in view while a panel is open -->
                 <Button x:Name="PrintLabelsButton" Content="{x:Static res:CatalogText.PrintLabels}" Margin="0,0,16,0" Click="OnPrintLabels"
                         Visibility="{Binding CanPrintLabels, Converter={StaticResource VisibleWhenTrue}}" ToolTip="{x:Static res:CatalogText.PrintLabelsHint}"/>
+                <!-- MISS-16c (owner, 2026-12-22): products from an Excel or CSV file -->
+                <Button x:Name="ImportButton" Content="{x:Static res:CatalogText.Import}" Margin="0,0,16,0" Command="{Binding OpenImportCommand}"
+                        Visibility="{Binding CanImport, Converter={StaticResource VisibleWhenTrue}}" ToolTip="{x:Static res:CatalogText.ImportHint}"/>
                 <CheckBox x:Name="IncludeInactiveBox" Content="{x:Static res:CatalogText.IncludeInactive}" IsChecked="{Binding IncludeInactive}"/>
             </DockPanel>
             <TextBlock x:Name="NeedsCategoriesText" Text="{x:Static res:CatalogText.NeedCategoriesAndUnits}" Foreground="{DynamicResource Brush.Warning}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -233,5 +238,11 @@
             <TextBlock x:Name="ProductsStatusText" Text="{Binding StatusMessage}" Foreground="{DynamicResource Brush.Success}" TextWrapping="Wrap"/>
             <TextBlock x:Name="ProductsErrorText" Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap"/>
         </StackPanel>
+    </Grid>
+
+    <!-- MISS-16c: the import, in place of the list -->
+    <Border Visibility="{Binding IsImportOpen, Converter={StaticResource VisibleWhenTrue}}">
+        <views:ProductImportView x:Name="ImportView" DataContext="{Binding Import}"/>
+    </Border>
     </Grid>
 </UserControl>

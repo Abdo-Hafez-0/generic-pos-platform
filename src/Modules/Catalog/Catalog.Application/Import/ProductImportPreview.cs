@@ -20,7 +20,7 @@ public sealed record ProductImportProblem(ProductImportProblemKind Kind, Product
 {
     /// <summary>The mistake in the person's language, for the preview and the file of wrong rows.</summary>
     public string Describe()
-        => string.Format(CultureInfo.CurrentCulture, ProductImportText.ResourceManager.GetString("Problem" + Kind, CultureInfo.CurrentUICulture) ?? Kind.ToString(), Value);
+        => string.Format(CultureInfo.CurrentCulture, ProductImportText.ResourceManager.GetString("Problem" + Kind, ProductImportTemplate.Language) ?? Kind.ToString(), Value);
 }
 
 /// <summary>

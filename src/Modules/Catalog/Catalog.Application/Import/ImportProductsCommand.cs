@@ -200,7 +200,7 @@ public static class ProductImportWrongRows
         var width = Math.Max(header.Cells.Count, rows.Max(r => r.Cells.Count));
         var book = new Platform.Application.Export.XlsxWorkbook();
         var sheet = book.AddSheet(ProductImportText.WrongSheet, [.. Enumerable.Range(0, width).Select(header.Cell), ProductImportText.WrongColumn],
-            CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft, Enumerable.Range(0, width).ToList());   // kept as typed: a code keeps its zeros
+            ProductImportTemplate.Language.TextInfo.IsRightToLeft, Enumerable.Range(0, width).ToList());   // kept as typed: a code keeps its zeros
         foreach (var row in rows)
             book.AddRow(sheet, [.. Enumerable.Range(0, width).Select(i => row.Cell(i) is { Length: > 0 } text ? text : null), string.Join(" ", wrong[row.Number].Problems.Select(p => p.Describe()))]);
         return book.ToBytes();

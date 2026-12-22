@@ -89,4 +89,199 @@
   <data name="LabelsPrinted" xml:space="preserve">
     <value>{0} label(s) of {1} product(s) sent to the label printer.</value>
   </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import...</value>
+  </data>
+  <data name="ImportHint" xml:space="preserve">
+    <value>Add many products at once from an Excel or CSV file.</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Import products</value>
+  </data>
+  <data name="ImportBack" xml:space="preserve">
+    <value>Back to products</value>
+  </data>
+  <data name="ImportStartTitle" xml:space="preserve">
+    <value>Choose the file with your products</value>
+  </data>
+  <data name="ImportStartHint" xml:space="preserve">
+    <value>An Excel workbook (.xlsx) or a CSV file with one product per row, at least its name and selling price. Any column headings will do: you match them in the next step. Or save our template, fill it in and choose it here. Nothing is saved before you press Import.</value>
+  </data>
+  <data name="ImportChooseFile" xml:space="preserve">
+    <value>Choose a file...</value>
+  </data>
+  <data name="ImportSaveTemplate" xml:space="preserve">
+    <value>Save the template...</value>
+  </data>
+  <data name="ImportFiles" xml:space="preserve">
+    <value>Excel or CSV files</value>
+  </data>
+  <data name="ImportTemplateFile" xml:space="preserve">
+    <value>products template</value>
+  </data>
+  <data name="ImportWrongRowsFile" xml:space="preserve">
+    <value>wrong rows</value>
+  </data>
+  <data name="ImportExisting" xml:space="preserve">
+    <value>Products already in the shop</value>
+  </data>
+  <data name="ImportChoiceSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="ImportChoiceUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="ImportExistingHint" xml:space="preserve">
+    <value>Found by SKU or barcode. Update changes only what the file fills in, never the stock.</value>
+  </data>
+  <data name="ImportWarehouse" xml:space="preserve">
+    <value>Opening stock goes into</value>
+  </data>
+  <data name="ImportColumns" xml:space="preserve">
+    <value>Columns of the file</value>
+  </data>
+  <data name="ImportColumnsHint" xml:space="preserve">
+    <value>Choose which column of your file holds each of these.</value>
+  </data>
+  <data name="ImportHeadings" xml:space="preserve">
+    <value>The headings are in</value>
+  </data>
+  <data name="ImportHeadingRow" xml:space="preserve">
+    <value>Row {0}: {1}</value>
+  </data>
+  <data name="ImportNotInFile" xml:space="preserve">
+    <value>(not in the file)</value>
+  </data>
+  <data name="ImportColumnLetter" xml:space="preserve">
+    <value>Column {0}</value>
+  </data>
+  <data name="ImportSummary" xml:space="preserve">
+    <value>{0} to add, {1} to update, {2} to skip, {3} wrong</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>Import finished: {0} added, {1} updated, {2} skipped, {3} wrong</value>
+  </data>
+  <data name="ImportStocked" xml:space="preserve">
+    <value>The opening stock of {0} product(s) was received into {1}.</value>
+  </data>
+  <data name="ImportNewCategories" xml:space="preserve">
+    <value>New categories will be added ({0}): {1}.</value>
+  </data>
+  <data name="ImportNewUnit" xml:space="preserve">
+    <value>The unit "{0}" will be added.</value>
+  </data>
+  <data name="ImportProducts" xml:space="preserve">
+    <value>Import {0} product(s)</value>
+  </data>
+  <data name="Importing" xml:space="preserve">
+    <value>Importing. A long list can take a minute; please wait...</value>
+  </data>
+  <data name="ImportSaveWrongRows" xml:space="preserve">
+    <value>Save the wrong rows...</value>
+  </data>
+  <data name="ImportAnotherFile" xml:space="preserve">
+    <value>Choose another file...</value>
+  </data>
+  <data name="ImportRows" xml:space="preserve">
+    <value>Rows of the file</value>
+  </data>
+  <data name="ImportAllRows" xml:space="preserve">
+    <value>All rows</value>
+  </data>
+  <data name="ImportOnlyWrong" xml:space="preserve">
+    <value>Wrong rows</value>
+  </data>
+  <data name="ImportRow" xml:space="preserve">
+    <value>Row</value>
+  </data>
+  <data name="ImportAction" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="ImportNotes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="ImportBarcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="ImportTax" xml:space="preserve">
+    <value>Tax</value>
+  </data>
+  <data name="ImportStock" xml:space="preserve">
+    <value>Opening stock</value>
+  </data>
+  <data name="ImportAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ImportUpdate" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="ImportSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="ImportWrong" xml:space="preserve">
+    <value>Wrong</value>
+  </data>
+  <data name="ImportAdded" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="ImportUpdated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
+  <data name="ImportSkipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="ImportStockLeftAlone" xml:space="preserve">
+    <value>Its stock is not changed.</value>
+  </data>
+  <data name="ImportFileSaved" xml:space="preserve">
+    <value>Saved as {0}.</value>
+  </data>
+  <data name="ImportFileNotSaved" xml:space="preserve">
+    <value>The file could not be saved. Is it open in Excel? ({0})</value>
+  </data>
+  <data name="ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="ImportError_FileNotOpened" xml:space="preserve">
+    <value>The file could not be opened. ({0})</value>
+  </data>
+  <data name="ImportError_Empty" xml:space="preserve">
+    <value>The file is empty.</value>
+  </data>
+  <data name="ImportError_TooLarge" xml:space="preserve">
+    <value>The file is too large (at most 20 MB).</value>
+  </data>
+  <data name="ImportError_TooManyRows" xml:space="preserve">
+    <value>The file has too many rows (at most 20,000). Split it into smaller files.</value>
+  </data>
+  <data name="ImportError_OldOrProtected" xml:space="preserve">
+    <value>This is an old Excel file (.xls) or it has a password. Open it in Excel and save it as .xlsx without a password.</value>
+  </data>
+  <data name="ImportError_NotReadable" xml:space="preserve">
+    <value>This is not an Excel workbook or a CSV file that can be read.</value>
+  </data>
+  <data name="ImportError_ColumnTwice" xml:space="preserve">
+    <value>The same column of the file is chosen for two things.</value>
+  </data>
+  <data name="ImportError_NameColumnMissing" xml:space="preserve">
+    <value>Choose which column of the file holds the product names.</value>
+  </data>
+  <data name="ImportError_NoRows" xml:space="preserve">
+    <value>There are no products under the headings.</value>
+  </data>
+  <data name="ImportError_NothingToImport" xml:space="preserve">
+    <value>No row of the file can be imported.</value>
+  </data>
+  <data name="ImportError_ColumnNotAllowed" xml:space="preserve">
+    <value>You do not have permission to import: {0}. Choose "(not in the file)" for it, or ask a manager.</value>
+  </data>
+  <data name="ImportError_WarehouseMissing" xml:space="preserve">
+    <value>Choose the warehouse that takes the opening stock.</value>
+  </data>
+  <data name="ImportError_RowFailed" xml:space="preserve">
+    <value>The import did not work and nothing was saved. ({0})</value>
+  </data>
+  <data name="ImportError_StepFailed" xml:space="preserve">
+    <value>The import did not work and nothing was saved. ({0})</value>
+  </data>
 </root>

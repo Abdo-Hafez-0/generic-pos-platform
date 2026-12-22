@@ -52,7 +52,7 @@ public sealed partial class ProductsViewModel : ViewModelBase, INavigationAware
     {
         _runner = runner;
         SearchCommand = Command(SearchAsync);
-        NewCommand = Command(() => { CloseLabels(); OpenEditor(null); return Task.CompletedTask; }, () => !IsEditorOpen);
+        NewCommand = Command(() => { CloseLabels(); OpenEditor(null); return Task.CompletedTask; }, () => !IsEditorOpen && !IsImportOpen);
         SaveCommand = Command(SaveAsync, () => IsEditorOpen);
         CancelCommand = Command(() => { IsEditorOpen = false; return Task.CompletedTask; }, () => IsEditorOpen);
         // MISS-08c (owner: actions on each row): the row's own Edit and "⋯" > Deactivate
@@ -125,6 +125,7 @@ public sealed partial class ProductsViewModel : ViewModelBase, INavigationAware
         CanSeeCost = canSeeCost;
         if (Accept(products)) ShowProducts(products.Value);
         await RefreshCanPrintLabelsAsync(cancellationToken);   // MISS-15a
+        await RefreshCanImportAsync(cancellationToken);   // MISS-16c
     });
 
     private async Task SearchAsync()

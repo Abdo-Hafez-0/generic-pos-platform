@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>*** SHIFT REPORT ***</value>
+  </data>
+  <data name="TitleSoFar" xml:space="preserve">
+    <value>*** REPORT SO FAR ***</value>
+  </data>
+  <data name="NotClosed" xml:space="preserve">
+    <value>The shift is not closed yet</value>
+  </data>
+  <data name="Drawer" xml:space="preserve">
+    <value>Drawer</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>Opened</value>
+  </data>
+  <data name="OpenedBy" xml:space="preserve">
+    <value>Opened by</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="ClosedBy" xml:space="preserve">
+    <value>Closed by</value>
+  </data>
+  <data name="AsOf" xml:space="preserve">
+    <value>Up to</value>
+  </data>
+  <data name="SalesHeading" xml:space="preserve">
+    <value>SALES</value>
+  </data>
+  <data name="Sales" xml:space="preserve">
+    <value>Sales</value>
+  </data>
+  <data name="Discounts" xml:space="preserve">
+    <value>Discounts</value>
+  </data>
+  <data name="Refunds" xml:space="preserve">
+    <value>Refunds</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>Net sales</value>
+  </data>
+  <data name="TaxIncluded" xml:space="preserve">
+    <value>Tax included</value>
+  </data>
+  <data name="PaidHeading" xml:space="preserve">
+    <value>HOW IT WAS PAID</value>
+  </data>
+  <data name="GivenBack" xml:space="preserve">
+    <value>given back</value>
+  </data>
+  <data name="Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Card" xml:space="preserve">
+    <value>Card</value>
+  </data>
+  <data name="OnAccount" xml:space="preserve">
+    <value>On account</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="AccountsHeading" xml:space="preserve">
+    <value>MONEY FOR CUSTOMER ACCOUNTS</value>
+  </data>
+  <data name="CashiersHeading" xml:space="preserve">
+    <value>SALES PER CASHIER</value>
+  </data>
+  <data name="NotAtTill" xml:space="preserve">
+    <value>Not at the till</value>
+  </data>
+  <data name="ProductsHeading" xml:space="preserve">
+    <value>TOP PRODUCTS</value>
+  </data>
+  <data name="PayInsHeading" xml:space="preserve">
+    <value>PAID IN AND OUT</value>
+  </data>
+  <data name="CashHeading" xml:space="preserve">
+    <value>CASH IN THE DRAWER</value>
+  </data>
+  <data name="OpeningFloat" xml:space="preserve">
+    <value>Opening float</value>
+  </data>
+  <data name="CashSales" xml:space="preserve">
+    <value>Cash sales</value>
+  </data>
+  <data name="CashRefunds" xml:space="preserve">
+    <value>Cash refunds</value>
+  </data>
+  <data name="AccountPayments" xml:space="preserve">
+    <value>Account payments</value>
+  </data>
+  <data name="AccountPayouts" xml:space="preserve">
+    <value>Account pay-outs</value>
+  </data>
+  <data name="PayIns" xml:space="preserve">
+    <value>Paid in</value>
+  </data>
+  <data name="PayOuts" xml:space="preserve">
+    <value>Paid out</value>
+  </data>
+  <data name="Expected" xml:space="preserve">
+    <value>Expected</value>
+  </data>
+  <data name="Counted" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="Difference" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="OutsideHeading" xml:space="preserve">
+    <value>WITH NO SHIFT OPEN BEFORE THIS ONE</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>NOTES</value>
+  </data>
+</root>

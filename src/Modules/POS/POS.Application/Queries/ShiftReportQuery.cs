@@ -32,7 +32,7 @@ public sealed class GetShiftReportQueryHandler(
     PosCashOptions? cashOptions = null)
 {
     public const int TopProductCount = 5;
-    private const string ManageShifts = "cash.session.manage";
+    internal const string ManageShifts = "cash.session.manage";
 
     public async Task<Result<ShiftReportResult>> HandleAsync(GetShiftReportQuery query, CancellationToken cancellationToken = default)
     {

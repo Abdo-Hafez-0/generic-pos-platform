@@ -23,4 +23,15 @@
     <!-- MISS-12b: sales on the customer's account, payments towards it, returns to it (the CustomerAccounts module is optional) -->
     <ProjectReference Include="..\..\CustomerAccounts\CustomerAccounts.Contracts\CustomerAccounts.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- MISS-17b: the end-of-day report's own texts (English, Arabic) -->
+    <EmbeddedResource Update="Printing\ShiftReportText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="ShiftReportText"
+                      StronglyTypedNamespace="POS.Application.Printing"
+                      StronglyTypedFileName="$(IntermediateOutputPath)ShiftReportText.Designer.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="POS.Tests" />
+  </ItemGroup>
 </Project>

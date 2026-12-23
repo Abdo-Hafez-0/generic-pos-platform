@@ -2993,7 +2993,7 @@ FIX-13 decisions (user, 2026-10-09): every screen text in Arabic with right-to-l
     - The screen language lives in the resource classes, not in the thread: use `XText.Culture ?? CurrentUICulture` (as `ProductImportTemplate.Language`) or `UiCulture`. Reading `CurrentUICulture` alone gives the old language after a change in the header.
     - Fixed after MISS-16 (2026-12-22): right-to-left in the accounts workbook, the A4 statement and the two Fiscal windows follows the display language, and the Fiscal windows turn only their content (never the window: see `WindowDirection`). The buttons' hover/pressed colours are style triggers in `Controls.xaml`, not template triggers, so `Button.Primary` and `Button.Checkout` keep their own green; the dark `Brush.CheckoutHover` is #218355 for contrast. Tests: `ButtonColoursTests`, `UiCultureTests`, `ProfitOnRealDesktopTests`.
 
-### MISS-17 - the end-of-day report (in progress)
+### MISS-17 - the end-of-day report (complete)
 
 - **17a (2026-12-22): the figures and the blind count.**
     - `IShiftReports` (CashManagement.Contracts) is implemented by POS: `GetShiftReportQueryHandler` puts `ShiftReportResult` together. CashManagement depends on no other module.
@@ -3001,6 +3001,9 @@ FIX-13 decisions (user, 2026-10-09): every screen text in Arabic with right-to-l
     - Only the till's own drawer (`PosCash:DrawerCode`) carries sales (`HasSales`); another drawer's report has its cash only. `Outside` = card sales and refunds between the previous shift's closing and this opening; none for a drawer's first shift.
     - Closed shift: `cash.session.manage`. Open shift: `cash.expected.view`.
     - `cash.expected.view` (no licence needed) is new: tick it for managers on an existing database. Screens read the open shift through `GetDrawerShiftQueryHandler`, never `GetOpenCashSessionQuery` (that one is for the contract and hides nothing). A refusal that names what the drawer holds goes through `DrawerCash.TooLittleAsync`.
+- **17b (2026-12-23): on screen and paper.**
+    - `ShiftReportSlip` (POS.Application/Printing, texts in `ShiftReportText.resx`) writes the lines once; `ShiftReportOutcome.Page` carries them to the Cash drawer screen and `PrintShiftReportCommandHandler` prints the same ones as a `ReceiptSlip`, without the footer.
+    - `CashDrawerViewModel.Report.cs`: the panel beside the list. After closing it opens and prints; a printer problem goes to the error line and the closing message stays. A printer whose status check fails counts as set up, so its problem is told. Without POS there are no report buttons.
 
 ---
 
@@ -3081,4 +3084,4 @@ Notes:
 
 ---
 
-Last updated: 2026-12-22 - MISS-17a: the figures of a shift, the expected cash hidden while counting; 3568 tests + 8 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-17b, the report on screen and paper. (Before: 2026-12-22 - two display faults fixed (green buttons under the mouse, right-to-left after a language change); 3562 tests + 8 opt-in skipped, 0 warnings. 2026-12-22 - MISS-16c: the import screen; MISS-16 complete; 3558 tests + 8 opt-in skipped, 0 warnings; checked on the real app and in Excel. 2026-12-22 - MISS-16b: the good rows imported in one transaction; 3540 tests. 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)
+Last updated: 2026-12-23 - MISS-17b: the end-of-day report on screen and paper; MISS-17 complete; 3576 tests + 8 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-18, packages. (Before: 2026-12-22 - MISS-17a: the figures of a shift, the expected cash hidden while counting; 3568 tests + 8 opt-in skipped, 0 warnings; checked on the real app. (Before: 2026-12-22 - two display faults fixed (green buttons under the mouse, right-to-left after a language change); 3562 tests + 8 opt-in skipped, 0 warnings. 2026-12-22 - MISS-16c: the import screen; MISS-16 complete; 3558 tests + 8 opt-in skipped, 0 warnings; checked on the real app and in Excel. 2026-12-22 - MISS-16b: the good rows imported in one transaction; 3540 tests. 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)

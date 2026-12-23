@@ -70,6 +70,8 @@
                 </TextBox.InputBindings>
             </TextBox>
             <Button x:Name="ShowDrawerButton" Content="{x:Static res:CashText.Show}" Command="{Binding ShowCommand}" Margin="8,0,0,0"/>
+            <Button x:Name="ReportSoFarButton" Content="{x:Static res:CashText.ReportSoFar}" Command="{Binding ReportSoFarCommand}" Margin="8,0,0,0"
+                    Visibility="{Binding OffersReportSoFar, Converter={StaticResource VisibleWhenTrue}}"/>
         </StackPanel>
 
         <!-- no open shift: open one -->
@@ -97,7 +99,7 @@
                 <DataGrid x:Name="MovementGrid" ItemsSource="{Binding Movements}" IsReadOnly="True" MinHeight="100">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{x:Static res:CashText.Time}" Binding="{Binding TimeText}" Width="140" ElementStyle="{StaticResource Cell}"/>
-                        <DataGridTextColumn Header="{x:Static res:CashText.Kind}" Binding="{Binding KindText}" Width="100" ElementStyle="{StaticResource Cell}"/>
+                        <DataGridTextColumn Header="{x:Static res:CashText.Kind}" Binding="{Binding KindText}" Width="140" ElementStyle="{StaticResource Cell}"/>
                         <DataGridTextColumn Header="{x:Static res:CashText.Reason}" Binding="{Binding Movement.Reason}" Width="*" ElementStyle="{StaticResource Cell}"/>
                         <DataGridTextColumn Header="{x:Static res:CashText.By}" Binding="{Binding Movement.RecordedBy}" Width="90" ElementStyle="{StaticResource Cell}"/>
                         <DataGridTextColumn Header="{x:Static res:CashText.Amount}" Binding="{Binding Movement.SignedAmount, StringFormat=&#x200E;+0.00;&#x200E;-0.00}" Width="90" ElementStyle="{StaticResource Number}"/>
@@ -107,7 +109,7 @@
         </Border>
 
         <!-- what can be done to the open shift -->
-        <ScrollViewer Grid.Row="1" Grid.Column="2" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding HasOpenShift, Converter={StaticResource VisibleWhenTrue}}">
+        <ScrollViewer Grid.Row="1" Grid.Column="2" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowsShiftActions, Converter={StaticResource VisibleWhenTrue}}">
         <StackPanel>
             <Border Style="{StaticResource Box}">
                 <StackPanel>
@@ -149,6 +151,44 @@
         </StackPanel>
         </ScrollViewer>
 
+        <!-- MISS-17b: the report of a shift, line for line as it is printed -->
+        <Border Grid.Row="1" Grid.Column="2" Grid.RowSpan="2" x:Name="ReportPanel" Style="{StaticResource Box}" VerticalAlignment="Top"
+                Visibility="{Binding IsReportOpen, Converter={StaticResource VisibleWhenTrue}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" x:Name="ReportTitleText" Style="{StaticResource Box.Title}" Text="{Binding ReportTitle}"/>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button x:Name="PrintReportButton" Style="{StaticResource Button.Primary}" Content="{x:Static res:CashText.PrintReport}" Command="{Binding PrintReportCommand}" Margin="0,0,8,0"
+                            Visibility="{Binding CanPrintReport, Converter={StaticResource VisibleWhenTrue}}"/>
+                    <Button x:Name="CloseReportButton" Content="{x:Static res:CashText.CloseReport}" Command="{Binding CloseReportCommand}"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" AutomationProperties.Name="{x:Static res:CashText.ReportHeading}">
+                    <ItemsControl x:Name="ReportLinesList" ItemsSource="{Binding ReportLines}" Focusable="False" Margin="0,0,8,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <DockPanel x:Name="Words" Margin="0,2">
+                                        <TextBlock x:Name="Amount" DockPanel.Dock="Right" Text="{Binding Right}" Margin="12,0,0,0" VerticalAlignment="Top"/>
+                                        <TextBlock x:Name="What" Text="{Binding Left}" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                    <Border x:Name="Separator" Height="1" Margin="0,7" Background="{DynamicResource Brush.Line}" Visibility="Collapsed"/>
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Bold}" Value="True">
+                                        <Setter TargetName="What" Property="FontWeight" Value="SemiBold"/>
+                                        <Setter TargetName="Amount" Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Rule}" Value="True">
+                                        <Setter TargetName="Words" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Separator" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
         <!-- recent shifts -->
         <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Box}">
             <DockPanel>
@@ -159,6 +199,15 @@
                         <DataGridTextColumn Header="{x:Static res:CashText.By}" Binding="{Binding Shift.OpenedBy}" Width="*" ElementStyle="{StaticResource Cell}"/>
                         <DataGridTextColumn Header="{x:Static res:CashText.Closed}" Binding="{Binding ClosedText}" Width="150" ElementStyle="{StaticResource Cell}"/>
                         <DataGridTextColumn Header="{x:Static res:CashText.Variance}" Binding="{Binding Shift.Variance, StringFormat=&#x200E;+0.00;&#x200E;-0.00;0.00}" Width="90" ElementStyle="{StaticResource Number}"/>
+                        <DataGridTemplateColumn Width="Auto" MinWidth="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button x:Name="ShiftReportButton" Style="{StaticResource Button.Link}" Content="{x:Static res:CashText.RowReport}" Margin="4,0"
+                                            Command="{Binding DataContext.ShiftReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
+                                            Visibility="{Binding HasReport, Converter={StaticResource VisibleWhenTrue}}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Platform.Application.Abstractions.Authorization;
 using Platform.Presentation.Actions;
 using Platform.Presentation.Mvvm;
+using Tests.Common.Hardware;
 using UI.Tests.Pos;
 
 namespace UI.Tests.Finance;
@@ -98,6 +99,97 @@ public sealed class CashDrawerOnRealDesktopTests
         vm.Counted = Money(79m);
         await Run(vm, vm.CloseCommand);
         Assert.Equal(string.Format(CultureInfo.CurrentCulture, CashText.ShiftClosed, 80m, 79m, -1m), vm.StatusMessage);
+    }
+
+    private sealed class PrinterHost(FakeReceiptPrinter printer) : Client.Host.Hosting.IHostingModule
+    {
+        public void RegisterServices(Microsoft.Extensions.Hosting.HostBuilderContext context, IServiceCollection services)
+            => services.AddSingleton<Platform.Application.Abstractions.Hardware.IReceiptPrinter>(printer);
+    }
+
+    private static CashDrawerViewModel Drawer(OfflineDesktop desktop)
+        => new(new UiActionRunner(desktop.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<UiActionRunner>.Instance), desktop.Services.GetRequiredService<ICurrentUser>());
+
+    private static async Task OpenThenCloseAsync(CashDrawerViewModel vm)
+    {
+        await vm.OnNavigatedToAsync();
+        vm.OpeningFloat = Money(100m);
+        await Run(vm, vm.OpenCommand);
+        vm.Counted = Money(98m);
+        await Run(vm, vm.CloseCommand);
+    }
+
+    [Fact]
+    public async Task Closing_shows_the_report_and_prints_it_and_the_recent_shifts_print_it_again()
+    {
+        var printer = new FakeReceiptPrinter();
+        await using var desktop = await OfflineDesktop.StartAsync(extra: [new PrinterHost(printer)]);
+        var vm = Drawer(desktop);
+        await OpenThenCloseAsync(vm);
+
+        Assert.True(vm.IsReportOpen);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, CashText.ShiftClosed, 100m, 98m, -2m), vm.StatusMessage);
+        var paper = Assert.Single(printer.Printed);
+        Assert.Contains(paper.Slip!.Lines, l => l.Right == "-2.00");
+        Assert.Empty(paper.FooterLines);
+        Assert.Equal(paper.Slip.Lines.Select(l => (l.Left, l.Right)), vm.ReportLines.Select(l => (l.Left, l.Right.Trim('\u200E'))));   // screen and paper agree
+
+        await Run(vm, vm.CloseReportCommand);
+        Assert.False(vm.IsReportOpen);
+        await Run(vm, vm.ShiftReportCommand, Assert.Single(vm.RecentShifts));
+        await Run(vm, vm.PrintReportCommand);
+        Assert.Equal(CashText.ReportPrinted, vm.StatusMessage);
+        Assert.Equal(paper.Slip.Lines, printer.Printed[1].Slip!.Lines);
+    }
+
+    [Fact]
+    public async Task A_printer_problem_never_undoes_the_closing()
+    {
+        var printer = new FakeReceiptPrinter { Mode = FakeMode.Throws };
+        await using var desktop = await OfflineDesktop.StartAsync(extra: [new PrinterHost(printer)]);
+        var vm = Drawer(desktop);
+        await OpenThenCloseAsync(vm);
+
+        Assert.True(vm.HasNoOpenShift);
+        Assert.Equal(-2m, Assert.Single(vm.RecentShifts).Shift.Variance);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, CashText.ShiftClosed, 100m, 98m, -2m), vm.StatusMessage);
+        Assert.StartsWith(string.Format(CultureInfo.CurrentCulture, CashText.ReportNotPrinted, string.Empty), vm.ErrorMessage);
+        Assert.True(vm.IsReportOpen);
+
+        printer.Mode = FakeMode.Works;
+        await Run(vm, vm.PrintReportCommand);
+        Assert.Null(vm.ErrorMessage);
+        Assert.Single(printer.Printed);
+    }
+
+    [Fact]
+    public async Task The_report_so_far_is_for_whoever_sees_the_expected_cash_and_without_a_printer_it_only_shows()
+    {
+        await using (var desktop = await OfflineDesktop.StartAsync(extra: [new PrinterHost(new FakeReceiptPrinter { Mode = FakeMode.NotConfigured })]))
+        {
+            var vm = Drawer(desktop);
+            await vm.OnNavigatedToAsync();
+            Assert.False(vm.OffersReportSoFar);
+            vm.OpeningFloat = Money(100m);
+            await Run(vm, vm.OpenCommand);
+            Assert.Equal((true, true), (vm.OffersReportSoFar, vm.ShowsShiftActions));
+            Assert.False(Assert.Single(vm.RecentShifts).HasReport);
+
+            await Run(vm, vm.ReportSoFarCommand);
+            Assert.Null(vm.ErrorMessage);
+            Assert.Equal((true, false, false), (vm.IsReportOpen, vm.ShowsShiftActions, vm.CanPrintReport));
+            await Run(vm, vm.CloseReportCommand);
+            Assert.True(vm.ShowsShiftActions);
+        }
+
+        await using var till = await OfflineDesktop.StartAsync(extra: [new CashierHost()]);
+        var cashier = Drawer(till);
+        await cashier.OnNavigatedToAsync();
+        cashier.OpeningFloat = Money(100m);
+        await Run(cashier, cashier.OpenCommand);
+        Assert.False(cashier.OffersReportSoFar);
+        Assert.False(cashier.ReportSoFarCommand.CanExecute(null));
     }
 
     [Fact]

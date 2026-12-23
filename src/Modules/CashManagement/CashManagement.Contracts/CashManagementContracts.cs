@@ -89,10 +89,19 @@ namespace CashManagement.Contracts.Models
         public decimal NetTax => SalesTax - RefundsTax;
     }
 
-    public sealed record ShiftReportOutcome(ShiftReportResult? Report, string? ErrorCode, string? ErrorMessage)
+    /// <summary>MISS-17b: one line of the report as it is shown and printed: <see cref="Right"/> (an amount) ends it; <see cref="Rule"/> is a separator.</summary>
+    public sealed record ShiftReportLine(string Left, string Right = "", bool Bold = false, bool Rule = false);
+
+    /// <summary>MISS-17b: the report written out in the language the app is showing - the same lines on screen and on paper.</summary>
+    public sealed record ShiftReportPage(string Title, IReadOnlyList<ShiftReportLine> Lines);
+
+    /// <summary>The report, or why it cannot be read. <paramref name="CanPrint"/>: a receipt printer is set up on this computer.</summary>
+    public sealed record ShiftReportOutcome(ShiftReportResult? Report, string? ErrorCode, string? ErrorMessage, ShiftReportPage? Page = null, bool CanPrint = false)
     {
         public bool IsSuccess => Report is not null;
     }
+
+    public sealed record ShiftReportPrintOutcome(bool IsSuccess, string? ErrorCode, string? ErrorMessage);
 
     /// <summary>
     /// A request to record cash going in or out of an open session. Reason is required for PayIn/PayOut. A reference (type + ID, e.g. "sale" + sale ID)
@@ -147,5 +156,8 @@ namespace CashManagement.Contracts.Interfaces
     public interface IShiftReports
     {
         Task<ShiftReportOutcome> GetAsync(Guid sessionId, CancellationToken cancellationToken = default);
+
+        /// <summary>MISS-17b: prints it on this computer's receipt printer; whoever may read it may print it.</summary>
+        Task<ShiftReportPrintOutcome> PrintAsync(Guid sessionId, CancellationToken cancellationToken = default);
     }
 }

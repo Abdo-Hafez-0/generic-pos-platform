@@ -48,4 +48,25 @@
   <data name="BlindCountHint" xml:space="preserve">
     <value>Count the cash and type what you counted. The difference shows after closing.</value>
   </data>
+  <data name="RowReport" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ReportSoFar" xml:space="preserve">
+    <value>Report so far</value>
+  </data>
+  <data name="ReportHeading" xml:space="preserve">
+    <value>Shift report</value>
+  </data>
+  <data name="PrintReport" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="CloseReport" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ReportPrinted" xml:space="preserve">
+    <value>The report was printed.</value>
+  </data>
+  <data name="ReportNotPrinted" xml:space="preserve">
+    <value>The shift is closed, but its report was not printed: {0}</value>
+  </data>
 </root>

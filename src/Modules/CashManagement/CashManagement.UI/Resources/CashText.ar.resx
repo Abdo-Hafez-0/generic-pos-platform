@@ -118,4 +118,25 @@
   <data name="BlindCountHint" xml:space="preserve">
     <value>عُدّ النقد واكتب ما عددته. يظهر الفرق بعد الإغلاق.</value>
   </data>
+  <data name="RowReport" xml:space="preserve">
+    <value>التقرير</value>
+  </data>
+  <data name="ReportSoFar" xml:space="preserve">
+    <value>التقرير حتى الآن</value>
+  </data>
+  <data name="ReportHeading" xml:space="preserve">
+    <value>تقرير الوردية</value>
+  </data>
+  <data name="PrintReport" xml:space="preserve">
+    <value>طباعة</value>
+  </data>
+  <data name="CloseReport" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="ReportPrinted" xml:space="preserve">
+    <value>تمت طباعة التقرير.</value>
+  </data>
+  <data name="ReportNotPrinted" xml:space="preserve">
+    <value>أُغلقت الوردية، لكن تقريرها لم يُطبع: {0}</value>
+  </data>
 </root>

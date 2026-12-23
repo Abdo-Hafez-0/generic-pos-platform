@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>*** تقرير الوردية ***</value>
+  </data>
+  <data name="TitleSoFar" xml:space="preserve">
+    <value>*** التقرير حتى الآن ***</value>
+  </data>
+  <data name="NotClosed" xml:space="preserve">
+    <value>الوردية لم تُغلق بعد</value>
+  </data>
+  <data name="Drawer" xml:space="preserve">
+    <value>الدرج</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>فُتحت</value>
+  </data>
+  <data name="OpenedBy" xml:space="preserve">
+    <value>فتحها</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>أُغلقت</value>
+  </data>
+  <data name="ClosedBy" xml:space="preserve">
+    <value>أغلقها</value>
+  </data>
+  <data name="AsOf" xml:space="preserve">
+    <value>حتى</value>
+  </data>
+  <data name="SalesHeading" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="Sales" xml:space="preserve">
+    <value>مبيعات</value>
+  </data>
+  <data name="Discounts" xml:space="preserve">
+    <value>الخصومات</value>
+  </data>
+  <data name="Refunds" xml:space="preserve">
+    <value>مرتجعات</value>
+  </data>
+  <data name="NetSales" xml:space="preserve">
+    <value>صافي المبيعات</value>
+  </data>
+  <data name="TaxIncluded" xml:space="preserve">
+    <value>الضريبة المشمولة</value>
+  </data>
+  <data name="PaidHeading" xml:space="preserve">
+    <value>طرق الدفع</value>
+  </data>
+  <data name="GivenBack" xml:space="preserve">
+    <value>مردود</value>
+  </data>
+  <data name="Cash" xml:space="preserve">
+    <value>نقدي</value>
+  </data>
+  <data name="Card" xml:space="preserve">
+    <value>بطاقة</value>
+  </data>
+  <data name="OnAccount" xml:space="preserve">
+    <value>على الحساب</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>أخرى</value>
+  </data>
+  <data name="AccountsHeading" xml:space="preserve">
+    <value>مبالغ حسابات العملاء</value>
+  </data>
+  <data name="CashiersHeading" xml:space="preserve">
+    <value>المبيعات لكل كاشير</value>
+  </data>
+  <data name="NotAtTill" xml:space="preserve">
+    <value>ليست من نقطة البيع</value>
+  </data>
+  <data name="ProductsHeading" xml:space="preserve">
+    <value>الأكثر مبيعًا</value>
+  </data>
+  <data name="PayInsHeading" xml:space="preserve">
+    <value>الإيداع والسحب</value>
+  </data>
+  <data name="CashHeading" xml:space="preserve">
+    <value>النقد في الدرج</value>
+  </data>
+  <data name="OpeningFloat" xml:space="preserve">
+    <value>رصيد الافتتاح</value>
+  </data>
+  <data name="CashSales" xml:space="preserve">
+    <value>مبيعات نقدية</value>
+  </data>
+  <data name="CashRefunds" xml:space="preserve">
+    <value>مرتجعات نقدية</value>
+  </data>
+  <data name="AccountPayments" xml:space="preserve">
+    <value>دفعات الحسابات</value>
+  </data>
+  <data name="AccountPayouts" xml:space="preserve">
+    <value>صرف من الحسابات</value>
+  </data>
+  <data name="PayIns" xml:space="preserve">
+    <value>إيداع</value>
+  </data>
+  <data name="PayOuts" xml:space="preserve">
+    <value>سحب</value>
+  </data>
+  <data name="Expected" xml:space="preserve">
+    <value>المتوقع</value>
+  </data>
+  <data name="Counted" xml:space="preserve">
+    <value>المعدود</value>
+  </data>
+  <data name="Difference" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="OutsideHeading" xml:space="preserve">
+    <value>قبل هذه الوردية دون وردية مفتوحة</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+</root>

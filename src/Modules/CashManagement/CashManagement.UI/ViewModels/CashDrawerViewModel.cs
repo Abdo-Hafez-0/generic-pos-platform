@@ -4,6 +4,7 @@ using System.Windows.Input;
 using CashManagement.Application.Commands;
 using CashManagement.Application.DTOs;
 using CashManagement.Application.Queries;
+using CashManagement.Contracts.Interfaces;
 using CashManagement.Domain.Enums;
 using CashManagement.UI.Resources;
 using Platform.Application.Abstractions.Authorization;
@@ -18,7 +19,7 @@ namespace CashManagement.UI.ViewModels;
 public sealed record MovementRow(DrawerMovementDto Movement, string KindText, string TimeText);
 
 /// <summary>A shift as the recent list shows it.</summary>
-public sealed record ShiftRow(CashSessionSummaryDto Shift, string OpenedText, string ClosedText);
+public sealed record ShiftRow(CashSessionSummaryDto Shift, string OpenedText, string ClosedText, bool HasReport = false);
 
 /// <summary>A manual movement kind the screen offers.</summary>
 public sealed record KindChoice(CashMovementKind Kind, string Name);
@@ -29,7 +30,7 @@ public sealed record KindChoice(CashMovementKind Kind, string Name);
 /// per-action runner; the handlers authorize (cash.session.manage, cash.movement.record). MISS-17: without cash.expected.view the drawer is
 /// counted blind - no balance and no amounts of the till's movements until the shift is closed.
 /// </summary>
-public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
+public sealed partial class CashDrawerViewModel : ViewModelBase, INavigationAware
 {
     private readonly IUiActionRunner _runner;
     private readonly ICurrentUser _currentUser;
@@ -78,6 +79,8 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
             Raise(nameof(HasNoOpenShift));
             Raise(nameof(OpenedText));
             Raise(nameof(SeesExpected));
+            Raise(nameof(OffersReportSoFar));
+            Raise(nameof(ShowsShiftActions));
             Raise(nameof(CountsBlind));
         }
     }
@@ -108,13 +111,16 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
 
         var loaded = await _runner.QueryAsync(async (scope, ct) => (
             Open: await scope.Get<GetDrawerShiftQueryHandler>().HandleAsync(new GetDrawerShiftQuery(drawer), ct),
-            Recent: await scope.Get<ListCashSessionsQueryHandler>().HandleAsync(new ListCashSessionsQuery(drawer, null, 1, 20), ct)), cancellationToken);
+            Recent: await scope.Get<ListCashSessionsQueryHandler>().HandleAsync(new ListCashSessionsQuery(drawer, null, 1, 20), ct),
+            HasReports: scope.Find<IShiftReports>() is not null), cancellationToken);
         if (!Accept(loaded)) return;
 
+        _hasReports = loaded.Value.HasReports;
+        CloseReport();   // it may be of another drawer, or no longer "so far"
         Show(loaded.Value.Open);
         RecentShifts.Clear();
         foreach (var shift in loaded.Value.Recent.Items)
-            RecentShifts.Add(new ShiftRow(shift, LocalTime(shift.OpenedAt), shift.ClosedAt is { } closed ? LocalTime(closed) : string.Empty));
+            RecentShifts.Add(new ShiftRow(shift, LocalTime(shift.OpenedAt), shift.ClosedAt is { } closed ? LocalTime(closed) : string.Empty, _hasReports && shift.ClosedAt is not null));
     }
 
     private async Task OpenAsync()
@@ -165,6 +171,7 @@ public sealed class CashDrawerViewModel : ViewModelBase, INavigationAware
         Counted = CloseNotes = string.Empty;
         await LoadAsync(CancellationToken.None);
         StatusMessage = string.Format(CultureInfo.CurrentCulture, CashText.ShiftClosed, closed.Value.ExpectedAmount, closed.Value.CountedAmount, closed.Value.Variance);
+        if (_hasReports) await ShowReportAfterClosingAsync(session.SessionId);
     }
 
     private void Show(DrawerShiftDto? session)

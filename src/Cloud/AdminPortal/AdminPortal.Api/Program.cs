@@ -84,6 +84,24 @@ admin.MapPost("/licenses", async (HttpContext http, CreateLicenseRequest request
     return r.IsSuccess ? Results.Created($"/api/admin/licenses/{r.Value!.License.LicenseId}", r.Value) : r.Fail();
 });
 
+// MISS-18: licenses by package. The packages and extras are written in Licensing.Contracts.ProductPlans; prices are not kept here.
+admin.MapGet("/plans", () => Results.Ok(LicenseAdminService.ListPlans()));
+
+admin.MapPost("/licenses/plan", async (HttpContext http, CreatePlanLicenseRequest request, LicenseAdminService svc, CancellationToken ct) =>
+{
+    var r = await svc.CreateForPlanAsync(http.Admin(), request, ct);
+    return r.IsSuccess ? Results.Created($"/api/admin/licenses/{r.Value!.License.LicenseId}", r.Value) : r.Fail();
+});
+
+admin.MapPost("/licenses/trial", async (HttpContext http, CreateTrialLicenseRequest request, LicenseAdminService svc, CancellationToken ct) =>
+{
+    var r = await svc.CreateTrialAsync(http.Admin(), request, ct);
+    return r.IsSuccess ? Results.Created($"/api/admin/licenses/{r.Value!.License.LicenseId}", r.Value) : r.Fail();
+});
+
+admin.MapPut("/licenses/{id:guid}/plan", async (HttpContext http, Guid id, SetPlanRequest request, LicenseAdminService svc, CancellationToken ct)
+    => (await svc.SetPlanAsync(http.Admin(), id, request, ct)).ToResult());
+
 admin.MapGet("/licenses", async (LicenseAdminService svc, string? customerId, string? status, int? page, int? pageSize, CancellationToken ct)
     => Results.Ok(await svc.ListAsync(customerId, status, page, pageSize, ct)));
 
@@ -122,6 +140,9 @@ admin.MapPost("/modules", async (HttpContext http, RegisterModuleRequest request
     var r = await svc.RegisterAsync(http.Admin(), request, ct);
     return r.IsSuccess ? Results.Created($"/api/admin/modules/{r.Value!.ModuleId}", r.Value) : r.Fail();
 });
+
+admin.MapPost("/modules/register-product", async (HttpContext http, ModuleRegistryService svc, CancellationToken ct)
+    => (await svc.RegisterProductModulesAsync(http.Admin(), ct)).ToResult());
 
 admin.MapGet("/modules", async (ModuleRegistryService svc, bool? includeRetired, CancellationToken ct)
     => Results.Ok(await svc.ListAsync(includeRetired ?? false, ct)));

@@ -1781,6 +1781,9 @@ AdminPortal.Api - every /api/admin request needs `Authorization: Bearer <admin k
 - POST/GET /customers, GET/PUT /customers/{id}, POST /customers/{id}/deactivate|reactivate
 - POST/GET /licenses (create returns the activation key ONCE), GET /licenses/{id}, POST /licenses/{id}/suspend|reinstate|revoke (optional reason), POST .../extend,
   PUT .../entitlements, POST .../release-installation, POST/DELETE .../backup-token (token returned ONCE), GET /installations
+- By package (MISS-18a): GET /plans; POST /modules/register-product (once, before the first license; safe to repeat); POST /licenses/plan {customerId, plan: till|shop|shop-plus,
+  extras: [e-receipts, cloud-backup], validFrom?, validUntil?} (a year when no dates); POST /licenses/trial {customerId} (everything, 30 days); PUT /licenses/{id}/plan {plan, extras, validUntil?}
+  (same license, so the shop's data stays; a trial becomes a year from now); every license answer carries plan, extras and isTrial. Cloud backup also needs a backup token
 - POST/GET /modules, GET/PUT /modules/{id}, POST /modules/{id}/retire|reactivate
 - POST /packages (body = the signed .gpkg, ?releaseNotes=), GET /packages (targetId, status), GET /packages/{id}, POST /packages/{id}/withdraw|restore
 - GET /backups (licenseId), DELETE /backups/{id}
@@ -3007,7 +3010,13 @@ FIX-13 decisions (user, 2026-10-09): every screen text in Arabic with right-to-l
 
 ---
 
+### MISS-18 - the packages (18a done)
+- **One list**: `Licensing.Contracts/ProductPlans.cs` - Till, Shop, Shop Plus (each holds the one before), the extras e-receipts (fiscal) and cloud backup, `TrialDays`, `Describe` (module list -> package, extras, trial), `SmallestPlanWith` / `ExtraWith` for the app's locked sentence (18b). Called "plan" in code: "package" is an update file. No prices in code.
+- **The signed licence is unchanged**: it lists modules, and a trial carries the feature `trial`. Older licences and hand-made lists go on working (their package is null).
+- **LicenseAdminService**: CreateForPlanAsync, CreateTrialAsync, SetPlanAsync (same licence and installation; a trial ends and becomes a year from now; other features stay); ModuleRegistryService.RegisterProductModulesAsync. ARCH-LIC-020..022 keep the list equal to the modules' manifests: a new module must be put in a package or an extra.
+
 ## Known Issues / Blockers
+- Seen once (2026-12-23), not reproduced in 9 repeats: a Catalog test failed inside EF Core ("The model must be finalized and its runtime dependencies must be initialized") while saving, with three test projects running at once.
 
 None blocking. Stage 13 and Part A (FIX-01..FIX-15) are complete; MISS-04 (client backup, 04a..04f) is complete.
 Arabic translations are drafts until reviewed by a native speaker (FIX-13c Summary lists the terms to check).
@@ -3084,4 +3093,4 @@ Notes:
 
 ---
 
-Last updated: 2026-12-23 - MISS-17b: the end-of-day report on screen and paper; MISS-17 complete; 3576 tests + 8 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-18, packages. (Before: 2026-12-22 - MISS-17a: the figures of a shift, the expected cash hidden while counting; 3568 tests + 8 opt-in skipped, 0 warnings; checked on the real app. (Before: 2026-12-22 - two display faults fixed (green buttons under the mouse, right-to-left after a language change); 3562 tests + 8 opt-in skipped, 0 warnings. 2026-12-22 - MISS-16c: the import screen; MISS-16 complete; 3558 tests + 8 opt-in skipped, 0 warnings; checked on the real app and in Excel. 2026-12-22 - MISS-16b: the good rows imported in one transaction; 3540 tests. 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)
+Last updated: 2026-12-23 - MISS-18a: the packages on the vendor's side; 3587 tests + 8 opt-in skipped, 0 warnings; tried on the real servers. Next: MISS-18b, the packages in the app. (Before: 2026-12-23 - MISS-17b: the end-of-day report on screen and paper; MISS-17 complete; 3576 tests + 8 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-18, packages. (Before: 2026-12-22 - MISS-17a: the figures of a shift, the expected cash hidden while counting; 3568 tests + 8 opt-in skipped, 0 warnings; checked on the real app. (Before: 2026-12-22 - two display faults fixed (green buttons under the mouse, right-to-left after a language change); 3562 tests + 8 opt-in skipped, 0 warnings. 2026-12-22 - MISS-16c: the import screen; MISS-16 complete; 3558 tests + 8 opt-in skipped, 0 warnings; checked on the real app and in Excel. 2026-12-22 - MISS-16b: the good rows imported in one transaction; 3540 tests. 2026-12-22 - MISS-16a: product files read and checked; 3527 tests. 2026-12-21 - MISS-15b: the label offer right after a purchase order is received; MISS-15 complete; 3473 tests + 6 opt-in skipped, 0 warnings; checked on the real app. Next: MISS-16 import products from Excel / CSV.)

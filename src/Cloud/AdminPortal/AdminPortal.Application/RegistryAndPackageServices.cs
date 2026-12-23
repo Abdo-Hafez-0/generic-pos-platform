@@ -1,5 +1,6 @@
 using Cloud.Contracts;
 using Cloud.Contracts.Admin;
+using Licensing.Contracts;
 using UpdateServer.Application;
 using Updates.Contracts;
 using Updates.Package;
@@ -65,6 +66,27 @@ public sealed class ModuleRegistryService(
         await registry.AddAsync(module, cancellationToken);
         await audit.RecordAsync(actor, "module.register", "module", id, $"Registered module '{id}' ({category}).", cancellationToken);
         return ServiceResult<ModuleDto>.Ok(module.ToDto([]));
+    }
+
+    /// <summary>
+    /// MISS-18: registers every module the product is sold with that is not registered yet, so licenses can be made by package. Modules
+    /// already there are left as they are (also retired ones). Safe to repeat; returns the ones it added.
+    /// </summary>
+    public async Task<ServiceResult<IReadOnlyList<ModuleDto>>> RegisterProductModulesAsync(AdminActor actor, CancellationToken cancellationToken = default)
+    {
+        var known = (await registry.FindManyAsync(ProductPlans.Modules.Select(m => m.Id).ToList(), cancellationToken)).Select(m => m.ModuleId).ToHashSet(StringComparer.Ordinal);
+        var added = new List<ModuleDto>();
+        foreach (var module in ProductPlans.Modules.Where(m => !known.Contains(m.Id)))
+        {
+            var category = ProductPlans.Till.Modules.Contains(module.Id) ? ModuleCategory.Standard : ModuleCategory.Optional;
+            var registered = await RegisterAsync(actor, new RegisterModuleRequest(module.Id, module.Name, null, category.ToString()), cancellationToken);
+            if (!registered.IsSuccess)
+                return ServiceResult<IReadOnlyList<ModuleDto>>.From(registered.Error!);
+
+            added.Add(registered.Value!);
+        }
+
+        return ServiceResult<IReadOnlyList<ModuleDto>>.Ok(added);
     }
 
     public async Task<ServiceResult<ModuleDto>> UpdateAsync(AdminActor actor, string moduleId, UpdateModuleRequest request, CancellationToken cancellationToken = default)

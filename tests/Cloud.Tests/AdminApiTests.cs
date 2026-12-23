@@ -218,6 +218,32 @@ public sealed class AdminApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Licenses_ByPackage_FromTheTrialToAPaidPackage_OverHttp()
+    {
+        var customer = await CreateCustomer();
+        await (await _admin.PostAsync("/api/admin/modules/register-product", null)).Json<List<ModuleDto>>(HttpStatusCode.OK);
+
+        var plans = await _admin.GetFromJsonAsync<PlanListDto>("/api/admin/plans");
+        Assert.Equal(["till", "shop", "shop-plus"], plans!.Plans.Select(p => p.Id));
+
+        var trial = await (await _admin.PostAsJsonAsync("/api/admin/licenses/trial", new { customerId = customer.Id.ToString() }))
+            .Json<CreateLicenseResponse>(HttpStatusCode.Created);
+        Assert.True(trial.License.IsTrial);
+
+        var paid = await (await _admin.PutAsJsonAsync($"/api/admin/licenses/{trial.License.LicenseId}/plan", new { plan = "till", extras = new[] { "e-receipts" } }))
+            .Json<LicenseDto>(HttpStatusCode.OK);
+        Assert.Equal(("till", false), (paid.Plan, paid.IsTrial));
+        Assert.Equal(["e-receipts"], paid.Extras);
+
+        var bought = await (await _admin.PostAsJsonAsync("/api/admin/licenses/plan", new { customerId = customer.Id.ToString(), plan = "shop" }))
+            .Json<CreateLicenseResponse>(HttpStatusCode.Created);
+        Assert.Equal("shop", bought.License.Plan);
+
+        var unknown = await _admin.PostAsJsonAsync("/api/admin/licenses/plan", new { customerId = customer.Id.ToString(), plan = "gold" });
+        Assert.Equal(CloudErrorCodes.Validation, (await unknown.Error(HttpStatusCode.BadRequest)).Code);
+    }
+
+    [Fact]
     public async Task Licenses_ForUnknownCustomersOrModules_AreRejected()
     {
         var customer = await CreateCustomer();

@@ -15,11 +15,34 @@ public sealed record LicenseDto(
     DateTimeOffset ValidFrom, DateTimeOffset ValidUntil,
     IReadOnlyList<string> Modules, IReadOnlyList<string> Features,
     Guid? InstallationId, DateTimeOffset? ActivatedAt, DateTimeOffset? LastIssuedAt,
-    int Version, bool HasBackupAccess);
+    int Version, bool HasBackupAccess,
+    string? Plan = null, IReadOnlyList<string>? Extras = null, bool IsTrial = false);
 
 public sealed record CreateLicenseRequest(
     string CustomerId, string ProductId, DateTimeOffset ValidFrom, DateTimeOffset ValidUntil,
     IReadOnlyList<string>? Modules, IReadOnlyList<string>? Features);
+
+/// <summary>
+/// MISS-18: a paid license for a package ("till", "shop", "shop-plus") and extras ("e-receipts", "cloud-backup"). Without dates it starts
+/// now and runs for a year. Without a product it is for Matjar itself.
+/// </summary>
+public sealed record CreatePlanLicenseRequest(
+    string CustomerId, string Plan, IReadOnlyList<string>? Extras = null,
+    DateTimeOffset? ValidFrom = null, DateTimeOffset? ValidUntil = null, string? ProductId = null);
+
+/// <summary>MISS-18: a trial license: every module for 30 days from now.</summary>
+public sealed record CreateTrialLicenseRequest(string CustomerId, string? ProductId = null);
+
+/// <summary>
+/// MISS-18: puts a license on a package. The same license stays, so the shop's data does too. <paramref name="ValidUntil"/> moves the
+/// expiry later; without it a trial becomes a year from now and a paid license keeps its expiry.
+/// </summary>
+public sealed record SetPlanRequest(string Plan, IReadOnlyList<string>? Extras = null, DateTimeOffset? ValidUntil = null);
+
+public sealed record PlanDto(string Id, string Name, IReadOnlyList<string> Modules);
+
+/// <summary>What can be sold: the packages, smallest first, and the extras.</summary>
+public sealed record PlanListDto(IReadOnlyList<PlanDto> Plans, IReadOnlyList<PlanDto> Extras, int TrialDays);
 
 /// <summary>The activation key is returned ONCE, at creation. The server keeps only its hash.</summary>
 public sealed record CreateLicenseResponse(LicenseDto License, string ActivationKey);

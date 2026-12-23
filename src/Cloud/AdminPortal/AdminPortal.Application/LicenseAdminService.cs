@@ -23,6 +23,9 @@ public sealed class LicenseAdminService(
 {
     public const int MaxTextLength = 100;
 
+    /// <summary>The product a plan or trial license is for when the request names none.</summary>
+    public const string DefaultProductId = "genericpos";
+
     public async Task<ServiceResult<CreateLicenseResponse>> CreateAsync(AdminActor actor, CreateLicenseRequest request, CancellationToken cancellationToken = default)
     {
         if (request is null)
@@ -72,9 +75,41 @@ public sealed class LicenseAdminService(
 
         await licenses.AddAsync(record, cancellationToken);
         await audit.RecordAsync(actor, "license.create", "license", record.LicenseId.ToString(),
-            $"Created license for customer '{customer.Name}' (product '{record.ProductId}', until {record.ValidUntil:O}).", cancellationToken);
+            $"Created license for customer '{customer.Name}' (product '{record.ProductId}', package {PlanText(record)}, until {record.ValidUntil:O}).", cancellationToken);
 
         return ServiceResult<CreateLicenseResponse>.Ok(new CreateLicenseResponse(ToDto(record, false), activationKey));
+    }
+
+    /// <summary>The packages and extras on sale (MISS-18).</summary>
+    public static PlanListDto ListPlans() => new(
+        ProductPlans.Plans.Select(p => new PlanDto(p.Id, p.Name, p.Modules)).ToList(),
+        ProductPlans.Extras.Select(e => new PlanDto(e.Id, e.Name, e.Modules)).ToList(),
+        ProductPlans.TrialDays);
+
+    /// <summary>A paid license for a package and its extras: a year from now unless the request says otherwise.</summary>
+    public async Task<ServiceResult<CreateLicenseResponse>> CreateForPlanAsync(AdminActor actor, CreatePlanLicenseRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request is null)
+            return ServiceResult<CreateLicenseResponse>.Fail(CloudErrorCodes.Validation, "A request body is required.");
+
+        if (!TryResolvePlan(request.Plan, request.Extras, out var modules, out var error))
+            return ServiceResult<CreateLicenseResponse>.Fail(CloudErrorCodes.Validation, error!);
+
+        var from = request.ValidFrom ?? timeProvider.GetUtcNow();
+        return await CreateAsync(actor, new CreateLicenseRequest(
+            request.CustomerId, request.ProductId ?? DefaultProductId, from, request.ValidUntil ?? from.AddYears(1), modules, []), cancellationToken);
+    }
+
+    /// <summary>A trial: everything on sale, for <see cref="ProductPlans.TrialDays"/> days from now.</summary>
+    public async Task<ServiceResult<CreateLicenseResponse>> CreateTrialAsync(AdminActor actor, CreateTrialLicenseRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request is null)
+            return ServiceResult<CreateLicenseResponse>.Fail(CloudErrorCodes.Validation, "A request body is required.");
+
+        var now = timeProvider.GetUtcNow();
+        return await CreateAsync(actor, new CreateLicenseRequest(
+            request.CustomerId, request.ProductId ?? DefaultProductId, now, now.AddDays(ProductPlans.TrialDays),
+            ProductPlans.ModulesOf(ProductPlans.ShopPlus, ProductPlans.Extras), [ProductPlans.TrialFeature]), cancellationToken);
     }
 
     public async Task<ServiceResult<LicenseDto>> GetAsync(Guid licenseId, CancellationToken cancellationToken = default)
@@ -167,6 +202,42 @@ public sealed class LicenseAdminService(
         });
     }
 
+    /// <summary>
+    /// Puts the license on a package: its modules are replaced, a trial ends, other features stay. The customer gets it at the next
+    /// renewal, on the same installation and with the same data.
+    /// </summary>
+    public async Task<ServiceResult<LicenseDto>> SetPlanAsync(AdminActor actor, Guid licenseId, SetPlanRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request is null)
+            return ServiceResult<LicenseDto>.Fail(CloudErrorCodes.Validation, "A request body is required.");
+
+        if (!TryResolvePlan(request.Plan, request.Extras, out var modules, out var error))
+            return ServiceResult<LicenseDto>.Fail(CloudErrorCodes.Validation, error!);
+
+        var existing = await licenses.FindByIdAsync(licenseId, cancellationToken);
+        if (existing is null)
+            return NotFound();
+
+        var unregistered = await UnregisteredModulesAsync(modules.Except(existing.Modules, StringComparer.Ordinal).ToList(), cancellationToken);
+        if (unregistered is not null)
+            return ServiceResult<LicenseDto>.Fail(CloudErrorCodes.Validation, unregistered);
+
+        return await MutateAsync(actor, licenseId, "license.plan", cancellationToken, record =>
+        {
+            if (record.Status == LicenseStatusClaim.Revoked) return ("A revoked license cannot be changed.", CloudErrorCodes.InvalidState, null);
+
+            var wasTrial = ProductPlans.Describe(record.Modules, record.Features).IsTrial;
+            var until = request.ValidUntil ?? (wasTrial ? timeProvider.GetUtcNow().AddYears(1) : record.ValidUntil);
+            if (request.ValidUntil is not null && (until <= record.ValidUntil || until <= timeProvider.GetUtcNow()))
+                return ("The new expiry must be later than the current one and in the future.", CloudErrorCodes.Validation, null);
+
+            record.Modules = modules;
+            record.Features = record.Features.Where(f => !string.Equals(f, ProductPlans.TrialFeature, StringComparison.OrdinalIgnoreCase)).ToList();
+            record.ValidUntil = until;
+            return (null, null, $"{(wasTrial ? "Trial ended; package" : "Package")} set to {PlanText(record)}, until {until:O}.");
+        });
+    }
+
     /// <summary>Unbinds the license from its installation so another installation can activate it (transfer / reinstall).</summary>
     public Task<ServiceResult<LicenseDto>> ReleaseInstallationAsync(AdminActor actor, Guid licenseId, CancellationToken cancellationToken = default)
         => MutateAsync(actor, licenseId, "license.release-installation", cancellationToken, record =>
@@ -240,6 +311,41 @@ public sealed class LicenseAdminService(
         return ServiceResult<LicenseDto>.Ok(await ToDtoAsync(record, cancellationToken));
     }
 
+    private static bool TryResolvePlan(string? planId, IReadOnlyList<string>? extraIds, out IReadOnlyList<string> modules, out string? error)
+    {
+        modules = [];
+        error = null;
+
+        var plan = ProductPlans.FindPlan(planId);
+        if (plan is null)
+        {
+            error = $"'{planId}' is not a package. The packages are: {string.Join(", ", ProductPlans.Plans.Select(p => p.Id))}.";
+            return false;
+        }
+
+        var extras = new List<ProductExtra>();
+        foreach (var id in extraIds ?? [])
+        {
+            if (ProductPlans.FindExtra(id) is not { } extra)
+            {
+                error = $"'{id}' is not an extra. The extras are: {string.Join(", ", ProductPlans.Extras.Select(e => e.Id))}.";
+                return false;
+            }
+
+            extras.Add(extra);
+        }
+
+        modules = ProductPlans.ModulesOf(plan, extras);
+        return true;
+    }
+
+    /// <summary>"Shop + E-receipts", "Trial", or "special" for a list of modules made up by hand.</summary>
+    private static string PlanText(LicenseRecord record)
+    {
+        var summary = ProductPlans.Describe(record.Modules, record.Features);
+        return summary.IsTrial ? "Trial" : summary.Plan is null ? "special" : string.Join(" + ", summary.Extras.Select(e => e.Name).Prepend(summary.Plan.Name));
+    }
+
     private async Task<string?> UnregisteredModulesAsync(IReadOnlyCollection<string> moduleIds, CancellationToken cancellationToken)
     {
         if (moduleIds.Count == 0) return null;
@@ -293,8 +399,12 @@ public sealed class LicenseAdminService(
         => ToDto(record, await backupAccess.HasTokenAsync(record.LicenseId, cancellationToken));
 
     private static LicenseDto ToDto(LicenseRecord r, bool hasBackupAccess)
-        => new(r.LicenseId, r.CustomerId, r.ProductId, r.Status.ToString(), r.ValidFrom, r.ValidUntil,
-            r.Modules, r.Features, r.InstallationId, r.ActivatedAt, r.LastIssuedAt, r.Version, hasBackupAccess);
+    {
+        var plan = ProductPlans.Describe(r.Modules, r.Features);
+        return new(r.LicenseId, r.CustomerId, r.ProductId, r.Status.ToString(), r.ValidFrom, r.ValidUntil,
+            r.Modules, r.Features, r.InstallationId, r.ActivatedAt, r.LastIssuedAt, r.Version, hasBackupAccess,
+            plan.Plan?.Id, plan.Extras.Select(e => e.Id).ToList(), plan.IsTrial);
+    }
 
     private static ServiceResult<LicenseDto> NotFound()
         => ServiceResult<LicenseDto>.Fail(CloudErrorCodes.NotFound, "Unknown license.");

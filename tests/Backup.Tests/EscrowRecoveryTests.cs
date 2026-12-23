@@ -83,7 +83,8 @@ public sealed class EscrowRecoveryTests : IDisposable
         for (var i = start; i < end; i += 7)
         {
             if (char.IsWhiteSpace(text[i])) continue;
-            var changed = text[..i] + (text[i] == 'A' ? 'B' : 'A') + text[(i + 1)..];
+            // a real change: the check digits read the same in capitals, so an 'a' never becomes 'A' (nor 'A' a 'B', whose last bits may be unused)
+            var changed = text[..i] + (text[i] is 'A' or 'a' ? '9' : 'A') + text[(i + 1)..];
             Assert.False(EscrowRecovery.TryReadRequest(changed, out _, out var problem), $"changed at {i}");
             Assert.Equal(RecoveryTextProblem.Damaged, problem);
         }

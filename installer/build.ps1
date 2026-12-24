@@ -10,12 +10,15 @@ Windows user without the administrator password. It can never touch an installed
 #>
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-    [string]$Output = (Join-Path $PSScriptRoot '..\artifacts\installer'),
+    [string]$Output,
     [string]$InnoSetup = 'C:\Program Files\Inno Setup 7',
-    [string]$VendorKeys = (Join-Path $PSScriptRoot 'vendor-keys.json'),
+    [string]$VendorKeys,
     [ValidatePattern('^[A-Za-z0-9]*$')][string]$Test = ''
 )
 $ErrorActionPreference = 'Stop'
+# Set here and not in param(): there, Windows PowerShell can still have the folder of the user's profile script in $PSScriptRoot.
+if (-not $VendorKeys) { $VendorKeys = Join-Path $PSScriptRoot 'vendor-keys.json' }
+if (-not $Output) { $Output = Join-Path $PSScriptRoot '..\artifacts\installer' }
 $repo = Split-Path $PSScriptRoot -Parent
 $iscc = Join-Path $InnoSetup 'ISCC.exe'
 if (-not (Test-Path $iscc)) { throw "Inno Setup was not found in '$InnoSetup' (-InnoSetup <folder>)." }

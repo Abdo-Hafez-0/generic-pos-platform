@@ -13,9 +13,12 @@ and belongs in the source code. A key that is there already is left alone, so ru
 param(
     [Parameter(Mandatory)][string]$PrivateFolder,
     [ValidatePattern('^[A-Za-z0-9._-]{1,40}$')][string]$Name = (Get-Date -Format 'yyyy'),
-    [string]$VendorKeys = (Join-Path $PSScriptRoot 'vendor-keys.json')
+    [string]$VendorKeys
 )
 $ErrorActionPreference = 'Stop'
+# Set here and not in param(): there, Windows PowerShell can still have the folder of the user's profile script in $PSScriptRoot.
+if (-not $VendorKeys) { $VendorKeys = Join-Path $PSScriptRoot 'vendor-keys.json' }
+$VendorKeys = (Resolve-Path $VendorKeys).Path
 $tools = Join-Path (Split-Path $PSScriptRoot -Parent) 'tools'
 foreach ($tool in 'VendorKeys', 'BackupEscrowRecovery') {
     dotnet build (Join-Path $tools $tool) -c Release -nologo -v q | Out-Host

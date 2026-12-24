@@ -24,6 +24,8 @@ public sealed class FiscalShellNotice(IUiActionRunner runner) : IShellNoticeProv
     /// <summary>"Electronic receipts: 2 could not be made, 1 refused by the tax authority, 4 waiting more than 6 hours".</summary>
     public static string Describe(Fiscal.Application.DTOs.FiscalAlertsDto alerts)
     {
+        if (alerts is { ExtraNotBought: true, HasProblems: false }) return FiscalText.NoticeExtraNotBought;
+
         var parts = new List<string>();
         if (alerts.NotBuilt > 0) parts.Add(string.Format(CultureInfo.CurrentCulture, FiscalText.NoticeNotBuilt, alerts.NotBuilt));
         if (alerts.Rejected > 0) parts.Add(string.Format(CultureInfo.CurrentCulture, FiscalText.NoticeRejected, alerts.Rejected));
@@ -35,6 +37,6 @@ public sealed class FiscalShellNotice(IUiActionRunner runner) : IShellNoticeProv
         if (alerts.CertificateExpiresAt is { } expires)   // MISS-11d-3 (owner's decision: from 30 days before)
             parts.Add(string.Format(CultureInfo.CurrentCulture, expires <= DateTime.UtcNow ? FiscalText.NoticeCertificateExpired : FiscalText.NoticeCertificateExpiring,
                 DateTime.SpecifyKind(expires, DateTimeKind.Utc).ToLocalTime().ToString("d", CultureInfo.CurrentCulture)));
-        return FiscalText.NoticePrefix + " " + string.Join(FiscalText.ListSeparator, parts);
+        return (alerts.ExtraNotBought ? FiscalText.NoticePrefixNotBought : FiscalText.NoticePrefix) + " " + string.Join(FiscalText.ListSeparator, parts);
     }
 }

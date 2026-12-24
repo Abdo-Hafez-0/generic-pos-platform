@@ -219,6 +219,18 @@ public sealed class FiscalOnRealDesktopTests
     }
 
     [Fact]
+    public void Without_the_extra_the_status_bar_says_so_with_or_without_other_problems()
+    {
+        var quiet = new Fiscal.Application.DTOs.FiscalAlertsDto(0, 0, 0, 0, 6) { ExtraNotBought = true };
+        Assert.True(quiet.NeedsAttention);
+        Assert.Equal(FiscalText.NoticeExtraNotBought, Fiscal.UI.Screens.FiscalShellNotice.Describe(quiet));
+
+        var late = Fiscal.UI.Screens.FiscalShellNotice.Describe(quiet with { Late = 2 });
+        Assert.StartsWith(FiscalText.NoticePrefixNotBought, late);
+        Assert.Contains(string.Format(FiscalText.NoticeLate, 2), late);
+    }
+
+    [Fact]
     public void The_status_bar_names_the_missing_codes()
     {
         var text = Fiscal.UI.Screens.FiscalShellNotice.Describe(new Fiscal.Application.DTOs.FiscalAlertsDto(0, 0, 0, 0, 6, 3, 1, 2));

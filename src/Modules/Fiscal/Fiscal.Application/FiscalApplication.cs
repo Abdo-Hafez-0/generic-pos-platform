@@ -363,7 +363,15 @@ namespace Fiscal.Application.DTOs
         /// <summary>MISS-11d-3: when the till's certificate expires, given only within the managers' warning (30 days) or after it.</summary>
         public DateTime? CertificateExpiresAt { get; init; }
 
-        public bool NeedsAttention => NotBuilt > 0 || Rejected > 0 || OverLimit > 0 || Late > 0 || MissingProductCodes + MissingUnitCodes + MissingTaxCodes > 0
+        /// <summary>
+        /// MISS-18 (owner, 2026-12-24: keep sending and warn): receipts set up in the trial go on being made and sent although the shop's
+        /// package does not include the e-receipts extra - always worth a warning, because nobody can open the screen to follow them.
+        /// </summary>
+        public bool ExtraNotBought { get; init; }
+
+        public bool NeedsAttention => ExtraNotBought || HasProblems;
+
+        public bool HasProblems => NotBuilt > 0 || Rejected > 0 || OverLimit > 0 || Late > 0 || MissingProductCodes + MissingUnitCodes + MissingTaxCodes > 0
             || CertificateExpiresAt is not null;
     }
 
@@ -752,13 +760,18 @@ namespace Fiscal.Application.Queries
 
     public sealed record GetFiscalAlertsQuery;
 
-    /// <summary>MISS-11a-3: the alert counts for the Fiscal screen and the status bar (fiscal.manage); null when receipts are off.</summary>
+    /// <summary>
+    /// MISS-11a-3: the alert counts for the Fiscal screen and the status bar (fiscal.manage); null when receipts are off. MISS-18: outside the
+    /// shop's package the same people still get them (the permission alone decides), marked <see cref="FiscalAlertsDto.ExtraNotBought"/>.
+    /// </summary>
     public sealed class GetFiscalAlertsQueryHandler(FiscalAlertsReader alerts, IAuthorizationService authorization, FiscalWarningOptions? options = null,
-        IFiscalSetupRepository? setup = null, Fiscal.Application.Abstractions.FiscalCodeBook? codeBook = null, TimeProvider? timeProvider = null)
+        IFiscalSetupRepository? setup = null, Fiscal.Application.Abstractions.FiscalCodeBook? codeBook = null, TimeProvider? timeProvider = null,
+        IUnattendedWorkGate? package = null, ICurrentUser? currentUser = null, IPermissionProvider? permissions = null)
     {
         public async Task<Result<FiscalAlertsDto?>> HandleAsync(GetFiscalAlertsQuery query, CancellationToken cancellationToken = default)
         {
-            var allowed = await authorization.AuthorizeAsync(FiscalCapabilities.Manage, cancellationToken);
+            var leftOut = package?.IsLeftOut(FiscalCapabilities.Module) == true;
+            var allowed = leftOut ? await HoldsPermissionAsync(cancellationToken) : await authorization.AuthorizeAsync(FiscalCapabilities.Manage, cancellationToken);
             if (allowed.IsFailure) return Result.Failure<FiscalAlertsDto?>(allowed.Error);
 
             var counts = await alerts.ReadAsync(cancellationToken);
@@ -776,8 +789,16 @@ namespace Fiscal.Application.Queries
                 limits.ManagerHours, missing?.MissingProducts ?? 0, missing?.MissingUnits ?? 0, missing?.MissingTaxRates ?? 0, counts.Late)
             {
                 CertificateExpiresAt = expiring,
+                ExtraNotBought = leftOut,
             });
         }
+
+        /// <summary>Without the license half of the check, and without a refusal in the audit log each time the status bar asks.</summary>
+        private async Task<Result> HoldsPermissionAsync(CancellationToken cancellationToken)
+            => currentUser is { IsAuthenticated: true } && permissions is not null
+               && (await permissions.GetPermissionsAsync(currentUser.UserId, cancellationToken)).Contains(FiscalCapabilities.Manage, StringComparer.OrdinalIgnoreCase)
+                ? Result.Success()
+                : Result.Failure(SecurityErrors.Forbidden(FiscalCapabilities.Manage));
     }
 
     /// <summary>MISS-11a-3: when documents have waited too long (section "Fiscal:Warnings").</summary>

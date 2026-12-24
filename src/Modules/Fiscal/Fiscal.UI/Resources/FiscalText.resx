@@ -253,6 +253,8 @@
   <data name="RowBuildAndSend" xml:space="preserve"><value>Build and send</value></data>
   <data name="Corrected" xml:space="preserve"><value>The receipt was corrected.</value></data>
   <data name="BuiltAgain" xml:space="preserve"><value>The receipt was built.</value></data>
+  <data name="NoticePrefixNotBought" xml:space="preserve"><value>Electronic receipts (this extra is not in your package - ask your vendor to add it):</value></data>
+  <data name="NoticeExtraNotBought" xml:space="preserve"><value>Electronic receipts are still being sent, but this extra is not in your package: ask your vendor to add it</value></data>
   <data name="NoticeLate" xml:space="preserve"><value>{0} late</value></data>
   <data name="SellerIdType" xml:space="preserve"><value>Identification type</value></data>
   <data name="SellerId" xml:space="preserve"><value>Shop's identification number</value></data>

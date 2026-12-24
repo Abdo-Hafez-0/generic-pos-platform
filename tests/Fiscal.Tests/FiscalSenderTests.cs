@@ -187,4 +187,67 @@ public sealed class FiscalSenderTests
         Assert.True((await db.InScopeAsync(sp => sp.GetRequiredService<GetFiscalAlertsQueryHandler>().HandleAsync(new GetFiscalAlertsQuery()))).IsFailure);
         Assert.All(authorization.Asked, c => Assert.Equal(FiscalCapabilities.Manage, c));
     }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Outside_the_package_receipts_are_still_sent_and_only_those_who_manage_them_are_warned(bool manages, bool warned)
+    {
+        var gate = new Package();
+        await using var db = await DatabaseAsync(s =>
+        {
+            s.AddSingleton<IUnattendedWorkGate>(gate);
+            s.AddSingleton<ICurrentUser>(new Someone());
+            s.AddSingleton<IPermissionProvider>(new Permissions(manages ? [FiscalCapabilities.Manage] : ["pos.sale.create"]));
+        });
+        await SwitchOnEgyptAsync(db);   // during the trial
+        Assert.False((await AlertsAsync(db)).Value!.NeedsAttention);
+
+        gate.LeftOut = true;            // the shop took a package without the extra
+        await SellAsync(db);
+        Assert.Equal(1, (await RoundAsync(db)).Accepted);
+
+        var alerts = await AlertsAsync(db);
+        Assert.Equal(warned, alerts.IsSuccess);
+        if (warned) Assert.Equal((true, true, false), (alerts.Value!.ExtraNotBought, alerts.Value.NeedsAttention, alerts.Value.HasProblems));
+    }
+
+    [Fact]
+    public async Task Outside_the_package_a_shop_that_never_switched_receipts_on_is_not_warned()
+    {
+        await using var db = await DatabaseAsync(s =>
+        {
+            s.AddSingleton<IUnattendedWorkGate>(new Package { LeftOut = true });
+            s.AddSingleton<ICurrentUser>(new Someone());
+            s.AddSingleton<IPermissionProvider>(new Permissions([FiscalCapabilities.Manage]));
+        });
+
+        var alerts = await AlertsAsync(db);
+        Assert.True(alerts.IsSuccess);
+        Assert.Null(alerts.Value);
+    }
+
+    private static Task<Platform.Core.Results.Result<Fiscal.Application.DTOs.FiscalAlertsDto?>> AlertsAsync(TestModuleDatabase<FiscalDbContext> db)
+        => db.InScopeAsync(sp => sp.GetRequiredService<GetFiscalAlertsQueryHandler>().HandleAsync(new GetFiscalAlertsQuery()));
+
+    private sealed class Package : IUnattendedWorkGate
+    {
+        public bool LeftOut { get; set; }
+        public bool IsLicensed(string capability) => !LeftOut;
+        public bool IsLeftOut(string module) => LeftOut && module == FiscalCapabilities.Module;
+    }
+
+    private sealed class Someone : ICurrentUser
+    {
+        public bool IsAuthenticated => true;
+        public Guid UserId { get; } = Guid.NewGuid();
+        public string UserName => "ann";
+        public string DisplayName => "Ann";
+    }
+
+    private sealed class Permissions(string[] held) : IPermissionProvider
+    {
+        public Task<IReadOnlyCollection<string>> GetPermissionsAsync(Guid userId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyCollection<string>>(held);
+    }
 }

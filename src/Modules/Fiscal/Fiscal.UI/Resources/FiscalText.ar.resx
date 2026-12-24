@@ -253,6 +253,8 @@
   <data name="RowBuildAndSend" xml:space="preserve"><value>إنشاء وإرسال</value></data>
   <data name="Corrected" xml:space="preserve"><value>تم تصحيح الإيصال.</value></data>
   <data name="BuiltAgain" xml:space="preserve"><value>تم إنشاء الإيصال.</value></data>
+  <data name="NoticePrefixNotBought" xml:space="preserve"><value>الإيصالات الإلكترونية (هذه الإضافة ليست ضمن باقتك - اطلبها من المورّد):</value></data>
+  <data name="NoticeExtraNotBought" xml:space="preserve"><value>ما زالت الإيصالات الإلكترونية تُرسل، لكن هذه الإضافة ليست ضمن باقتك: اطلبها من المورّد</value></data>
   <data name="NoticeLate" xml:space="preserve"><value>{0} متأخر</value></data>
   <data name="SellerIdType" xml:space="preserve"><value>نوع الهوية</value></data>
   <data name="SellerId" xml:space="preserve"><value>رقم هوية المنشأة</value></data>

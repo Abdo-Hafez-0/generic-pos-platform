@@ -27,6 +27,10 @@ namespace Platform.Presentation.Screens;
 /// MISS-10b: the <see cref="ScreenRequests"/> kinds this screen handles (its view model implements <see cref="IScreenRequestHandler"/>);
 /// another module's screen asks for them through <see cref="IShellNavigation.OpenForAsync"/>.
 /// </param>
+/// <param name="LockedOutsidePackage">
+/// MISS-18b: true for a screen that shows what its module works out rather than records the shop entered (Profit): locked when the license in
+/// force leaves the module out. Any other screen the license does not lock can then still be opened, to read.
+/// </param>
 public sealed record ScreenDescriptor(
     string Id,
     string Module,
@@ -36,7 +40,8 @@ public sealed record ScreenDescriptor(
     Type ViewModelType,
     string? RequiredCapability = null,
     int Order = 0,
-    IReadOnlyList<string>? Handles = null)
+    IReadOnlyList<string>? Handles = null,
+    bool LockedOutsidePackage = false)
 {
     /// <summary>True when this screen handles requests of <paramref name="requestKind"/>.</summary>
     public bool HandlesRequest(string requestKind) => Handles?.Contains(requestKind, StringComparer.OrdinalIgnoreCase) == true;

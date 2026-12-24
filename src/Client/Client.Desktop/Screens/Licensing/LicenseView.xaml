@@ -52,21 +52,27 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.State}"/>
                             <TextBlock Grid.Row="0" Grid.Column="1" x:Name="StateText" Text="{Binding StateText}" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.Customer}"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CustomerText" Text="{Binding CustomerText}"/>
-                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.ValidUntil}"/>
-                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ValidUntilText" Text="{Binding ValidUntilText}"/>
-                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.RenewBy}"/>
-                            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="RenewByText" Text="{Binding RenewByText}"/>
-                            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.Modules}" VerticalAlignment="Top"/>
-                            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="ModulesText" Text="{Binding ModulesText}" Margin="0,4,0,4"/>
-                            <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.InstallationId}" MaxWidth="200"/>
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{x:Static res:PackageText.Package}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="PackageText" Text="{Binding PackageText}" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{x:Static res:PackageText.Extras}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ExtrasText" Text="{Binding ExtrasText}"/>
+                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.Customer}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="1" x:Name="CustomerText" Text="{Binding CustomerText}"/>
+                            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.ValidUntil}"/>
+                            <TextBlock Grid.Row="4" Grid.Column="1" x:Name="ValidUntilText" Text="{Binding ValidUntilText}"/>
+                            <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.RenewBy}"/>
+                            <TextBlock Grid.Row="5" Grid.Column="1" x:Name="RenewByText" Text="{Binding RenewByText}"/>
+                            <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.Modules}" VerticalAlignment="Top"/>
+                            <TextBlock Grid.Row="6" Grid.Column="1" x:Name="ModulesText" Text="{Binding ModulesText}" Margin="0,4,0,4"/>
+                            <TextBlock Grid.Row="7" Style="{StaticResource Label}" Text="{x:Static res:LicenseText.InstallationId}" MaxWidth="200"/>
                             <!-- read-only text box so the ID can be selected and copied; always left to right (in Arabic it was cut at its start) -->
-                            <TextBox Grid.Row="5" Grid.Column="1" x:Name="InstallationIdBox" Text="{Binding InstallationIdText, Mode=OneWay}" IsReadOnly="True" FlowDirection="LeftToRight" HorizontalAlignment="Left" TextWrapping="Wrap"
+                            <TextBox Grid.Row="7" Grid.Column="1" x:Name="InstallationIdBox" Text="{Binding InstallationIdText, Mode=OneWay}" IsReadOnly="True" FlowDirection="LeftToRight" HorizontalAlignment="Left" TextWrapping="Wrap"
                                      Background="Transparent" Foreground="{DynamicResource Brush.Text}" BorderThickness="0" VerticalAlignment="Center" FontFamily="Consolas"
                                      AutomationProperties.Name="{x:Static res:LicenseText.InstallationId}"/>
                         </Grid>

@@ -45,4 +45,7 @@ public static class SecurityErrors
 
     public static Error LicenseRestricted(string capability, string state) =>
         Error.Unauthorized(LicenseRestrictedCode, $"This feature is not available with the current license ({state}). Your data is safe and unchanged.");
+
+    /// <summary>MISS-18b: the same refusal when the shop's package does not include it; <paramref name="offer"/> names what does.</summary>
+    public static Error NotInPackage(string offer) => Error.Unauthorized(LicenseRestrictedCode, offer);
 }

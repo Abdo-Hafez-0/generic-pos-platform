@@ -119,11 +119,15 @@
                                                     </Button.Tag>
                                                     <DockPanel>
                                                         <TextBlock x:Name="LockMark" DockPanel.Dock="Right" Text="{x:Static res:ShellText.Locked}"
-                                                                   Foreground="{DynamicResource Brush.Warning}" FontSize="11" VerticalAlignment="Center" Visibility="Collapsed"/>
-                                                        <TextBlock x:Name="EntryTitle" Text="{Binding Title}"/>
+                                                                   Foreground="{DynamicResource Brush.Warning}" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                                        <TextBlock x:Name="EntryTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
                                                     </DockPanel>
                                                 </Button>
                                                 <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsReadOnly}" Value="True">
+                                                        <Setter TargetName="LockMark" Property="Text" Value="{x:Static res:ShellText.ViewOnly}"/>
+                                                        <Setter TargetName="LockMark" Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsAvailable}" Value="False">
                                                         <Setter TargetName="LockMark" Property="Visibility" Value="Visible"/>
                                                         <Setter TargetName="EntryTitle" Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
@@ -154,7 +158,21 @@
                                     DataContext="{Binding CurrentView.DataContext}"/>
                     <TextBlock x:Name="ScreenTitleText" Text="{Binding CurrentTitle}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </DockPanel>
-                <TextBlock Grid.Row="1" x:Name="ErrorText" Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <StackPanel Grid.Row="1">
+                    <TextBlock x:Name="ErrorText" Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <!-- MISS-18b: the shop's package does not include this screen; what is saved can still be read -->
+                    <TextBlock x:Name="PackageNoticeText" Text="{Binding PackageNotice}" Foreground="{DynamicResource Brush.Warning}" TextWrapping="Wrap" Margin="0,0,0,12">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding PackageNotice}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
 
                 <!-- TextElement.Foreground: text inside the screens' data templates inherits this (implicit TextBlock styles stop at template boundaries) -->
                 <ContentControl Grid.Row="2" x:Name="ScreenHost" Content="{Binding CurrentView}" Focusable="False" TextElement.Foreground="{DynamicResource Brush.Text}"/>

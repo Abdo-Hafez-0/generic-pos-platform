@@ -41,6 +41,9 @@ internal sealed class SignedLicenseWorld : IDisposable
     public TestClock Clock { get; }
     public string Directory { get; }
 
+    /// <summary>The features the next licenses list (MISS-18b: a trial is marked by one).</summary>
+    public string[] Features { get; set; } = [];
+
     public void Issue(DateTimeOffset now, DateTimeOffset validUntil, params string[] modules)
         => Issue(now, validUntil, LicenseStatusClaim.Active, validUntil, validUntil, modules);
 
@@ -53,7 +56,7 @@ internal sealed class SignedLicenseWorld : IDisposable
     {
         var payload = new LicensePayload(
             Guid.NewGuid(), "customer-1", _installationId, "genericpos", 1, now, now.AddDays(-1), validUntil,
-            leaseUntil, graceUntil, status, modules, [], "integration test", "it-key");
+            leaseUntil, graceUntil, status, modules, Features, "integration test", "it-key");
         var bytes = LicenseSerializer.SerializePayloadBytes(payload);
         var signature = _key.SignData(bytes, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
         return new SignedLicense(LicenseSerializer.ToPayloadText(bytes), "it-key", LicenseSigning.Algorithm, Convert.ToBase64String(signature));

@@ -67,7 +67,7 @@ public sealed class CloudBackupCompositionTests : IDisposable
 
     private sealed class Licensing(params string[] modules) : ILicenseEntitlementService
     {
-        public LicenseState State => LicenseState.Active;
+        public LicenseState State { get; init; } = LicenseState.Active;
         public bool IsModuleLicensed(ModuleId moduleId) => modules.Contains(moduleId.Value);
         public bool IsFeatureLicensed(FeatureId featureId) => false;
     }
@@ -82,6 +82,25 @@ public sealed class CloudBackupCompositionTests : IDisposable
         Assert.True(new UnattendedWorkGate(catalog, new Licensing()).IsLicensed(CloudBackupCapabilities.Restore));   // needs no license
         Assert.False(new UnattendedWorkGate(catalog, new Licensing("cloud-backup")).IsLicensed("backup.cloud.unknown"));
         Assert.True(new UnattendedWorkGate(catalog).IsLicensed(CloudBackupCapabilities.Manage));   // a host without licensing enforces nothing
+    }
+
+    [Fact]
+    public void The_gate_knows_what_the_license_in_force_leaves_out_and_what_is_sold_with_another_module()
+    {
+        var catalog = new CapabilityCatalog([new CreditProvider()]);
+
+        var till = new UnattendedWorkGate(catalog, new Licensing("pos"));
+        Assert.True(till.IsLeftOut("accounting"));
+        Assert.False(till.IsLeftOut("pos"));
+        Assert.False(till.IsLicensed("pos.credit.sell"));
+        Assert.True(new UnattendedWorkGate(catalog, new Licensing("customer-accounts")).IsLicensed("pos.credit.sell"));
+        Assert.False(new UnattendedWorkGate(catalog, new Licensing { State = LicenseState.Expired }).IsLeftOut("accounting"));   // expired says nothing about the package
+        Assert.False(new UnattendedWorkGate(catalog).IsLeftOut("accounting"));
+    }
+
+    private sealed class CreditProvider : ICapabilityProvider
+    {
+        public IReadOnlyCollection<CapabilityDescriptor> GetCapabilities() => [new("pos.credit.sell", "pos", "Credit", "d", LicensedWith: "customer-accounts")];
     }
 
     // ------------------------------------------------------------------ composition

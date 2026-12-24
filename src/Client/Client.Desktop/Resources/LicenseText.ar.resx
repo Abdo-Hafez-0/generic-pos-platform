@@ -28,7 +28,7 @@
     <value>جدِّد عبر الإنترنت قبل</value>
   </data>
   <data name="Modules" xml:space="preserve">
-    <value>الوحدات المرخّصة</value>
+    <value>ما تشمله</value>
   </data>
   <data name="InstallationId" xml:space="preserve">
     <value>معرّف التثبيت (أعطه للمورّد عند الطلب)</value>

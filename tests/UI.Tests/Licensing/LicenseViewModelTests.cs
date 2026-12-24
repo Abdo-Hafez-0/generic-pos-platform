@@ -91,6 +91,38 @@ public sealed class LicenseViewModelTests
         return new LicenseEvaluation(LicenseState.Active, payload, InvalidReason.None, ExpiryKind.None, true, now);
     }
 
+    private void Show(IEnumerable<string> modules, params string[] features)
+    {
+        var active = Active(DateTimeOffset.UtcNow.AddYears(1), DateTimeOffset.UtcNow.AddDays(30), [.. modules]);
+        _licenses.Current = active with { Payload = active.Payload! with { Features = features } };
+    }
+
+    [Theory]
+    [InlineData("till", "Till")]
+    [InlineData("shop", "Shop")]
+    [InlineData("shop-plus", "Shop Plus")]
+    public async Task The_package_and_its_extras_are_named(string plan, string name)
+    {
+        Show(ProductPlans.ModulesOf(ProductPlans.FindPlan(plan)!, []));
+        await _vm.OnNavigatedToAsync();
+        Assert.Equal((name, PackageText.NoExtras), (_vm.PackageText, _vm.ExtrasText));
+
+        Show(ProductPlans.ModulesOf(ProductPlans.FindPlan(plan)!, ProductPlans.Extras));
+        await _vm.OnNavigatedToAsync();
+        Assert.Equal((name, "E-receipts, Cloud backup"), (_vm.PackageText, _vm.ExtrasText));
+    }
+
+    [Fact]
+    public async Task A_trial_says_it_is_one_and_without_a_license_there_is_no_package()
+    {
+        await _vm.OnNavigatedToAsync();
+        Assert.Equal((LicenseText.NotAvailable, LicenseText.NotAvailable), (_vm.PackageText, _vm.ExtrasText));
+
+        Show(ProductPlans.Modules.Select(m => m.Id), ProductPlans.TrialFeature);
+        await _vm.OnNavigatedToAsync();
+        Assert.Equal(PackageText.Trial, _vm.PackageText);
+    }
+
     private async Task Run(System.Windows.Input.ICommand command)
     {
         Assert.True(command.CanExecute(null), "the command was not executable");
@@ -136,7 +168,8 @@ public sealed class LicenseViewModelTests
         Assert.Equal(LicenseText.StateActive, _vm.StateText);
         Assert.False(_vm.IsRestricted);
         Assert.Equal("Corner Shop Ltd", _vm.CustomerText);
-        Assert.Equal("catalog, pos", _vm.ModulesText);
+        Assert.Equal("Products, Till", _vm.ModulesText);   // MISS-18b: by the names people see, in the packages' order
+        Assert.Equal(PackageText.Custom, _vm.PackageText);        // a list made up by hand is no package
         Assert.Equal("‎" + validUntil.ToLocalTime().ToString("d") + "‎", _vm.ValidUntilText);   // left-to-right marks keep the date in order in Arabic
         Assert.Equal(string.Empty, _vm.ActivationKey);
         Assert.Equal(LicenseText.Activated, _vm.StatusMessage);

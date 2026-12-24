@@ -25,13 +25,22 @@ public enum LicenseRequirement
 /// <param name="Description">What holding the capability allows.</param>
 /// <param name="License">Whether the module must be licensed to use the capability.</param>
 /// <param name="IsSensitive">True for capabilities that move money or stock, change security or touch other people's accounts.</param>
+/// <param name="LicensedWith">
+/// MISS-18b: the module whose license the capability needs when that is not the owning one (selling on credit happens at the till, but is
+/// sold with customer accounts); null = <paramref name="Module"/>.
+/// </param>
 public sealed record CapabilityDescriptor(
     string Code,
     string Module,
     string DisplayName,
     string Description,
     LicenseRequirement License = LicenseRequirement.Module,
-    bool IsSensitive = false);
+    bool IsSensitive = false,
+    string? LicensedWith = null)
+{
+    /// <summary>The module that must be licensed when <see cref="License"/> is <see cref="LicenseRequirement.Module"/>.</summary>
+    public string LicensedModule => LicensedWith ?? Module;
+}
 
 /// <summary>Implemented once per module (in its Application layer) to declare the capabilities its operations check.</summary>
 public interface ICapabilityProvider

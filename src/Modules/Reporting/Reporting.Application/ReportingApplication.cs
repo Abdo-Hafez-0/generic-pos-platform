@@ -194,13 +194,15 @@ namespace Reporting.Application.Queries
     /// MISS-13d (owner, 2026-12-12): the profit of the overview's period - only for those who may see costs (null: no card). The period's
     /// UTC bounds are turned back into the shop's calendar days (the computer's time zone).
     /// </summary>
-    public sealed class GetProfitCardQueryHandler(IAuthorizationService authorization, Accounting.Contracts.Interfaces.IProfitReader? profit = null, TimeProvider? clock = null)
+    public sealed class GetProfitCardQueryHandler(IAuthorizationService authorization, Accounting.Contracts.Interfaces.IProfitReader? profit = null, TimeProvider? clock = null,
+        IUnattendedWorkGate? package = null)
     {
         public const string SeeCosts = "catalog.cost.view";
 
         public async Task<OverviewSection<Accounting.Contracts.Models.ProfitSummary>?> HandleAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
         {
             if (!await authorization.IsAllowedAsync(SeeCosts, cancellationToken)) return null;
+            if (package?.IsLeftOut("accounting") == true) return null;   // MISS-18b: profit comes with a larger package
             if (profit is null) return OverviewSection<Accounting.Contracts.Models.ProfitSummary>.From(Result.Failure<Accounting.Contracts.Models.ProfitSummary>(ReportingErrors.Unavailable("Accounting")));
 
             var zone = (clock ?? TimeProvider.System).LocalTimeZone;

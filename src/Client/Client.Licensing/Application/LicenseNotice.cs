@@ -1,4 +1,5 @@
 using Client.Licensing.Domain;
+using Licensing.Contracts;
 using Platform.Core.Licensing;
 
 namespace Client.Licensing.Application;
@@ -35,6 +36,8 @@ public static class LicenseNotice
             "This installation is not activated yet. An administrator can activate it with the activation key." + DataSafe),
         LicenseState.Expired when evaluation.ExpiryKind == ExpiryKind.LeaseExpired => new(LicenseNoticeLevel.Restricted,
             "The license could not be renewed in time. Connect to the Internet and renew it to continue selling." + DataSafe),
+        LicenseState.Expired when evaluation.Payload is { } trial && ProductPlans.Describe(trial.Modules, trial.Features).IsTrial => new(LicenseNoticeLevel.Restricted,
+            "The free trial has ended. Choose a package with your vendor to continue selling." + DataSafe),
         LicenseState.Expired => new(LicenseNoticeLevel.Restricted,
             "The license has expired. Contact your vendor to extend it." + DataSafe),
         LicenseState.Suspended => new(LicenseNoticeLevel.Restricted,

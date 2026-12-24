@@ -106,6 +106,12 @@
                       StronglyTypedNamespace="Client.Desktop.Resources"
                       StronglyTypedFileName="$(IntermediateOutputPath)LicenseText.Designer.cs"
                       PublicClass="true" />
+    <EmbeddedResource Update="Resources\PackageText.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="PackageText"
+                      StronglyTypedNamespace="Client.Desktop.Resources"
+                      StronglyTypedFileName="$(IntermediateOutputPath)PackageText.Designer.cs"
+                      PublicClass="true" />
     <EmbeddedResource Update="Resources\BackupText.resx"
                       StronglyTypedLanguage="CSharp"
                       StronglyTypedClassName="BackupText"

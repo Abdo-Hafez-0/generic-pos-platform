@@ -1,5 +1,6 @@
 using Client.Licensing.Application;
 using Client.Licensing.Domain;
+using Licensing.Contracts;
 using Platform.Core.Licensing;
 
 namespace Licensing.Tests;
@@ -25,6 +26,19 @@ public sealed class LicenseNoticeTests
         Assert.Equal(LicenseNoticeLevel.Restricted, notice.Level);
         Assert.Contains("clock", notice.Message);
         Assert.Contains("renew", notice.Message);
+    }
+
+    [Fact]
+    public void An_ended_trial_asks_for_a_package_instead_of_an_extension()
+    {
+        var now = DateTimeOffset.UtcNow;
+        LicensePayload Payload(params string[] features) => new(Guid.NewGuid(), "c", Guid.NewGuid(), "genericpos", 1, now, now.AddDays(-31), now.AddDays(-1),
+            now.AddDays(-1), now.AddDays(6), LicenseStatusClaim.Active, ["pos"], features, "vendor", "key-1");
+        LicenseEvaluation Ended(LicensePayload payload) => new(LicenseState.Expired, payload, InvalidReason.None, ExpiryKind.LicenseExpired, false, now);
+
+        Assert.Contains("trial has ended", LicenseNotice.Describe(Ended(Payload(ProductPlans.TrialFeature))).Message);
+        Assert.Contains("data is safe", LicenseNotice.Describe(Ended(Payload(ProductPlans.TrialFeature))).Message);
+        Assert.Contains("license has expired", LicenseNotice.Describe(Ended(Payload())).Message);
     }
 
     [Theory]

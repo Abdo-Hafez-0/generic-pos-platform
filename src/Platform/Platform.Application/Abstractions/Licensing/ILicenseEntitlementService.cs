@@ -29,4 +29,11 @@ public static class LicenseEntitlementExtensions
     /// <summary>Checks a module manifest's ModuleId against the license (manifest-to-entitlement link).</summary>
     public static bool IsLicensed(this ILicenseEntitlementService service, IModuleManifest manifest)
         => service.IsModuleLicensed(manifest.ModuleId);
+
+    /// <summary>
+    /// MISS-18b: a license is in force and does not include the module - the shop did not buy it. False when no license is in force (missing,
+    /// expired...): that says nothing about what was bought.
+    /// </summary>
+    public static bool LeavesOut(this ILicenseEntitlementService service, ModuleId moduleId)
+        => service.State is LicenseState.Active or LicenseState.GracePeriod && !service.IsModuleLicensed(moduleId);
 }

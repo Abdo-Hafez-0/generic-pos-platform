@@ -15,6 +15,9 @@
     <data name="OperationFailed" xml:space="preserve">
     <value>تعذّر إتمام العملية. حاول مرة أخرى؛ وإن تكرر الفشل فاطلب من المسؤول مراجعة سجل التطبيق.</value>
   </data>
+  <data name="StaysReadable" xml:space="preserve">
+    <value>ما حُفظ هنا من قبل يبقى متاحًا للقراءة.</value>
+  </data>
   <data name="LicenseLocked" xml:space="preserve">
     <value>غير مشمول في الترخيص الحالي ({0}). بياناتك آمنة ولم تتغيّر.</value>
   </data>

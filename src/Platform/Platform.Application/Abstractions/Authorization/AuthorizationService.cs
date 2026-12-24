@@ -22,7 +22,8 @@ public sealed class AuthorizationService(
     ICapabilityCatalog catalog,
     IPermissionProvider? permissions = null,
     ISecurityEventSink? events = null,
-    ILicenseEntitlementService? licensing = null) : IAuthorizationService
+    ILicenseEntitlementService? licensing = null,
+    IPackageOffers? offers = null) : IAuthorizationService
 {
     public async Task<Result> AuthorizeAsync(string capability, CancellationToken cancellationToken = default)
     {
@@ -61,8 +62,10 @@ public sealed class AuthorizationService(
         // Permission first: someone who may not do this anyway learns nothing about the license.
         if (licensing is not null
             && descriptor.License == LicenseRequirement.Module
-            && !licensing.IsModuleLicensed(new ModuleId(descriptor.Module)))
-            return SecurityErrors.LicenseRestricted(descriptor.Code, licensing.State.ToString());
+            && !licensing.IsModuleLicensed(new ModuleId(descriptor.LicensedModule)))
+            return offers?.WhyLeftOut(new ModuleId(descriptor.LicensedModule)) is { } offer   // MISS-18b: not bought - say what includes it
+                ? SecurityErrors.NotInPackage(offer)
+                : SecurityErrors.LicenseRestricted(descriptor.Code, licensing.State.ToString());
 
         return Result.Success();
     }

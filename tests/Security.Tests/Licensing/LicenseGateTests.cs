@@ -67,6 +67,27 @@ public sealed class LicenseGateTests
         Assert.Equal("Security.LicenseRestricted", Assert.Single(events.Events).Summary);
     }
 
+    private sealed class Offers : IPackageOffers
+    {
+        public string? WhyLeftOut(ModuleId module) => module.Value == "inventory" ? "It comes with the bigger package." : null;
+    }
+
+    [Fact]
+    public async Task A_part_outside_the_package_is_refused_with_the_sentence_that_names_the_package()
+    {
+        var session = new SessionContext();
+        var user = Guid.NewGuid();
+        var permissions = new FakePermissionProvider();
+        permissions.Held[user] = [.. Descriptors.Select(d => d.Code)];
+        session.SignIn(new AuthenticatedIdentity(user, "admin", "Admin"));
+        var service = new AuthorizationService(session, new CapabilityCatalog([new FakeCapabilityProvider(Descriptors)]), permissions, new RecordingSink(),
+            new FakeLicense(LicenseState.Active, "users"), new Offers());
+
+        var named = await service.AuthorizeAsync("inventory.stock.adjust");
+        Assert.Equal((SecurityErrors.LicenseRestrictedCode, "It comes with the bigger package."), (named.Error.Code, named.Error.Description));
+        Assert.Contains("current license", (await service.AuthorizeAsync("pos.sale.create")).Error.Description);   // no offer: the general sentence
+    }
+
     [Theory]
     [InlineData(LicenseState.Unlicensed)]
     [InlineData(LicenseState.Expired)]

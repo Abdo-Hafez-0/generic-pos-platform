@@ -28,7 +28,7 @@
     <value>Renew online before</value>
   </data>
   <data name="Modules" xml:space="preserve">
-    <value>Licensed modules</value>
+    <value>What it includes</value>
   </data>
   <data name="InstallationId" xml:space="preserve">
     <value>Installation ID (give this to your vendor when asked)</value>

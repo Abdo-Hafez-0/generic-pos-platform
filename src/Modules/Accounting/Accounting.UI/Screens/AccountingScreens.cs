@@ -27,6 +27,6 @@ public sealed class AccountingScreens : IScreenProvider
             Handles: [ScreenRequests.SupplierAccount]),
         // MISS-13d: profit by day and by month, and the accountant's workbook - for those who may see costs
         new ScreenDescriptor(ProfitScreenId, AccountingCapabilities.Module, ScreenGroups.Accounts, () => AccountingText.ProfitTitle,
-            typeof(ProfitView), typeof(ProfitViewModel), ProfitCapabilities.ViewProfit, Order: 3),
+            typeof(ProfitView), typeof(ProfitViewModel), ProfitCapabilities.ViewProfit, Order: 3, LockedOutsidePackage: true),
     ];
 }

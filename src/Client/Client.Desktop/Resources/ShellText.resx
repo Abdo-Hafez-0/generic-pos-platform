@@ -42,6 +42,9 @@
   <data name="NoScreens" xml:space="preserve">
     <value>No screens are available for your account yet. Ask your administrator for access.</value>
   </data>
+  <data name="ViewOnly" xml:space="preserve">
+    <value>View only</value>
+  </data>
   <data name="Locked" xml:space="preserve">
     <value>Locked</value>
   </data>

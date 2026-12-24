@@ -87,7 +87,7 @@ public sealed class LicenseScreenOnRealDesktopTests
         Assert.Null(screen.ErrorMessage);
         Assert.Equal(LicenseState.Active, services.GetRequiredService<ILicenseEntitlementService>().State);
         Assert.True(Entry("pos.sell").IsAvailable);
-        Assert.Contains("pos", screen.ModulesText);
+        Assert.Contains("Till", screen.ModulesText);
         Assert.Equal(screen.InstallationIdText, server.Activations[^1].InstallationId.ToString("D"));
         Assert.Contains("license: Active", shell.StatusText);
         Assert.True(File.Exists(Path.Combine(licenses.Directory, "license.json")));

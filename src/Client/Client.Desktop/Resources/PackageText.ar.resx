@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="InPackage" xml:space="preserve">
+    <value>هذا الجزء ليس ضمن باقتك. يأتي مع باقة «{0}»: اطلب من المورّد إضافته. بياناتك آمنة ولم تتغيّر.</value>
+  </data>
+  <data name="InExtra" xml:space="preserve">
+    <value>هذا الجزء ليس ضمن باقتك. إنه الإضافة «{0}»، ويمكن إضافتها إلى أي باقة: اطلبها من المورّد. بياناتك آمنة ولم تتغيّر.</value>
+  </data>
+  <data name="Package" xml:space="preserve">
+    <value>الباقة</value>
+  </data>
+  <data name="Extras" xml:space="preserve">
+    <value>الإضافات</value>
+  </data>
+  <data name="NoExtras" xml:space="preserve">
+    <value>لا يوجد</value>
+  </data>
+  <data name="Trial" xml:space="preserve">
+    <value>فترة تجريبية مجانية - كل شيء مشمول</value>
+  </data>
+  <data name="Custom" xml:space="preserve">
+    <value>مُعدّة خصيصًا لهذا المحل</value>
+  </data>
+  <data name="Plan_till" xml:space="preserve">
+    <value>نقطة البيع</value>
+  </data>
+  <data name="Plan_shop" xml:space="preserve">
+    <value>المحل</value>
+  </data>
+  <data name="Plan_shop_plus" xml:space="preserve">
+    <value>المحل بلس</value>
+  </data>
+  <data name="Extra_e_receipts" xml:space="preserve">
+    <value>الإيصالات الإلكترونية</value>
+  </data>
+  <data name="Extra_cloud_backup" xml:space="preserve">
+    <value>النسخ الاحتياطي السحابي</value>
+  </data>
+  <data name="Module_catalog" xml:space="preserve">
+    <value>الأصناف</value>
+  </data>
+  <data name="Module_inventory" xml:space="preserve">
+    <value>المخزون</value>
+  </data>
+  <data name="Module_sales" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="Module_pos" xml:space="preserve">
+    <value>نقطة البيع</value>
+  </data>
+  <data name="Module_pricing" xml:space="preserve">
+    <value>الأسعار والضريبة</value>
+  </data>
+  <data name="Module_payments" xml:space="preserve">
+    <value>المدفوعات</value>
+  </data>
+  <data name="Module_cash_management" xml:space="preserve">
+    <value>درج النقود</value>
+  </data>
+  <data name="Module_users" xml:space="preserve">
+    <value>المستخدمون والصلاحيات</value>
+  </data>
+  <data name="Module_audit" xml:space="preserve">
+    <value>سجل التدقيق</value>
+  </data>
+  <data name="Module_reporting" xml:space="preserve">
+    <value>نظرة عامة على النشاط</value>
+  </data>
+  <data name="Module_customers" xml:space="preserve">
+    <value>العملاء</value>
+  </data>
+  <data name="Module_customer_accounts" xml:space="preserve">
+    <value>حسابات العملاء</value>
+  </data>
+  <data name="Module_suppliers" xml:space="preserve">
+    <value>الموردون</value>
+  </data>
+  <data name="Module_purchasing" xml:space="preserve">
+    <value>أوامر الشراء</value>
+  </data>
+  <data name="Module_accounting" xml:space="preserve">
+    <value>المصروفات وحسابات الموردين والربح</value>
+  </data>
+  <data name="Module_fiscal" xml:space="preserve">
+    <value>الإيصالات الإلكترونية</value>
+  </data>
+  <data name="Module_cloud_backup" xml:space="preserve">
+    <value>النسخ الاحتياطي السحابي</value>
+  </data>
+</root>

@@ -14,6 +14,12 @@ public interface IUnattendedWorkGate
 {
     /// <summary>False for an unknown capability; true for one that needs no license; otherwise whether its module is licensed now.</summary>
     bool IsLicensed(string capability);
+
+    /// <summary>
+    /// MISS-18b: true when a license is in force and does not include <paramref name="module"/> - for what the module works out itself (profit)
+    /// and guards with another module's permission. Records the shop entered stay readable whatever this says.
+    /// </summary>
+    bool IsLeftOut(string module);
 }
 
 public sealed class UnattendedWorkGate(ICapabilityCatalog catalog, ILicenseEntitlementService? licensing = null) : IUnattendedWorkGate
@@ -22,6 +28,8 @@ public sealed class UnattendedWorkGate(ICapabilityCatalog catalog, ILicenseEntit
     {
         if (catalog.Find(capability) is not { } descriptor) return false;
         if (descriptor.License == LicenseRequirement.None || licensing is null) return true;
-        return licensing.IsModuleLicensed(new ModuleId(descriptor.Module));
+        return licensing.IsModuleLicensed(new ModuleId(descriptor.LicensedModule));
     }
+
+    public bool IsLeftOut(string module) => licensing?.LeavesOut(new ModuleId(module)) == true;
 }

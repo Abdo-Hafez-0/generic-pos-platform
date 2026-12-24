@@ -9,6 +9,19 @@ namespace Accounting.Application.Security
     public static class ProfitCapabilities
     {
         public const string ViewProfit = "catalog.cost.view";
+
+        /// <summary>
+        /// MISS-18b: may this person see profit now? The see-costs permission belongs to the catalog, so it says nothing about this module being
+        /// in the shop's package: the gate does. Expenses and supplier accounts already entered stay readable on their own screens.
+        /// </summary>
+        internal static async Task<Platform.Core.Results.Result> AuthorizeAsync(IAuthorizationService authorization, IUnattendedWorkGate? package, CancellationToken cancellationToken)
+        {
+            var allowed = await authorization.AuthorizeAsync(ViewProfit, cancellationToken);
+            if (allowed.IsFailure) return allowed;
+            return package?.IsLeftOut(AccountingCapabilities.Module) == true
+                ? SecurityErrors.NotInPackage("Profit is not in the shop's package. The License screen shows what the package includes.")
+                : allowed;
+        }
     }
 }
 
@@ -104,11 +117,11 @@ namespace Accounting.Application.Queries
     /// <summary>The Profit screen's report (by day and by month) - for those who may see costs.</summary>
     public sealed record GetProfitQuery(DateOnly From, DateOnly To);
 
-    public sealed class GetProfitQueryHandler(ProfitCalculator calculator, IAuthorizationService authorization)
+    public sealed class GetProfitQueryHandler(ProfitCalculator calculator, IAuthorizationService authorization, IUnattendedWorkGate? package = null)
     {
         public async Task<Result<ProfitReport>> HandleAsync(GetProfitQuery query, CancellationToken cancellationToken = default)
         {
-            var allowed = await authorization.AuthorizeAsync(ProfitCapabilities.ViewProfit, cancellationToken);
+            var allowed = await ProfitCapabilities.AuthorizeAsync(authorization, package, cancellationToken);
             if (allowed.IsFailure) return Result.Failure<ProfitReport>(allowed.Error);
             return await calculator.ExecuteAsync(query.From, query.To, cancellationToken);
         }
@@ -141,11 +154,12 @@ namespace Accounting.Application.Commands
         IAuthorizationService authorization,
         ISupplierReader? suppliers = null,
         IBusinessEventSink? businessEvents = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IUnattendedWorkGate? package = null)
     {
         public async Task<Result<byte[]>> HandleAsync(ExportAccountsWorkbookCommand command, CancellationToken cancellationToken = default)
         {
-            var allowed = await authorization.AuthorizeAsync(ProfitCapabilities.ViewProfit, cancellationToken);
+            var allowed = await ProfitCapabilities.AuthorizeAsync(authorization, package, cancellationToken);
             if (allowed.IsFailure) return Result.Failure<byte[]>(allowed.Error);
 
             var profit = await calculator.ExecuteAsync(command.From, command.To, cancellationToken);

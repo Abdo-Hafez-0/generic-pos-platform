@@ -15,6 +15,9 @@
   <data name="OperationFailed" xml:space="preserve">
     <value>The operation could not be completed. Please try again; if it keeps failing, ask your administrator to check the application log.</value>
   </data>
+  <data name="StaysReadable" xml:space="preserve">
+    <value>What is already saved here can still be read.</value>
+  </data>
   <data name="LicenseLocked" xml:space="preserve">
     <value>Not included in the current license ({0}). Your data is safe and unchanged.</value>
   </data>

@@ -42,6 +42,9 @@
   <data name="NoScreens" xml:space="preserve">
     <value>لا توجد شاشات متاحة لحسابك بعد. اطلب الصلاحية من المسؤول.</value>
   </data>
+  <data name="ViewOnly" xml:space="preserve">
+    <value>عرض فقط</value>
+  </data>
   <data name="Locked" xml:space="preserve">
     <value>مقفل</value>
   </data>

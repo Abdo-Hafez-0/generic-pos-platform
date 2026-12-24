@@ -71,7 +71,7 @@ public sealed class ProfitTests
         public ValueTask DisposeAsync() => Db.DisposeAsync();
     }
 
-    private static async Task<Env> StartAsync(IAuthorizationService? authorization = null, bool withSales = true)
+    private static async Task<Env> StartAsync(IAuthorizationService? authorization = null, bool withSales = true, bool leftOut = false)
     {
         var sales = new StubSales();
         var suppliers = new StubSuppliers();
@@ -87,8 +87,28 @@ public sealed class ProfitTests
             s.AddSingleton<ICurrentUser>(new Ann());
             s.AddSingleton<TimeProvider>(new TestClock(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)));
             if (authorization is not null) s.AddSingleton(authorization);
+            s.AddSingleton<IUnattendedWorkGate>(new Gate(leftOut));
         });
         return new Env(db, sales, suppliers);
+    }
+
+    private sealed class Gate(bool leftOut) : IUnattendedWorkGate
+    {
+        public bool IsLicensed(string capability) => true;
+        public bool IsLeftOut(string module) => leftOut && module == AccountingCapabilities.Module;
+    }
+
+    [Fact]
+    public async Task Outside_the_shops_package_there_is_no_profit_and_no_workbook_but_the_expenses_can_be_read()
+    {
+        await using var e = await StartAsync(leftOut: true);
+        e.Sales.Sale(Dec1, total: 114m, tax: 14m, cost: 60m);
+        await Expense(e, Dec1, 40m);
+
+        Assert.Equal(SecurityErrors.LicenseRestrictedCode, (await Profit(e, Dec1, Dec2)).Error.Code);
+        var export = await e.InScope(sp => sp.GetRequiredService<ExportAccountsWorkbookCommandHandler>().HandleAsync(new ExportAccountsWorkbookCommand(Dec1, Dec2)));
+        Assert.Equal(SecurityErrors.LicenseRestrictedCode, export.Error.Code);
+        Assert.True((await e.InScope(sp => sp.GetRequiredService<ListExpensesQueryHandler>().HandleAsync(new ListExpensesQuery(Dec1, Dec2)))).IsSuccess);
     }
 
     private static async Task Expense(Env e, DateOnly day, decimal amount, AccountingPaymentMethodContract method = AccountingPaymentMethodContract.BankTransfer)

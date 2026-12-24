@@ -125,11 +125,16 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigation
         get => _current;
         private set
         {
-            if (Set(ref _current, value)) Raise(nameof(CurrentTitle));
+            if (!Set(ref _current, value)) return;
+            Raise(nameof(CurrentTitle));
+            Raise(nameof(PackageNotice));
         }
     }
 
     public string? CurrentTitle => Current?.Title;
+
+    /// <summary>MISS-18b: shown above a screen that can only be read, because the shop's package does not include it; null otherwise.</summary>
+    public string? PackageNotice => Current is { IsReadOnly: true } entry ? entry.Reason : null;
 
     /// <summary>The open screen's view, or null when nothing is open.</summary>
     public object? CurrentView
@@ -238,6 +243,15 @@ public sealed class ShellViewModel : ViewModelBase, IShellNavigation
             _maySeeCrashes = permissions.IsSuccess && permissions.Value.Contains(SupportCapabilities.Export, StringComparer.OrdinalIgnoreCase);
             _mayManageUpdates = permissions.IsSuccess && permissions.Value.Contains(UpdatesCapabilities.Manage, StringComparer.OrdinalIgnoreCase);
             _held = permissions.IsSuccess ? permissions.Value : [];
+
+            // the rebuilt menu has new entries: keep the open screen marked (after activating or renewing on the License screen)
+            if (Current is { } open && Groups.SelectMany(g => g.Entries).FirstOrDefault(e => e.Screen.Id == open.Screen.Id) is { } same && !ReferenceEquals(open, same))
+            {
+                _current = same;
+                Raise(nameof(Current));
+                Raise(nameof(CurrentTitle));
+                Raise(nameof(PackageNotice));
+            }
         });
 
         await UpdateBackupNoticeAsync(cancellationToken);

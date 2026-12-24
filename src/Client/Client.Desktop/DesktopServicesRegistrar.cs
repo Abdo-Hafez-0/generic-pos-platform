@@ -50,6 +50,7 @@ internal sealed class DesktopServicesRegistrar : IHostingModule
         services.AddSingleton<IUiActionRunner, UiActionRunner>();
         // FIX-13a: receipts with Arabic (or any non-ASCII text) are drawn with a Windows font and printed as a picture
         services.AddSingleton<Platform.Application.Abstractions.Hardware.IReceiptImageRenderer, Client.Desktop.Printing.WpfReceiptImageRenderer>();
+        services.AddSingleton<Platform.Application.Abstractions.Licensing.IPackageOffers, Client.Desktop.Screens.Licensing.PackageOffers>();   // MISS-18b
         services.AddSingleton<NavigationBuilder>();
         services.AddSingleton<IScreenFactory, WpfScreenFactory>();
         services.AddSingleton<ShellViewModel>();

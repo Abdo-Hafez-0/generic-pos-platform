@@ -1,5 +1,6 @@
 using Accounting.Contracts.Interfaces;
 using Accounting.Contracts.Models;
+using Platform.Application.Abstractions.Authorization;
 using Reporting.Application;
 using Reporting.Application.Queries;
 using Tests.Common.Security;
@@ -43,6 +44,23 @@ public sealed class ProfitCardTests
         Assert.Equal((40m, 30m, 1), (card.Data!.GrossProfit, card.Data.NetProfit, card.Data.LinesWithoutCost));
         var local = TimeProvider.System.LocalTimeZone;
         Assert.Equal((DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(From, local)), DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(To, local))), Assert.Single(profit.Asked));
+    }
+
+    private sealed class Gate(bool leftOut) : IUnattendedWorkGate
+    {
+        public bool IsLicensed(string capability) => true;
+        public bool IsLeftOut(string module) => leftOut && module == "accounting";
+    }
+
+    [Fact]
+    public async Task No_card_when_the_shops_package_leaves_profit_out()
+    {
+        var profit = new StubProfit(new ProfitSummary(100m, 60m, 10m, 0, 0m));
+        var allowed = new ScriptedAuthorizationService(GetProfitCardQueryHandler.SeeCosts);
+
+        Assert.Null(await new GetProfitCardQueryHandler(allowed, profit, package: new Gate(true)).HandleAsync(From, To));
+        Assert.Empty(profit.Asked);
+        Assert.NotNull(await new GetProfitCardQueryHandler(allowed, profit, package: new Gate(false)).HandleAsync(From, To));
     }
 
     [Fact]

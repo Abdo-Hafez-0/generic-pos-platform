@@ -298,6 +298,7 @@ public sealed class CloudBackupScreenTests : IDisposable
     private sealed class LicensedGate : IUnattendedWorkGate
     {
         public bool IsLicensed(string capability) => true;
+        public bool IsLeftOut(string module) => false;
     }
 
     private sealed class CountingRestarter : IApplicationRestarter

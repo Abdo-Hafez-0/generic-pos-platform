@@ -42,6 +42,8 @@ public sealed class FakeGate : IUnattendedWorkGate
     public bool Licensed { get; set; } = true;
 
     public bool IsLicensed(string capability) => capability == CloudBackupCapabilities.Manage ? Licensed : true;
+
+    public bool IsLeftOut(string module) => !Licensed;
 }
 
 public sealed class RecordingEvents : IBusinessEventSink

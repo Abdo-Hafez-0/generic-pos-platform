@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="InPackage" xml:space="preserve">
+    <value>This is not in your package. It comes with the package "{0}": ask your vendor to add it. Your data is safe and unchanged.</value>
+  </data>
+  <data name="InExtra" xml:space="preserve">
+    <value>This is not in your package. It is the extra "{0}", which can be added to any package: ask your vendor to add it. Your data is safe and unchanged.</value>
+  </data>
+  <data name="Package" xml:space="preserve">
+    <value>Package</value>
+  </data>
+  <data name="Extras" xml:space="preserve">
+    <value>Extras</value>
+  </data>
+  <data name="NoExtras" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Trial" xml:space="preserve">
+    <value>Free trial - everything is included</value>
+  </data>
+  <data name="Custom" xml:space="preserve">
+    <value>Made for this shop</value>
+  </data>
+  <data name="Plan_till" xml:space="preserve">
+    <value>Till</value>
+  </data>
+  <data name="Plan_shop" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Plan_shop_plus" xml:space="preserve">
+    <value>Shop Plus</value>
+  </data>
+  <data name="Extra_e_receipts" xml:space="preserve">
+    <value>E-receipts</value>
+  </data>
+  <data name="Extra_cloud_backup" xml:space="preserve">
+    <value>Cloud backup</value>
+  </data>
+  <data name="Module_catalog" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="Module_inventory" xml:space="preserve">
+    <value>Stock</value>
+  </data>
+  <data name="Module_sales" xml:space="preserve">
+    <value>Sales</value>
+  </data>
+  <data name="Module_pos" xml:space="preserve">
+    <value>Till</value>
+  </data>
+  <data name="Module_pricing" xml:space="preserve">
+    <value>Prices and tax</value>
+  </data>
+  <data name="Module_payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Module_cash_management" xml:space="preserve">
+    <value>Cash drawer</value>
+  </data>
+  <data name="Module_users" xml:space="preserve">
+    <value>Users and permissions</value>
+  </data>
+  <data name="Module_audit" xml:space="preserve">
+    <value>Activity log</value>
+  </data>
+  <data name="Module_reporting" xml:space="preserve">
+    <value>Business overview</value>
+  </data>
+  <data name="Module_customers" xml:space="preserve">
+    <value>Customers</value>
+  </data>
+  <data name="Module_customer_accounts" xml:space="preserve">
+    <value>Customer accounts</value>
+  </data>
+  <data name="Module_suppliers" xml:space="preserve">
+    <value>Suppliers</value>
+  </data>
+  <data name="Module_purchasing" xml:space="preserve">
+    <value>Purchase orders</value>
+  </data>
+  <data name="Module_accounting" xml:space="preserve">
+    <value>Expenses, supplier accounts and profit</value>
+  </data>
+  <data name="Module_fiscal" xml:space="preserve">
+    <value>E-receipts</value>
+  </data>
+  <data name="Module_cloud_backup" xml:space="preserve">
+    <value>Cloud backup</value>
+  </data>
+</root>

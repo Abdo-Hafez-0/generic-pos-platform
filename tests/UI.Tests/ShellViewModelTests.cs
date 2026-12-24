@@ -142,6 +142,38 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
+    public async Task The_open_screen_stays_marked_in_the_menu_when_the_menu_is_rebuilt()
+    {
+        _permissions.Held.Add("pos.sale.create");
+        await _shell.RefreshAsync();
+        await _shell.OpenAsync(Entry("pos.sell"));
+        var raised = new List<string?>();
+        _shell.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        await _shell.RefreshAsync();   // the License screen does this after an activation
+
+        Assert.Same(Entry("pos.sell"), _shell.Current);
+        Assert.Contains(nameof(_shell.Current), raised);
+        Assert.NotNull(_shell.CurrentView);
+    }
+
+    [Fact]
+    public async Task A_screen_that_can_only_be_read_opens_with_the_reason_above_it()
+    {
+        var reading = new NavigationEntry(Screens.Of("customers.list", "customers", ScreenGroups.People), "Customers", ScreenAvailability.ReadOnly, "It comes with Shop.");
+        _permissions.Held.Add("pos.sale.create");
+        await _shell.RefreshAsync();
+
+        await _shell.OpenAsync(reading);
+        Assert.NotNull(_shell.CurrentView);
+        Assert.False(_shell.IsLocked);
+        Assert.Equal("It comes with Shop.", _shell.PackageNotice);
+
+        await _shell.OpenAsync(Entry("pos.sell"));
+        Assert.Null(_shell.PackageNotice);
+    }
+
+    [Fact]
     public async Task Signing_out_forgets_every_screen_so_the_next_user_starts_clean()
     {
         _permissions.Held.Add("pos.sale.create");

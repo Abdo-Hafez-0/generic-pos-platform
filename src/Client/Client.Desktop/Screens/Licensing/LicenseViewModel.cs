@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Client.Desktop.Resources;
 using Client.Licensing.Application;
 using Client.Licensing.Domain;
+using Licensing.Contracts;
 using Platform.Core.Licensing;
 using Platform.Presentation.Actions;
 using Platform.Presentation.Mvvm;
@@ -32,6 +33,8 @@ public sealed class LicenseViewModel : ViewModelBase, INavigationAware
     private string _validUntilText = string.Empty;
     private string _renewByText = string.Empty;
     private string _modulesText = string.Empty;
+    private string _packageText = string.Empty;
+    private string _extrasText = string.Empty;
     private string _installationIdText = string.Empty;
     private bool _hasVerifiedLicense;
 
@@ -62,6 +65,12 @@ public sealed class LicenseViewModel : ViewModelBase, INavigationAware
     public string CustomerText { get => _customerText; private set => Set(ref _customerText, value); }
     public string ValidUntilText { get => _validUntilText; private set => Set(ref _validUntilText, value); }
     public string RenewByText { get => _renewByText; private set => Set(ref _renewByText, value); }
+    /// <summary>MISS-18b: the package the shop bought, or that this is the trial.</summary>
+    public string PackageText { get => _packageText; private set => Set(ref _packageText, value); }
+
+    public string ExtrasText { get => _extrasText; private set => Set(ref _extrasText, value); }
+
+    /// <summary>The parts of the product the license includes, by the names people see.</summary>
     public string ModulesText { get => _modulesText; private set => Set(ref _modulesText, value); }
     public string InstallationIdText { get => _installationIdText; private set => Set(ref _installationIdText, value); }
 
@@ -112,7 +121,30 @@ public sealed class LicenseViewModel : ViewModelBase, INavigationAware
         RenewByText = payload is null ? LicenseText.NotAvailable : FormatDate(payload.LeaseValidUntil);
         ModulesText = payload is null || payload.Modules.Count == 0
             ? LicenseText.NotAvailable
-            : string.Join(", ", payload.Modules.OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
+            : string.Join(ListSeparator, InProductOrder(payload.Modules).Select(PackageNames.OfModule));
+
+        var bought = payload is null ? null : ProductPlans.Describe(payload.Modules, payload.Features);
+        PackageText = bought switch
+        {
+            null => LicenseText.NotAvailable,
+            { IsTrial: true } => Resources.PackageText.Trial,
+            { Plan: { } plan } => PackageNames.Of(plan),
+            _ => Resources.PackageText.Custom,
+        };
+        ExtrasText = bought is null ? LicenseText.NotAvailable
+            : bought.Extras.Count == 0 ? Resources.PackageText.NoExtras
+            : string.Join(ListSeparator, bought.Extras.Select(PackageNames.Of));
+    }
+
+    private static string ListSeparator => (Resources.PackageText.Culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "ar" ? "، " : ", ";
+
+    /// <summary>The packages' own order (the till's parts first); a module this version does not know comes last.</summary>
+    private static IEnumerable<string> InProductOrder(IEnumerable<string> modules)
+    {
+        var order = ProductPlans.Modules.Select(m => m.Id).ToList();
+        return modules.Select(m => m.Trim())
+            .OrderBy(m => order.FindIndex(id => string.Equals(id, m, StringComparison.OrdinalIgnoreCase)) is var i && i < 0 ? int.MaxValue : i)
+            .ThenBy(m => m, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The local day between left-to-right marks: in Arabic the date keeps its order (MISS-08c).</summary>

@@ -84,6 +84,9 @@
     <UseWPF>true</UseWPF>
     <!-- MISS-09: the Matjar icon (branding/matjar.ico) -->
     <ApplicationIcon>..\..\..\branding\matjar.ico</ApplicationIcon>
+    <!-- PKG-03b: the name Windows shows (Task Manager, firewall questions) -->
+    <Product>Matjar</Product>
+    <AssemblyTitle>Matjar</AssemblyTitle>
   </PropertyGroup>
 
   <!-- FIX-01a: shell texts (resources from the start; FIX-01 decision 4) -->

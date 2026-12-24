@@ -92,3 +92,6 @@ PublishProfiles/
 
 # Stage 9 server development data (database, packages, backups) - never committed
 dev-data/
+
+# Setup program and packed application (installer/build.ps1)
+artifacts/

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Client.Updater.Domain;
 using Microsoft.Extensions.Logging;
 using Platform.Application.Abstractions.Security;
+using Platform.Core.Modules;
 using Platform.Core.Results;
 using Security.Es256;
 using Updates.Contracts;
@@ -41,6 +42,9 @@ public interface IUpdateService
 
     /// <summary>PKG-02: this process runs an update that no healthy start has confirmed yet, so there is a version to go back to.</summary>
     bool RunsUnfinishedUpdate { get; }
+
+    /// <summary>PKG-03b: an update newer than the version that runs changed the data and said that the version before it still fits it.</summary>
+    bool OlderVersionFitsTheData { get; }
 
     /// <summary>
     /// PKG-02: the first start of a new version changed the data of these modules; <paramref name="restorePoint"/> is the data before that.
@@ -357,6 +361,8 @@ public sealed class UpdateService(
         if (!Directory.Exists(store.Root))
             return Task.FromResult<IReadOnlyList<UpdateJournal>>(changed);
 
+        RetireOlderThanInstalled(changed);
+
         foreach (var journal in store.ListJournals())
         {
             switch (journal.State)
@@ -466,6 +472,34 @@ public sealed class UpdateService(
     }
 
     public bool RunsUnfinishedUpdate => RunningUnfinished().Count > 0;
+
+    public bool OlderVersionFitsTheData
+        => Directory.Exists(store.Root) && store.ListJournals().Any(j =>
+            j.MigrationRequired && j.OldBinaryCompatible && j.State is UpdateState.Activated or UpdateState.Confirmed or UpdateState.RolledBack
+            && ModuleVersion.TryParse(j.Version, out var version) && version is not null && running?.Of(j.TargetId) is { } runs && runs < version);
+
+    /// <summary>
+    /// PKG-03b: a newer Matjar was installed over an older update. The launcher already starts the installed one; here the older update stops
+    /// being the active one, so that "installed", "newer" and "go back" mean the right version again.
+    /// </summary>
+    private void RetireOlderThanInstalled(List<UpdateJournal> changed)
+    {
+        foreach (var target in store.ListInstalledTargets())
+        {
+            if (store.ReadActive(target) is not { } active || !ModuleVersion.TryParse(active.Version, out var version) || version is null) continue;
+            if (running?.Of(target) is not { } runs || runs <= version) continue;
+
+            logger.LogInformation("{Target} {Version} came with the installation and replaces the older update {Old}.", target, runs, version);
+            store.ClearActive(target);
+            foreach (var journal in store.ListJournals().Where(j => j.TargetId == target && j.State is UpdateState.Activated or UpdateState.RecoveryRequired))
+            {
+                Transition(journal, UpdateState.Superseded, $"Version {runs} was installed over it.");
+                changed.Add(journal);
+            }
+
+            foreach (var directory in Directory.GetDirectories(store.TargetDir(target))) DirectoryCleanup.DeleteQuietly(directory);
+        }
+    }
 
     public void RecordDataUpdate(IReadOnlyCollection<string> moduleIds, string restorePoint)
     {

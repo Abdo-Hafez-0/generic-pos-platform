@@ -20,6 +20,21 @@ public sealed class EfModuleMigrator<TContext>(ModuleId moduleId, IServiceScopeF
         return [.. await scope.ServiceProvider.GetRequiredService<TContext>().Database.GetPendingMigrationsAsync(cancellationToken)];
     }
 
+    public IReadOnlyCollection<string> Known
+    {
+        get
+        {
+            using var scope = scopes.CreateScope();
+            return [.. scope.ServiceProvider.GetRequiredService<TContext>().Database.GetMigrations()];
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> GetAppliedAsync(CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return [.. await scope.ServiceProvider.GetRequiredService<TContext>().Database.GetAppliedMigrationsAsync(cancellationToken)];
+    }
+
     public async Task MigrateAsync(CancellationToken cancellationToken = default)
     {
         await using var scope = scopes.CreateAsyncScope();

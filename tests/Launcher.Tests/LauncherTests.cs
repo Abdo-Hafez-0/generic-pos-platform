@@ -80,6 +80,38 @@ public sealed class LauncherTests : IDisposable
 
     private static string Held(ProcessStartInfo start) => start.Environment[Program.HeldBackVariable] ?? string.Empty;
 
+    // ---- PKG-03b: a newer Matjar installed over an older update
+
+    [Theory]
+    [InlineData("1.2.0", false)]
+    [InlineData("1.10.0", true)]    // numbers, not text
+    [InlineData("1.3.0", true)]     // the same version: the update stays
+    public void An_active_core_is_used_only_when_it_is_not_older_than_the_installed_one(string active, bool used)
+    {
+        var folder = Deploy("core", active, ["Client.Desktop.exe", "Client.Desktop.dll"]);
+
+        var start = Program.Prepare(Settings() with { BaselineHostVersion = "1.3.0" }, "x.exe", [], _log);
+
+        Assert.Equal(used ? active : "1.3.0", start.Environment[Program.UpdaterRunningHostVersion]);
+        if (!used) Assert.Equal(_app, start.WorkingDirectory);
+        Assert.True(Directory.Exists(folder));
+        Assert.Empty(Held(start));   // not a fault: nothing to report
+    }
+
+    [Theory]
+    [InlineData("1.1.0", "")]
+    [InlineData("1.3.0", "pos@1.3.0")]
+    public void An_active_module_older_than_the_one_the_installed_application_contains_is_not_used(string active, string laidOver)
+    {
+        Write(Path.Combine(_app, "module-versions.json"), """{ "pos": "1.2.0" }""");
+        Deploy("pos", active, ["POS.UI.dll"]);
+
+        var start = Prepare();
+
+        Assert.Equal(laidOver, start.Environment[Program.ModulesVariable]);
+        Assert.Empty(Held(start));
+    }
+
     // ---- what is started
 
     [Fact]

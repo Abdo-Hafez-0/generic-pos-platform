@@ -31,10 +31,11 @@ public sealed class DataUpdateStepTests : IDisposable
 
     private DataUpdateStep Step(IModuleMigrator[] migrators, IDataSafeguard? safeguard = null)
     {
-        var service = new UpdateService(_w.Store, _w.PackageVerifier, _w.Client, _w.Installed, _w.Migrations, _w.Safeguard, _w.Options, _w.Clock,
-            NullLogger<UpdateService>.Instance, _w.Events, _running);
-        return new DataUpdateStep(_db, _w.Store, safeguard ?? new SqliteDataSafeguard(_db, _w.Store), migrators, service, _w.Options, _w.Clock, NullLogger<DataUpdateStep>.Instance);
+        return new DataUpdateStep(_db, _w.Store, safeguard ?? new SqliteDataSafeguard(_db, _w.Store), migrators, Service(), _w.Options, _w.Clock, NullLogger<DataUpdateStep>.Instance);
     }
+
+    private UpdateService Service() => new(_w.Store, _w.PackageVerifier, _w.Client, _w.Installed, _w.Migrations, _w.Safeguard, _w.Options, _w.Clock,
+        NullLogger<UpdateService>.Instance, _w.Events, _running);
 
     private async Task<UpdateJournal> ActivateAsync(string module = "catalog", string version = "1.1.0", PackageMigration? migration = null)
     {
@@ -271,6 +272,73 @@ public sealed class DataUpdateStepTests : IDisposable
         await step.PrepareAsync();
     }
 
+    // ---- PKG-03b: a newer version was installed over an update, or an older installer over newer data
+
+    [Fact]
+    public async Task An_older_version_does_not_open_data_a_newer_one_has_changed()
+    {
+        var catalog = new Migrator("catalog", this, () => { }) { Pending = false, Known = ["1"], Applied = ["1", "2-newer"] };
+
+        var refused = await Assert.ThrowsAsync<DataUpdateException>(() => Step([catalog]).PrepareAsync());
+
+        Assert.Equal(DataUpdateFailure.DataIsNewer, refused.Failure);
+        Assert.Equal("before", Value());
+        Assert.Empty(Copies());
+    }
+
+    [Fact]
+    public async Task The_changes_of_another_module_in_the_same_history_are_not_taken_for_newer_ones()
+    {
+        var catalog = new Migrator("catalog", this, () => { }) { Pending = false, Known = ["1"], Applied = ["1", "2"] };
+        var sales = new Migrator("sales", this, () => { }) { Pending = false, Known = ["2"], Applied = ["1", "2"] };
+
+        await Step([catalog, sales]).PrepareAsync();
+    }
+
+    [Theory]
+    [InlineData(true, UpdateState.RolledBack, true)]
+    [InlineData(true, UpdateState.Superseded, false)]
+    [InlineData(false, UpdateState.RolledBack, false)]
+    public async Task Going_back_is_allowed_only_from_an_update_that_said_the_version_before_it_fits(bool fits, UpdateState state, bool opens)
+    {
+        var journal = await ActivateAsync(migration: new PackageMigration(1, 2, fits));
+        journal.State = state;
+        journal.MigrationRequired = true;
+        _w.Store.SaveJournal(journal);
+        _running.Versions["catalog"] = "1.0.0";
+        var catalog = new Migrator("catalog", this, () => { }) { Pending = false, Known = ["1"], Applied = ["1", "2-newer"] };
+
+        if (opens) await Step([catalog]).PrepareAsync();
+        else await Assert.ThrowsAsync<DataUpdateException>(() => Step([catalog]).PrepareAsync());
+    }
+
+    [Fact]
+    public async Task A_newer_installed_version_ends_the_older_update()
+    {
+        var journal = await ActivateAsync(version: "1.1.0");
+        _running.Versions["catalog"] = "1.2.0";   // came with the installer
+
+        await Service().RecoverAsync();
+
+        Assert.Null(_w.Store.ReadActive("catalog"));
+        Assert.Equal(UpdateState.Superseded, Journal(journal.PackageId).State);
+        Assert.False(Directory.Exists(_w.Store.VersionDir("catalog", "1.1.0")));
+    }
+
+    [Theory]
+    [InlineData("1.1.0")]   // the update runs
+    [InlineData("1.0.0")]   // it waits for a restart
+    public async Task An_update_that_is_not_older_stays_active(string runs)
+    {
+        await ActivateAsync(version: "1.1.0");
+        _running.Versions["catalog"] = runs;
+
+        await Service().RecoverAsync();
+
+        Assert.Equal("1.1.0", _w.Store.ReadActive("catalog")?.Version);
+        Assert.DoesNotContain(_w.Store.ListJournals(), j => j.State == UpdateState.Superseded);
+    }
+
     private sealed class PowerCut : Exception;
 
     /// <summary>Stands for the dead process: a restore it would have done after the cut never happens.</summary>
@@ -299,6 +367,9 @@ public sealed class DataUpdateStepTests : IDisposable
     {
         public bool Pending { get; set; } = true;
         public int Calls { get; private set; }
+        public IReadOnlyCollection<string> Known { get; init; } = [];
+        public IReadOnlyList<string> Applied { get; init; } = [];
+        public Task<IReadOnlyList<string>> GetAppliedAsync(CancellationToken cancellationToken = default) => Task.FromResult(Applied);
         public ModuleId ModuleId { get; } = new(module);
         public Task<IReadOnlyList<string>> GetPendingAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>(Pending ? ["change-1"] : []);
 

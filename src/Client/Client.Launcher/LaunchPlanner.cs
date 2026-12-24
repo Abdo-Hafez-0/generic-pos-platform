@@ -24,6 +24,7 @@ internal sealed record HeldBack(string Target, string Version, string Reason);
 ///   - nothing active: the installed application (no copy is made);
 ///   - an active version whose files are not what the vendor signed (PKG-03a) is held back, and nothing at all is started when the version
 ///     before it no longer fits the shop's data;
+///   - an active version older than what the installed application already contains (PKG-03b: a newer Matjar was installed over it) is not used;
 ///   - an active core: its deployed folder, if it holds the application;
 ///   - active modules: their files laid over the core, if they only replace that module's own files (see <see cref="ModuleFiles"/>);
 ///   - an update activated but never confirmed healthy, started more than MaxStartupAttempts + 1 times by the launcher (so the
@@ -87,7 +88,7 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
         var coreDirectory = settings.AppDirectory;
         var coreVersion = settings.BaselineHostVersion;
         SignedVersion? signedCore = null;
-        if (active.FirstOrDefault(a => a.Target == UpdateFolders.CoreTarget) is { } core && Choose(core) is { } chosenCore)
+        if (active.FirstOrDefault(a => a.Target == UpdateFolders.CoreTarget) is { } core && !IsOlder(core.Version, coreVersion) && Choose(core) is { } chosenCore)
         {
             var signed = Signed(UpdateFolders.CoreTarget, chosenCore, settings.BaselineHostVersion);
             if (signed?.Holds(LauncherSettings.ApplicationExe) == true)
@@ -97,10 +98,12 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
         }
 
         // ---- the modules, over the chosen core
+        var builtIn = ModuleVersions(coreDirectory, signedCore);
         var modules = new List<ModuleOverlay>();
         var claimed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var module in active.Where(a => a.Target != UpdateFolders.CoreTarget))
         {
+            if (builtIn.TryGetValue(module.Target, out var contained) && IsOlder(module.Version, contained)) continue;
             if (Choose(module) is not { } version) continue;
             if (Signed(module.Target, version, fallback: null) is not { } signed) continue;
             var problem = ModuleFiles.Check(module.Target, signed, file => signedCore?.Holds(file) ?? File.Exists(Path.Combine(coreDirectory, file)), out var files);
@@ -118,6 +121,26 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
         if (_counted is null) WriteAttempts(stillUnconfirmed);
         _counted ??= stillUnconfirmed;
         return new LaunchPlan(coreDirectory, coreVersion, modules, heldBack, signedCore);
+    }
+
+    private static bool IsOlder(string version, string than) => Version.TryParse(version, out var a) && Version.TryParse(than, out var b) && a < b;
+
+    /// <summary>The module versions the chosen core contains (written by the release build); empty when it does not say, or not as signed.</summary>
+    private static Dictionary<string, string> ModuleVersions(string coreDirectory, SignedVersion? signedCore)
+    {
+        const string File = "module-versions.json";
+        try
+        {
+            var path = Path.Combine(coreDirectory, File);
+            if (!System.IO.File.Exists(path)) return [];
+            var bytes = System.IO.File.ReadAllBytes(path);
+            if (signedCore is not null && !signedCore.IsSigned(File, bytes)) return [];
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(bytes) ?? [];
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     private Dictionary<string, int> ReadAttempts()

@@ -110,4 +110,9 @@ Close every other copy of Matjar and open it again: it first puts your data back
 
 Close it there first, then open it here.</value>
   </data>
+  <data name="DataIsNewer" xml:space="preserve">
+    <value>Matjar did not open, because your shop's data belongs to a newer version of Matjar than the one installed now.
+
+Nothing was changed. Install the newest version of Matjar, or ask your vendor for it.</value>
+  </data>
 </root>

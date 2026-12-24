@@ -28,6 +28,7 @@ Sales.Application -> Catalog.Contracts + Inventory.Contracts.
 Each module owns its tables (prefixes: `cat_`, `inv_`, `sal_`) and its own migrations (migration assembly = the module's Infrastructure).
 
 ## 7. Database architecture
+Setup program: `installer/build.ps1` (PKG-03b).
 One SQLite file `C:\ProgramData\Matjar\genericpos.db` (one shop for all Windows users, PKG-03a); one DbContext per module (PlatformDbContext, CatalogDbContext,
 InventoryDbContext, SalesDbContext). Each module has an `IHostedService` database initializer running migrations at host start.
 

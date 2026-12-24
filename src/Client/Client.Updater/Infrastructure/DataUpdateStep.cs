@@ -17,7 +17,10 @@ public enum DataUpdateFailure
     DataPutBack = 2,
 
     /// <summary>The data could not be put back yet. The safe copy is kept and the next start tries again before anything else.</summary>
-    DataNotPutBack = 3
+    DataNotPutBack = 3,
+
+    /// <summary>PKG-03b: a newer version already changed the data (an older installer was used). Nothing was touched.</summary>
+    DataIsNewer = 4
 }
 
 /// <summary>Stops the start: the desktop says what happened in plain words and, after <see cref="DataUpdateFailure.WentBack"/>, restarts.</summary>
@@ -95,6 +98,8 @@ public sealed class DataUpdateStep(
 
         if (!File.Exists(databasePath)) return;   // a new shop: the modules create their tables themselves
 
+        await RefuseNewerDataAsync(cancellationToken);
+
         var pending = new List<(IModuleMigrator Migrator, IReadOnlyList<string> Changes)>();
         foreach (var migrator in migrators)
             if (await migrator.GetPendingAsync(cancellationToken) is { Count: > 0 } changes)
@@ -107,6 +112,28 @@ public sealed class DataUpdateStep(
         }
 
         await UpdateDataAsync(pending, note is { State: NoteState.Running } ? note : null);
+    }
+
+    /// <summary>
+    /// PKG-03b: this version must not work on data a newer one has changed: it could write what the newer one cannot read, or lose what it does
+    /// not know. The exception is an update that said the version before it still fits its data (going back from it is allowed).
+    /// </summary>
+    private async Task RefuseNewerDataAsync(CancellationToken cancellationToken)
+    {
+        var known = migrators.SelectMany(m => m.Known).ToHashSet(StringComparer.Ordinal);
+        if (known.Count == 0) return;
+        foreach (var migrator in migrators)
+        {
+            var unknown = (await migrator.GetAppliedAsync(cancellationToken)).Where(change => !known.Contains(change)).ToList();
+            if (unknown.Count == 0) continue;
+            if (updates.OlderVersionFitsTheData)
+            {
+                logger.LogWarning("The data has changes this version does not know ({Changes}); the update that made them allows it.", string.Join(", ", unknown));
+                return;
+            }
+
+            throw new DataUpdateException(DataUpdateFailure.DataIsNewer, $"The data was changed by a newer version: {string.Join(", ", unknown)}.");
+        }
     }
 
     private async Task UpdateDataAsync(List<(IModuleMigrator Migrator, IReadOnlyList<string> Changes)> pending, Note? cutOff)

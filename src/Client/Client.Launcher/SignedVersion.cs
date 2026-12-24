@@ -57,6 +57,10 @@ internal sealed record SignedVersion(string Directory, string Digest, IReadOnlyL
 
     public bool Holds(string file) => Files.Any(f => string.Equals(f.Path, file, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>These bytes are the listed file.</summary>
+    public bool IsSigned(string file, byte[] content)
+        => Files.Any(f => f.Path == file && string.Equals(f.Sha256, Convert.ToHexString(SHA256.HashData(content)), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// Copies exactly the listed files. What is hashed is what is written, so a file changed at the same moment cannot slip through.
     /// Throws <see cref="DamagedUpdateException"/> when a file is missing or is not the signed one.

@@ -41,6 +41,7 @@ public sealed class UpdatesScreenTests
     private sealed class FakeUpdates(FakeAdoption adoption) : IUpdateService
     {
         public bool RunsUnfinishedUpdate => false;
+        public bool OlderVersionFitsTheData => false;
         public void RecordDataUpdate(IReadOnlyCollection<string> moduleIds, string restorePoint) { }
         public Task<IReadOnlyList<string>> UndoUnfinishedAsync(string reason, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
 

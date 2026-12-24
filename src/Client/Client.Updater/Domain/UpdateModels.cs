@@ -34,7 +34,10 @@ public enum UpdateState
     RolledBack = 14,
 
     /// <summary>Interrupted or failed before activation; the known-good installation was kept.</summary>
-    Failed = 15
+    Failed = 15,
+
+    /// <summary>PKG-03b: a newer version was installed over this update before it was finished.</summary>
+    Superseded = 16
 }
 
 public sealed record UpdateStateEntry(UpdateState State, DateTimeOffset At, string? Message);

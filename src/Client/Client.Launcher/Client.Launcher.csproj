@@ -15,6 +15,9 @@
     <RootNamespace>Client.Launcher</RootNamespace>
     <!-- MISS-09: the Matjar icon (branding/matjar.ico) -->
     <ApplicationIcon>..\..\..\branding\matjar.ico</ApplicationIcon>
+    <!-- PKG-03b: the name Windows shows (Task Manager, firewall questions) -->
+    <Product>Matjar</Product>
+    <AssemblyTitle>Matjar</AssemblyTitle>
   </PropertyGroup>
 
   <ItemGroup>

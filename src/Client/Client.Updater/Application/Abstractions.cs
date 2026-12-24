@@ -91,6 +91,9 @@ public interface IUpdateStore
 
     ActivePointer? ReadActive(string targetId);
 
+    /// <summary>The targets that have (or had) an update deployed.</summary>
+    IReadOnlyList<string> ListInstalledTargets();
+
     /// <summary>Atomic switch. Throws IOException if the pointer cannot be replaced (nothing is changed then).</summary>
     void WriteActive(string targetId, ActivePointer pointer);
 

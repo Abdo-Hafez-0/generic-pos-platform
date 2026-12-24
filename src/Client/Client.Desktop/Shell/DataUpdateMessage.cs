@@ -10,6 +10,7 @@ public static class DataUpdateMessage
     {
         DataUpdateFailure.WentBack => ShellText.DataUpdateWentBack,
         DataUpdateFailure.DataPutBack => ShellText.DataUpdatePutBack,
+        DataUpdateFailure.DataIsNewer => ShellText.DataIsNewer,
         _ => ShellText.DataUpdateNotPutBack
     };
 }

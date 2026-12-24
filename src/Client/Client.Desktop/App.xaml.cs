@@ -39,6 +39,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // PKG-03b: the installer and the release build ask for one task and no window
+        if (SetupTasks.Run(e.Args) is { } done)
+        {
+            Shutdown(done);
+            return;
+        }
+
         // MISS-05: from the very start, a failure nobody handles is written as a crash report (and the person told plainly)
         _crashes = new Shell.CrashHandling(
             message => MessageBox.Show(message, Client.Desktop.Resources.ShellText.CrashTitle, MessageBoxButton.OK, MessageBoxImage.Error),

@@ -1,5 +1,20 @@
 {
-  "licence": [],
-  "update": [],
-  "cloudBackup": []
+  "licence": [
+    {
+      "keyId": "licence-2026",
+      "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESlv8fUd7lLX3P9Y8cMkJ8q6WqNE+xmYhIo6Jt/pa/yk+VkBeZLrgOqiSjjJF+8NZK8wfCr/xTz+czysgDnCW5g=="
+    }
+  ],
+  "update": [
+    {
+      "keyId": "update-2026",
+      "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2RMOE+HjFcvFdB74ms+28kGOTl1miHgIrrPDAfxGKeYzInTYUSz+TKLPib/J6RS/2wGYPQPLBlkmNWMT4Kt1Xw=="
+    }
+  ],
+  "cloudBackup": [
+    {
+      "keyId": "backup-2026",
+      "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvyIymah4rSL2qAer4po+dCV5nWLekKa6atnCt0iKNAhlIFCJfE/fUEyomBNJJwJkRUSShXtSi9TnYRGRfFAnwA=="
+    }
+  ]
 }

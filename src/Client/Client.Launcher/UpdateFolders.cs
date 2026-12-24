@@ -10,7 +10,7 @@ namespace Client.Launcher;
 ///   journal/&lt;packageId&gt;.json         the state of each update (Activated = not yet confirmed healthy)
 /// Anything unreadable counts as "not there": the launcher then starts what it can be sure of.
 /// </summary>
-internal sealed class UpdateFolders(string root)
+internal sealed class UpdateFolders(string root, string? runs = null)
 {
     public const string CoreTarget = "core";
     public const string PackageInfoFolder = ".package";
@@ -19,7 +19,7 @@ internal sealed class UpdateFolders(string root)
 
     public string Root { get; } = root;
     public string InstalledDirectory => Path.Combine(Root, "installed");
-    public string RunsDirectory => Path.Combine(Root, "runs");
+    public string RunsDirectory { get; } = runs ?? Path.Combine(root, "runs");
     public string LauncherDirectory => Path.Combine(Root, "launcher");
 
     public string VersionDirectory(string target, string version) => Path.Combine(InstalledDirectory, target, version);
@@ -70,6 +70,33 @@ internal sealed class UpdateFolders(string root)
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// PKG-03a: true when an update after <paramref name="fallback"/> changed the shop's data so that the version before it no longer fits
+    /// (<paramref name="fallback"/> null = the built-in version of a module, which is not known here).
+    /// A core update is marked so only once its data change ran; a module update may be marked by its package, so it counts when confirmed.
+    /// </summary>
+    public bool DataNeedsNewerThan(string target, string? fallback)
+    {
+        var journalDirectory = Path.Combine(Root, "journal");
+        if (!Directory.Exists(journalDirectory)) return false;
+        foreach (var file in Directory.GetFiles(journalDirectory, "*.json"))
+        {
+            try
+            {
+                var journal = JsonSerializer.Deserialize<JournalFile>(File.ReadAllText(file), Json);
+                if (journal is null || journal.TargetId != target || !journal.MigrationRequired || journal.OldBinaryCompatible || !IsVersion(journal.Version)) continue;
+                if (journal.State != "Confirmed" && !(target == CoreTarget && journal.State is "Activated" or "RecoveryRequired")) continue;
+                if (fallback is null || !IsVersion(fallback) || Version.Parse(journal.Version) > Version.Parse(fallback)) return true;
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or OverflowException)
+            {
+                // unreadable: it tells nothing
+            }
+        }
+
+        return false;
     }
 
     private static bool IsVersion(string? value)

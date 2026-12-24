@@ -58,7 +58,7 @@ public static class FiscalServicesExtensions
         services.AddSingleton<Fiscal.Application.Abstractions.IFiscalCountryPart, Fiscal.Saudi.SaudiCountryPart>();
         if (OperatingSystem.IsWindows())   // MISS-11d-2: the till's ZATCA signing key, in the Windows key store (onboarding makes it, 11d-3)
             services.AddSingleton<Fiscal.Saudi.IZatcaKeyStore>(new Fiscal.Infrastructure.Services.CngZatcaKeyStore(
-                Fiscal.Infrastructure.Services.CngZatcaKeyStore.NameFor(dbOptions.ResolveDatabasePath())));
+                Fiscal.Infrastructure.Services.CngZatcaKeyStore.NameFor(dbOptions.ResolveDatabasePath()), dbOptions.SharedByWindowsUsers));
 
         services.AddSingleton<IModule, FiscalModule>();
         services.AddHostedService<FiscalDatabaseInitializer>();

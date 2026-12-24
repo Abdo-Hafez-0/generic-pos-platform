@@ -19,5 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Launcher.Tests" />
+    <!-- PKG-03a: one source file, not an assembly: the launcher still shares nothing with what updates replace -->
+    <Compile Include="..\..\Platform\Platform.Infrastructure\Persistence\SharedFolder.cs" Link="SharedFolder.cs" />
   </ItemGroup>
 </Project>

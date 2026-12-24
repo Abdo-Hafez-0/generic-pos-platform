@@ -7,13 +7,14 @@ internal sealed record LaunchPlan(
     string CoreDirectory,
     string CoreVersion,
     IReadOnlyList<ModuleOverlay> Modules,
-    IReadOnlyList<HeldBack> HeldBack)
+    IReadOnlyList<HeldBack> HeldBack,
+    SignedVersion? SignedCore = null)   // null = the installed application
 {
     /// <summary>The versions the started application runs, for the updater's "confirm only what runs" (FIX-03).</summary>
     public string RunningHostVersion => CoreVersion;
 }
 
-internal sealed record ModuleOverlay(string ModuleId, string Version, string Directory);
+internal sealed record ModuleOverlay(string ModuleId, string Version, SignedVersion Files);
 
 /// <summary>An active version the launcher does not start, with the reason in plain words (logged, and shown by the application).</summary>
 internal sealed record HeldBack(string Target, string Version, string Reason);
@@ -21,6 +22,8 @@ internal sealed record HeldBack(string Target, string Version, string Reason);
 /// <summary>
 /// PKG-01: decides what to start. Rules:
 ///   - nothing active: the installed application (no copy is made);
+///   - an active version whose files are not what the vendor signed (PKG-03a) is held back, and nothing at all is started when the version
+///     before it no longer fits the shop's data;
 ///   - an active core: its deployed folder, if it holds the application;
 ///   - active modules: their files laid over the core, if they only replace that module's own files (see <see cref="ModuleFiles"/>);
 ///   - an update activated but never confirmed healthy, started more than MaxStartupAttempts + 1 times by the launcher (so the
@@ -34,9 +37,32 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
 
     public string AttemptsPath => Path.Combine(folders.LauncherDirectory, "attempts.json");
 
+    private readonly Dictionary<string, HeldBack> _damaged = new(StringComparer.Ordinal);
+    private Dictionary<string, int>? _counted;   // a start is counted once, also when it is planned again
+
+    /// <summary>A version found damaged while it was copied: the next <see cref="Plan"/> does without it.</summary>
+    public void HoldBack(DamagedUpdateException damaged) => _damaged[damaged.Target] = new HeldBack(damaged.Target, damaged.Version, damaged.Reason);
+
+    /// <exception cref="DataNeedsUpdateException">Only the held-back version fits the shop's data.</exception>
     public LaunchPlan Plan()
     {
         var heldBack = new List<HeldBack>();
+        var keys = settings.TrustedKeys ?? new Dictionary<string, string>();
+
+        SignedVersion? Signed(string target, string version, string? fallback)
+        {
+            string? problem = null;
+            var signed = _damaged.TryGetValue(target, out var damaged) && damaged.Version == version
+                ? null
+                : SignedVersion.Read(folders.VersionDirectory(target, version), target, version, keys, out problem);
+            if (signed is not null) return signed;
+
+            var reason = problem ?? damaged!.Reason;
+            if (folders.DataNeedsNewerThan(target, fallback)) throw new DataNeedsUpdateException($"{target} {version}: {reason}");
+            heldBack.Add(new HeldBack(target, version, reason));
+            return null;
+        }
+
         var active = folders.ActiveVersions();
         var attempts = ReadAttempts();
         var stillUnconfirmed = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -47,7 +73,7 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
             if (folders.Unconfirmed(target.Target, target.Version) is not { } unconfirmed) return target.Version;
 
             var key = target.Target + "@" + target.Version;
-            var launches = (attempts.TryGetValue(key, out var n) ? n : 0) + 1;
+            var launches = _counted is not null ? _counted.GetValueOrDefault(key, 1) : (attempts.TryGetValue(key, out var n) ? n : 0) + 1;
             stillUnconfirmed[key] = launches;
             if (launches <= settings.MaxStartupAttempts + 1) return target.Version;
             if (!unconfirmed.CanGoBack)
@@ -60,12 +86,13 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
         // ---- the core
         var coreDirectory = settings.AppDirectory;
         var coreVersion = settings.BaselineHostVersion;
+        SignedVersion? signedCore = null;
         if (active.FirstOrDefault(a => a.Target == UpdateFolders.CoreTarget) is { } core && Choose(core) is { } chosenCore)
         {
-            var directory = folders.VersionDirectory(UpdateFolders.CoreTarget, chosenCore);
-            if (File.Exists(Path.Combine(directory, LauncherSettings.ApplicationExe)))
-                (coreDirectory, coreVersion) = (directory, chosenCore);
-            else
+            var signed = Signed(UpdateFolders.CoreTarget, chosenCore, settings.BaselineHostVersion);
+            if (signed?.Holds(LauncherSettings.ApplicationExe) == true)
+                (coreDirectory, coreVersion, signedCore) = (signed.Directory, chosenCore, signed);
+            else if (signed is not null)
                 heldBack.Add(new HeldBack(UpdateFolders.CoreTarget, chosenCore, "its folder does not hold the application"));
         }
 
@@ -75,8 +102,8 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
         foreach (var module in active.Where(a => a.Target != UpdateFolders.CoreTarget))
         {
             if (Choose(module) is not { } version) continue;
-            var directory = folders.VersionDirectory(module.Target, version);
-            var problem = ModuleFiles.Check(module.Target, directory, coreDirectory, out var files);
+            if (Signed(module.Target, version, fallback: null) is not { } signed) continue;
+            var problem = ModuleFiles.Check(module.Target, signed, file => signedCore?.Holds(file) ?? File.Exists(Path.Combine(coreDirectory, file)), out var files);
             problem ??= files.FirstOrDefault(f => claimed.ContainsKey(f)) is { } shared ? $"its file {shared} is also delivered by {claimed[shared]}" : null;
             if (problem is not null)
             {
@@ -85,11 +112,12 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
             }
 
             foreach (var file in files) claimed[file] = module.Target;
-            modules.Add(new ModuleOverlay(module.Target, version, directory));
+            modules.Add(new ModuleOverlay(module.Target, version, signed));
         }
 
-        WriteAttempts(stillUnconfirmed);
-        return new LaunchPlan(coreDirectory, coreVersion, modules, heldBack);
+        if (_counted is null) WriteAttempts(stillUnconfirmed);
+        _counted ??= stillUnconfirmed;
+        return new LaunchPlan(coreDirectory, coreVersion, modules, heldBack, signedCore);
     }
 
     private Dictionary<string, int> ReadAttempts()
@@ -129,39 +157,33 @@ internal sealed class LaunchPlanner(LauncherSettings settings, UpdateFolders fol
 /// </summary>
 internal static class ModuleFiles
 {
-    /// <summary>Null when the module version can be laid over the core; otherwise why not. <paramref name="files"/> = its files, relative.</summary>
-    public static string? Check(string moduleId, string versionDirectory, string coreDirectory, out IReadOnlyList<string> files)
+    /// <summary>Null when the module version can be laid over the core; otherwise why not. <paramref name="files"/> = its files, with forward slashes.</summary>
+    public static string? Check(string moduleId, SignedVersion version, Func<string, bool> coreHas, out IReadOnlyList<string> files)
     {
         files = [];
-        if (!Directory.Exists(versionDirectory)) return "its folder is missing";
-
         var prefix = moduleId.Replace("-", string.Empty, StringComparison.Ordinal) + ".";
         var list = new List<string>();
-        foreach (var path in Directory.EnumerateFiles(versionDirectory, "*", SearchOption.AllDirectories))
+        foreach (var relative in version.Files.Select(f => f.Path.Replace('\\', '/')))
         {
-            var relative = Path.GetRelativePath(versionDirectory, path);
-            var segments = relative.Split(Path.DirectorySeparatorChar);
-            if (segments[0] == UpdateFolders.PackageInfoFolder) continue;
-
+            var segments = relative.Split('/');
             var name = segments[^1];
             if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                return $"it contains {relative.Replace('\\', '/')}, which does not belong to it";
+                return $"it contains {relative}, which does not belong to it";
 
             var allowed = segments.Length switch
             {
-                1 => File.Exists(Path.Combine(coreDirectory, name))
+                1 => coreHas(name)
                      || (Path.GetExtension(name).ToLowerInvariant() is ".pdb" or ".xml"
-                         && File.Exists(Path.Combine(coreDirectory, Path.ChangeExtension(name, ".dll")))),   // symbols / docs of an assembly it replaces
+                         && coreHas(Path.ChangeExtension(name, ".dll"))),   // symbols / docs of an assembly it replaces
                 2 => IsLanguageFolder(segments[0]) && name.EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase)
-                     && File.Exists(Path.Combine(coreDirectory, name[..^".resources.dll".Length] + ".dll")),
+                     && coreHas(name[..^".resources.dll".Length] + ".dll"),
                 _ => false
             };
             if (!allowed)
-                return $"it adds {relative.Replace('\\', '/')}, which the installed application does not have (that needs an application update)";
+                return $"it adds {relative}, which the installed application does not have (that needs an application update)";
             list.Add(relative);
         }
 
-        if (list.Count == 0) return "its folder holds no files";
         files = list;
         return null;
     }

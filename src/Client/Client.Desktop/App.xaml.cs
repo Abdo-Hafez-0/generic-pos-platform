@@ -86,6 +86,17 @@ public partial class App : Application
             // FIX-13b: the shell window (resolved from DI in DesktopSession) in the signed-in user's own language
             await session.OpenShellAsync();
         }
+        catch (Shell.AlreadyOpenException ex)
+        {
+            // PKG-03a: the shop is open already: its window comes to the front, or the person is told where it is open
+            if (!Shell.OneCopy.ShowOpenCopy(ex.Other))
+            {
+                UiCulture.Apply(_applicationHost!.Services.GetRequiredService<DesktopSession>().InstallationLanguage);
+                Say(Shell.OneCopy.Message(ex.Other, Environment.UserName), MessageBoxImage.Information);
+            }
+
+            Shutdown(exitCode: 0);
+        }
         catch (DataUpdateException ex)
         {
             // PKG-02: the new version could not prepare the shop's data. It is as it was; the previous version comes back if there is one.
@@ -93,8 +104,7 @@ public partial class App : Application
             _crashes.Use(_applicationHost!.Services);   // the host was built; only its start was stopped
             _crashes.OnStartupFailure(ex);
             UiCulture.Apply(_applicationHost.Services.GetRequiredService<DesktopSession>().InstallationLanguage);
-            MessageBox.Show(Shell.DataUpdateMessage.For(ex.Failure), Client.Desktop.Resources.ShellText.CrashTitle, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK,
-                System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None);
+            Say(Shell.DataUpdateMessage.For(ex.Failure), MessageBoxImage.Warning);
             if (ex.Failure == DataUpdateFailure.WentBack) new Shell.DesktopRestarter().Restart();
             else Shutdown(exitCode: 1);
         }
@@ -123,6 +133,11 @@ public partial class App : Application
             Shutdown(exitCode: 1);
         }
     }
+
+    /// <summary>A message before any window exists, in the language already applied (read from right to left in Arabic).</summary>
+    private static void Say(string text, MessageBoxImage image)
+        => MessageBox.Show(text, Client.Desktop.Resources.ShellText.CrashTitle, MessageBoxButton.OK, image, MessageBoxResult.OK,
+            System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None);
 
     /// <summary>
     /// FIX-03: the host started (every hosted service, migrations, the fail-fast module lifecycle) and the start screen is shown - a

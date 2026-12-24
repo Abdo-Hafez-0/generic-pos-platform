@@ -117,7 +117,17 @@ public sealed class SaudiCountryPart(SaudiInvoiceOptions? options = null, IZatca
     {
         if (keys is null) return Result.Failure<FiscalOnboarded>(Error.Conflict("Fiscal.Onboarding.NoKeyStore", NoKeyStore));
         progress?.Report(new(FiscalOnboardingStep.Key, false));
-        using var key = keys.Create();
+        System.Security.Cryptography.ECDsa made;
+        try
+        {
+            made = keys.Create();
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return Result.Failure<FiscalOnboarded>(Error.Conflict("Fiscal.Onboarding.KeyNotMade", KeyNotMade));
+        }
+
+        using var key = made;
         progress?.Report(new(FiscalOnboardingStep.Key, true));
 
         var onboarded = await new ZatcaOnboarding(_options, new ZatcaApi(_options, transport), timeProvider)
@@ -155,6 +165,7 @@ public sealed class SaudiCountryPart(SaudiInvoiceOptions? options = null, IZatca
     /// <summary>MISS-11d-4 (owner's decision): a refused invoice's corrected copy is a new invoice at the end of the chain.</summary>
     public bool CorrectsInPlace => false;
 
+    internal const string KeyNotMade = "Windows did not allow this till's signing key to be made. Run the Matjar installer again on this computer, then onboard the till.";
     internal const string NotSigned = "Not signed yet: this till's signing key is not on this computer (onboard it again).";
     internal const string CertificateRefused = "ZATCA did not accept this till's certificate (it may have expired or been revoked): renew it.";
 

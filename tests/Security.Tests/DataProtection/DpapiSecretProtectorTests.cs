@@ -74,6 +74,29 @@ public sealed class DpapiSecretProtectorTests
         Assert.ThrowsAny<ArgumentException>(() => protector.Protect(new byte[] { 1 }, " "));
     }
 
+    /// <summary>PKG-03a. Which Windows users can open a blob is DPAPI's own flag inside it: the scope is what is asked here.</summary>
+    [Theory]
+    [InlineData("CommonApplicationData", true)]
+    [InlineData("LocalAppData", false)]
+    [InlineData("Custom", false)]
+    public void Only_a_shop_shared_by_the_computers_users_protects_for_the_computer(string folder, bool shared)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        new ClientSecurityHostingModule().RegisterServices(new Microsoft.Extensions.Hosting.HostBuilderContext(new Dictionary<object, object>())
+        {
+            Configuration = new Microsoft.Extensions.Configuration.ConfigurationManager { ["Database:DatabaseFolder"] = folder }
+        }, services);
+        var protector = (ISecretProtector)services.Single(d => d.ServiceType == typeof(ISecretProtector)).ImplementationInstance!;
+
+        var blob = protector.Protect(Encoding.UTF8.GetBytes("secret"), "tests.purpose");
+
+        Assert.True(protector.TryUnprotect(blob, "tests.purpose", out var opened));
+        Assert.Equal("secret", Encoding.UTF8.GetString(opened));
+        // the blob: version (4), provider (16), master key version (4), master key (16), flags (4); CRYPTPROTECT_LOCAL_MACHINE = 4
+        Assert.Equal(shared, (BitConverter.ToInt32(blob, 40) & 4) != 0);
+    }
+
     [Fact]
     public void The_hosting_module_registers_the_protector_on_windows_only()
     {

@@ -29,11 +29,31 @@ internal static class Program
         var settings = LauncherSettings.Resolve(AppContext.BaseDirectory, args, Environment.GetEnvironmentVariable);
         var log = new LauncherLog(new UpdateFolders(settings.UpdateRoot).LauncherDirectory);
 
-        var start = Prepare(settings, launcherPath, LauncherSettings.ApplicationArguments(args), log);
+        ProcessStartInfo start;
+        try
+        {
+            if (settings.SharedDataFolder is { } shared) Platform.Infrastructure.Persistence.SharedFolder.Ensure(shared);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            log.Write($"The shop's folder could not be made: {ex.Message}");   // the application says so itself
+        }
+
+        try
+        {
+            start = Prepare(settings, launcherPath, LauncherSettings.ApplicationArguments(args), log);
+        }
+        catch (DataNeedsUpdateException ex)
+        {
+            log.Write($"Nothing was started: {ex.Message}. The version before it does not fit the shop's data.");
+            ShowError(UpdateDamaged);
+            return 4;
+        }
+
         if (!File.Exists(start.FileName))
         {
             log.Write($"The application was not found at {start.FileName}.");
-            ShowError($"GenericPOS cannot start: the application was not found in\n{Path.GetDirectoryName(start.FileName)}\n\nPlease reinstall GenericPOS.");
+            ShowError($"Matjar cannot start: the application was not found in\n{Path.GetDirectoryName(start.FileName)}\n\nPlease install Matjar again.");
             return 2;
         }
 
@@ -46,13 +66,19 @@ internal static class Program
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             log.Write($"Could not start {start.FileName}: {ex.Message}");
-            ShowError("GenericPOS cannot start: " + ex.Message);
+            ShowError("Matjar cannot start: " + ex.Message);
             return 3;
         }
     }
 
+    /// <summary>In both languages: the launcher does not know the shop's.</summary>
+    public const string UpdateDamaged =
+        "Matjar cannot start, because files of its last update are missing or were changed.\n\nYour shop's data is safe. Please contact your vendor.\n\n" +
+        "\u200Fلا يمكن فتح متجر لأن بعض ملفات آخر تحديث مفقودة أو تغيّرت.\n\n\u200Fبيانات متجرك سليمة. يُرجى التواصل مع المورّد.";
+
     public const string UpdaterRunningHostVersion = "GENERICPOS_Updater__RunningHostVersion";
 
+    /// <exception cref="DataNeedsUpdateException">Only an update that cannot be started fits the shop's data.</exception>
     /// <summary>What to start and with what settings; falls back to the installed application when the update folders cannot be used.</summary>
     public static ProcessStartInfo Prepare(LauncherSettings settings, string launcherPath, IReadOnlyList<string> applicationArgs, LauncherLog log)
     {
@@ -60,11 +86,25 @@ internal static class Program
         var version = settings.BaselineHostVersion;
         var heldBack = new List<HeldBack>();
         IReadOnlyList<ModuleOverlay> laidOver = [];
+        var folders = new UpdateFolders(settings.UpdateRoot, settings.RunsDirectory);
         try
         {
-            var folders = new UpdateFolders(settings.UpdateRoot);
-            var plan = new LaunchPlanner(settings, folders).Plan();
-            folder = new RunFolders(folders).Prepare(plan, settings.AppDirectory);
+            var planner = new LaunchPlanner(settings, folders);
+            LaunchPlan plan;
+            while (true)
+            {
+                plan = planner.Plan();
+                try
+                {
+                    folder = new RunFolders(folders).Prepare(plan, settings.AppDirectory);
+                    break;
+                }
+                catch (DamagedUpdateException damaged)
+                {
+                    planner.HoldBack(damaged);   // without it (each version is held back once, so this ends)
+                }
+            }
+
             version = plan.RunningHostVersion;
             laidOver = plan.Modules;
             heldBack.AddRange(plan.HeldBack);
@@ -75,6 +115,7 @@ internal static class Program
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
+            if (NeedsAnUpdate(folders, settings)) throw new DataNeedsUpdateException("the updates could not be prepared: " + ex.Message);
             log.Write($"The updates could not be prepared ({ex.Message}); the installed application is started.");
             (folder, version, laidOver) = (settings.AppDirectory, settings.BaselineHostVersion, []);
             heldBack.Add(new HeldBack("updates", "-", "the update folder could not be used: " + ex.Message));
@@ -95,9 +136,22 @@ internal static class Program
         return start;
     }
 
+    /// <summary>The installed application alone does not fit the shop's data any more.</summary>
+    private static bool NeedsAnUpdate(UpdateFolders folders, LauncherSettings settings)
+    {
+        try
+        {
+            return folders.ActiveVersions().Any(a => folders.DataNeedsNewerThan(a.Target, a.Target == UpdateFolders.CoreTarget ? settings.BaselineHostVersion : null));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private static void ShowError(string text)
     {
-        if (OperatingSystem.IsWindows()) _ = MessageBoxW(IntPtr.Zero, text, "GenericPOS", 0x10 /* MB_ICONERROR */);
+        if (OperatingSystem.IsWindows()) _ = MessageBoxW(IntPtr.Zero, text, "Matjar", 0x10 /* MB_ICONERROR */);
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

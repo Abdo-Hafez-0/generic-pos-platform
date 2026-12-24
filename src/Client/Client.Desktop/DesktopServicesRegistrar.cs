@@ -44,6 +44,9 @@ internal sealed class DesktopServicesRegistrar : IHostingModule
         services.AddTransient<MainWindow>();
         services.AddTransient<SignInWindow>();
         services.AddSingleton<DesktopSession>();
+        // PKG-03a: the folder of the shop's data, where this installation's own settings are kept too
+        services.AddSingleton<Client.Host.Hosting.IStartupPreparation>(_ => new Shell.OneCopyStep(
+            System.IO.Path.GetDirectoryName(Client.Host.Configuration.LocalSettingsFile.For(context.Configuration).Path)!));
 
         // FIX-01a: the shell. Singletons only: a screen's view model lives as long as the signed-in session, and reaches scoped services
         // (handlers, contexts) per action through IUiActionRunner.

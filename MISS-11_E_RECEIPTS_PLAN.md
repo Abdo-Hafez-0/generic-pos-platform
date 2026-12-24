@@ -209,7 +209,8 @@ are held; later receipts still go out *(to confirm on pre-production: that the E
    (ICV, PIH) and reported once the till is onboarded. The shop never stops (11a).
 2. **The signing key in Windows' key store, non-exportable** (ZATCA's security standard, requirement 6): made on the till in the
    Windows key store (CNG), never written to a file, never in backups or logs. A reinstalled Windows loses it: the till is onboarded
-   again with a new OTP and the chain carries on. The production CSID's secret is kept with DPAPI like the ETA secret.
+   again with a new OTP and the chain carries on. (PKG-03a: with one shop for all Windows users the key is the computer's, made by the
+   installer; onboarding uses it.) The production CSID's secret is kept with DPAPI like the ETA secret.
 3. **Onboarding = one button, steps ticked** (drawn option A): "Onboard this till..." opens a window with the environment, the OTP from
    the Fatoora portal, the unit's name, the branch name and the industry; Onboard makes the key, the CSR, asks for the compliance CSID,
    passes the compliance checks with Matjar's own sample documents (simplified invoice, credit note, debit note), and asks for the

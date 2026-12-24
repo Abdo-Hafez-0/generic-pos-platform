@@ -72,7 +72,16 @@ public sealed class DatabaseOptions
     /// <summary>
     /// Resolves the full absolute path to the database file based on these options.
     /// </summary>
-    public string ResolveDatabasePath()
+    public string ResolveDatabasePath() => Path.Combine(ResolveDataFolder(), DatabaseFileName);
+
+    /// <summary>
+    /// PKG-03a: one shop for every Windows user of the computer (an installed Matjar). The licence, the updates and Windows' protection of
+    /// secrets follow this, so that whatever one user sets up works for the others.
+    /// </summary>
+    public bool SharedByWindowsUsers => DatabaseFolder == "CommonApplicationData";
+
+    /// <summary>The folder of the shop's data (created when missing): the database and everything kept next to it.</summary>
+    public string ResolveDataFolder()
     {
         string baseFolder = DatabaseFolder switch
         {
@@ -85,9 +94,10 @@ public sealed class DatabaseOptions
         var directory = Path.Combine(baseFolder, ApplicationSubDirectory);
 
         // Ensure the directory exists. SQLite cannot create missing parent directories.
-        Directory.CreateDirectory(directory);
+        if (SharedByWindowsUsers) SharedFolder.Ensure(directory);
+        else Directory.CreateDirectory(directory);
 
-        return Path.Combine(directory, DatabaseFileName);
+        return directory;
     }
 
     /// <summary>

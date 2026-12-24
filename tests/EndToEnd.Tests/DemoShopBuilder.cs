@@ -95,6 +95,7 @@ public sealed class DemoShopBuilder(ITestOutputHelper output)
         var settings = new Dictionary<string, string>
         {
             ["Database:DatabaseFolder"] = "Custom",
+            ["Database:ApplicationSubDirectory"] = "GenericPOS",
             ["Database:CustomFolderPath"] = data,
             ["Licensing:StorageDirectory"] = Path.Combine(data, "Licensing"),
             ["Licensing:TrustedKeys:0:KeyId"] = LicenseServerProcess.KeyId,

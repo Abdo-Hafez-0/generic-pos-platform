@@ -25,17 +25,18 @@ public sealed class ZatcaSigner(ECDsa key, X509Certificate2 certificate) : IDisp
 }
 
 /// <summary>
-/// MISS-11d-2 (owner's decision: in the Windows key store, non-exportable, this Windows user): the till's ECDSA key on ZATCA's curve
+/// MISS-11d-2 (owner's decision: in the Windows key store, non-exportable; PKG-03a: of the computer in a shared shop): the till's ECDSA key on ZATCA's curve
 /// (secp256k1). Implemented by Fiscal.Infrastructure with Windows CNG.
 /// </summary>
 public interface IZatcaKeyStore
 {
     bool Exists();
 
-    /// <summary>Makes a new key (replacing any old one) and opens it.</summary>
+    /// <summary>Makes a new key (replacing any old one) and opens it; in a shared shop, the key the installer made for the computer.</summary>
+    /// <exception cref="System.Security.Cryptography.CryptographicException">Windows did not allow it (a shared shop without that key).</exception>
     ECDsa Create();
 
-    /// <summary>The key, or null when there is none for this Windows user.</summary>
+    /// <summary>The key, or null when there is none here.</summary>
     ECDsa? Open();
 
     void Delete();

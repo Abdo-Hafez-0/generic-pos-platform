@@ -222,6 +222,49 @@ public sealed class SaudiStampTests
         Assert.Equal((null, (decimal?)null), (unreadable.TotalIncludingTax, unreadable.TaxTotal));
     }
 
+    /// <summary>PKG-03a: in a shared shop the key is the computer's, every Windows user may sign with it, and it still cannot be exported.</summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void In_a_shared_shop_every_Windows_user_may_sign_with_the_tills_key()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var name = "Matjar-ZATCA-Test-" + Guid.NewGuid().ToString("N");
+        var store = new CngZatcaKeyStore(name, sharedByWindowsUsers: true);
+        if (!Environment.IsPrivilegedProcess)
+        {
+            // only an administrator (the installer) can add a key for the computer: onboarding without it is refused, never one user's key
+            Assert.ThrowsAny<CryptographicException>(() => store.Create());
+            Assert.False(store.Exists());
+            Assert.False(new CngZatcaKeyStore(name).Exists());
+            return;
+        }
+
+        try
+        {
+            byte[] made;
+            using (var key = store.Create())
+            {
+                Assert.ThrowsAny<CryptographicException>(() => key.ExportParameters(true));
+                made = key.ExportSubjectPublicKeyInfo();
+            }
+
+            using (var used = store.Create()) Assert.Equal(made, used.ExportSubjectPublicKeyInfo());   // onboarding uses the installer's
+            Assert.True(store.Exists());
+            Assert.False(new CngZatcaKeyStore(name).Exists());                     // not one user's
+            using (var again = store.Open()!) Assert.NotEmpty(again.SignData(new byte[] { 1 }, HashAlgorithmName.SHA256));
+
+            using var opened = CngKey.Open(name, CngProvider.MicrosoftSoftwareKeyStorageProvider, CngKeyOpenOptions.MachineKey);
+            var access = new System.Security.AccessControl.RawSecurityDescriptor(opened.GetProperty("Security Descr", (CngPropertyOptions)4).GetValue()!, 0);
+            Assert.Contains("BU)", access.GetSddlForm(System.Security.AccessControl.AccessControlSections.Access));
+        }
+        finally
+        {
+            store.Delete();
+        }
+
+        Assert.False(store.Exists());
+    }
+
     [Fact]
     [SupportedOSPlatform("windows")]
     public void The_tills_key_is_made_in_the_Windows_key_store_on_ZATCAs_curve_and_cannot_be_exported()

@@ -102,4 +102,12 @@ Your data is exactly as it was before. Please contact your vendor.</value>
 
 Close every other copy of Matjar and open it again: it first puts your data back. If this message returns, contact your vendor before working.</value>
   </data>
+  <data name="AlreadyOpen" xml:space="preserve">
+    <value>Matjar is already open on this computer.</value>
+  </data>
+  <data name="AlreadyOpenByUser" xml:space="preserve">
+    <value>Matjar is already open on this computer, by the Windows user {0}.
+
+Close it there first, then open it here.</value>
+  </data>
 </root>

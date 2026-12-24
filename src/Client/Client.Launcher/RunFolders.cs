@@ -8,7 +8,8 @@ namespace Client.Launcher;
 /// PKG-01 (user decision 2026-10-14: an assembled folder): when an update is active, the application runs from a folder that holds the
 /// core's files with each active module's files laid over them - one folder per combination of versions, under runs/ in the update
 /// folder. Even an updated core alone runs from such a copy: the updater may then remove a deployed version (a rollback, or pruning
-/// after a confirmed update) at any time, because nothing ever runs from installed/. It is built next to its final place and moved there in one step, so a half-built folder is never started; the folder in use
+/// after a confirmed update) at any time, because nothing ever runs from installed/. PKG-03a: the files of an update are checked against its
+/// signed package while they are copied, and in a shared shop the copy is this Windows user's own, so what was checked is what runs. It is built next to its final place and moved there in one step, so a half-built folder is never started; the folder in use
 /// and the one before it are kept (the way back), older ones are removed.
 /// </summary>
 internal sealed class RunFolders(UpdateFolders folders)
@@ -34,9 +35,10 @@ internal sealed class RunFolders(UpdateFolders folders)
     private static string Key(LaunchPlan plan)
     {
         var text = new StringBuilder();
-        text.Append("core\t").Append(plan.CoreDirectory).Append('\t').Append(plan.CoreVersion).Append('\t').Append(Fingerprint(plan.CoreDirectory)).Append('\n');
+        text.Append("core\t").Append(plan.CoreVersion).Append('\t')
+            .Append(plan.SignedCore?.Digest ?? plan.CoreDirectory + "\t" + Fingerprint(plan.CoreDirectory)).Append('\n');
         foreach (var module in plan.Modules.OrderBy(m => m.ModuleId, StringComparer.Ordinal))
-            text.Append("module\t").Append(module.ModuleId).Append('\t').Append(module.Version).Append('\t').Append(module.Directory).Append('\n');
+            text.Append("module\t").Append(module.ModuleId).Append('\t').Append(module.Version).Append('\t').Append(module.Files.Digest).Append('\n');
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16].ToLowerInvariant();
     }
 
@@ -57,9 +59,11 @@ internal sealed class RunFolders(UpdateFolders folders)
         var building = folder + ".building-" + Guid.NewGuid().ToString("N")[..8];
         try
         {
-            Copy(plan.CoreDirectory, building, skip: name => name == UpdateFolders.PackageInfoFolder);
+            Directory.CreateDirectory(building);
+            if (plan.SignedCore is { } core) core.CopyTo(building, UpdateFolders.CoreTarget, plan.CoreVersion);
+            else Copy(plan.CoreDirectory, building);
             foreach (var module in plan.Modules)
-                Copy(module.Directory, building, skip: name => name == UpdateFolders.PackageInfoFolder);
+                module.Files.CopyTo(building, module.ModuleId, module.Version);
 
             File.WriteAllText(Path.Combine(building, CompleteMarker), JsonSerializer.Serialize(new
             {
@@ -79,14 +83,11 @@ internal sealed class RunFolders(UpdateFolders folders)
         }
     }
 
-    private static void Copy(string source, string target, Func<string, bool> skip)
+    private static void Copy(string source, string target)
     {
         Directory.CreateDirectory(target);
         foreach (var directory in Directory.GetDirectories(source))
-        {
-            var name = Path.GetFileName(directory);
-            if (!skip(name)) Copy(directory, Path.Combine(target, name), _ => false);
-        }
+            Copy(directory, Path.Combine(target, Path.GetFileName(directory)));
 
         foreach (var file in Directory.GetFiles(source))
             File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);

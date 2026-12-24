@@ -10,7 +10,7 @@ namespace Client.Host.Hosting;
 /// </summary>
 public interface IStartupPreparation
 {
-    /// <summary>Smaller first. PKG-02: the data update (100) runs after a restored backup was put in place (0).</summary>
+    /// <summary>Smaller first. PKG-03a: taking the shop for this copy only (-100) is first. PKG-02: the data update (100) runs after a restored backup was put in place (0).</summary>
     int Order => 0;
 
     Task PrepareAsync(CancellationToken cancellationToken = default);

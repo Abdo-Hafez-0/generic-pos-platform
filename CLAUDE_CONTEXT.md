@@ -28,7 +28,7 @@ Sales.Application -> Catalog.Contracts + Inventory.Contracts.
 Each module owns its tables (prefixes: `cat_`, `inv_`, `sal_`) and its own migrations (migration assembly = the module's Infrastructure).
 
 ## 7. Database architecture
-One SQLite file `%LOCALAPPDATA%\GenericPOS\genericpos.db`; one DbContext per module (PlatformDbContext, CatalogDbContext,
+One SQLite file `C:\ProgramData\Matjar\genericpos.db` (one shop for all Windows users, PKG-03a); one DbContext per module (PlatformDbContext, CatalogDbContext,
 InventoryDbContext, SalesDbContext). Each module has an `IHostedService` database initializer running migrations at host start.
 
 ## 8. Offline-first rules
@@ -75,7 +75,7 @@ runs; since FIX-03 the desktop confirms a healthy start (start screen shown), bu
 ES256 signature). `Client.Licensing` (Domain/Application/Infrastructure namespaces; NO HTTP/EF/WPF/business modules) verifies with trusted
 PUBLIC keys from `Licensing:TrustedKeys`, binds to a persisted installation GUID, evaluates `LicenseState` (Unlicensed, Active,
 GracePeriod, Expired, Suspended, Revoked, Invalid) with `LicenseEvaluator`, stores `license.json`/`installation.json` under
-%LOCALAPPDATA%\GenericPOS\Licensing. `Client.Licensing.Http` is the only HttpClient user (`ILicenseClient`). Server: `src/Cloud/LicenseServer`
+Licensing beside the shop's data (PKG-03a). `Client.Licensing.Http` is the only HttpClient user (`ILicenseClient`). Server: `src/Cloud/LicenseServer`
 (Application, Infrastructure with the private-key signer, Api with POST /api/licenses/activate|renew; in-memory store).
 Business code sees only `Platform.Application...ILicenseEntitlementService`. Since Stage 11 the license IS enforced, in ONE place (`AuthorizationService`, see the Stage 11 paragraph); modules still never query it.
 No keys are committed; tests generate ephemeral keys. 109 licensing tests, ARCH-LIC-001..018. Decisions: PROJECT_STATE.md "Stage 6 Architectural Decisions".

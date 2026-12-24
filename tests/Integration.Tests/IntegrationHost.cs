@@ -38,7 +38,7 @@ public sealed class IntegrationHost : IAsyncDisposable
 {
     private const string Prefix = "GENERICPOS_Database__";
     private const string SubDirectory = "GenericPOS";
-    private static readonly string[] Keys = ["DatabaseFolder", "CustomFolderPath", "DatabaseFileName"];
+    private static readonly string[] Keys = ["DatabaseFolder", "CustomFolderPath", "DatabaseFileName", "ApplicationSubDirectory"];
     private const string HashingCostKey = "GENERICPOS_Security__PasswordHashing__Iterations";
 
     /// <summary>The first administrator the real host is set up with (first-run setup), used by every host that has the Users module.</summary>
@@ -109,6 +109,7 @@ public sealed class IntegrationHost : IAsyncDisposable
         Environment.SetEnvironmentVariable(Prefix + "DatabaseFolder", "Custom");
         Environment.SetEnvironmentVariable(Prefix + "CustomFolderPath", folder);
         Environment.SetEnvironmentVariable(Prefix + "DatabaseFileName", fileName);
+        Environment.SetEnvironmentVariable(Prefix + "ApplicationSubDirectory", SubDirectory);   // whatever the shipped appsettings.json says
         Environment.SetEnvironmentVariable(HashingCostKey, "100000"); // the lowest cost the platform accepts: keeps the suite quick
 
         try

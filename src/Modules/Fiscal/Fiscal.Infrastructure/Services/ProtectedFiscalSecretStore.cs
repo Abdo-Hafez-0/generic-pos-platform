@@ -8,7 +8,7 @@ namespace Fiscal.Infrastructure.Services;
 
 /// <summary>
 /// MISS-11c-3: the till's secrets (client secret, pre-shared key) in a file of their own next to the database (default
-/// %LOCALAPPDATA%\GenericPOS\Fiscal\till-secrets.bin), protected for this Windows user by DPAPI through ISecretProtector. Never in the
+/// Fiscal\till-secrets.bin in the shop's folder), protected by Windows (DPAPI: this computer, or this Windows user) through ISecretProtector. Never in the
 /// database (so never in a backup) and never logged. Without a protector (not Windows) nothing is ever written.
 /// </summary>
 public sealed class ProtectedFiscalSecretStore(string path, ISecretProtector? protector = null, ILogger<ProtectedFiscalSecretStore>? logger = null)

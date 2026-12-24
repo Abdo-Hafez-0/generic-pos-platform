@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Platform.Application.Abstractions.Security;
+using Platform.Infrastructure.Persistence;
 
 namespace Client.Security;
 
@@ -14,8 +15,10 @@ public sealed class ClientSecurityHostingModule : IHostingModule
 {
     public void RegisterServices(HostBuilderContext context, IServiceCollection services)
     {
-        if (OperatingSystem.IsWindows())
-            services.TryAddSingleton<ISecretProtector>(new DpapiSecretProtector());
+        if (!OperatingSystem.IsWindows()) return;
+        var shared = context.Configuration?[$"{DatabaseOptions.SectionName}:{nameof(DatabaseOptions.DatabaseFolder)}"] is { } folder
+            && new DatabaseOptions { DatabaseFolder = folder }.SharedByWindowsUsers;
+        services.TryAddSingleton<ISecretProtector>(new DpapiSecretProtector(shared));
     }
 }
 

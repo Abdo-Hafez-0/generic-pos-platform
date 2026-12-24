@@ -97,8 +97,10 @@ public static class LicensingServicesExtensions
         var config = new LicensingConfiguration();
         configuration.GetSection(LicensingConfiguration.SectionName).Bind(config);
 
+        var database = new Platform.Infrastructure.Persistence.DatabaseOptions();
+        configuration.GetSection(Platform.Infrastructure.Persistence.DatabaseOptions.SectionName).Bind(database);
         var storage = string.IsNullOrWhiteSpace(config.StorageDirectory)
-            ? LicensingStorageOptions.Default()
+            ? database.SharedByWindowsUsers ? new LicensingStorageOptions(Path.Combine(database.ResolveDataFolder(), "Licensing")) : LicensingStorageOptions.Default()
             : new LicensingStorageOptions(config.StorageDirectory!);
 
         services.TryAddSingleton(TimeProvider.System);

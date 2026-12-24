@@ -253,12 +253,13 @@ public static class UpdaterServicesExtensions
         var config = new UpdaterConfiguration();
         configuration.GetSection(UpdaterConfiguration.SectionName).Bind(config);
 
-        var root = string.IsNullOrWhiteSpace(config.UpdateRoot)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GenericPOS", "Updates")
-            : config.UpdateRoot!;
-
         var database = new DatabaseOptions();
         configuration.GetSection(DatabaseOptions.SectionName).Bind(database);
+
+        // the same rule as the launcher's (LauncherSettings), which also hands its choice over
+        var root = !string.IsNullOrWhiteSpace(config.UpdateRoot) ? config.UpdateRoot!
+            : database.SharedByWindowsUsers ? Path.Combine(database.ResolveDataFolder(), "Updates")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GenericPOS", "Updates");
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(config);

@@ -78,7 +78,9 @@ public sealed class DesktopCompositionTests
         var protectedModules = services.GetServices<Platform.Application.Modules.IModuleMigrator>().Select(m => m.ModuleId.Value);
 
         Assert.Equal(withTables.Order(StringComparer.Ordinal), protectedModules.Order(StringComparer.Ordinal));
-        var last = services.GetServices<Client.Host.Hosting.IStartupPreparation>().OrderBy(p => p.Order).Last();
+        var preparations = services.GetServices<Client.Host.Hosting.IStartupPreparation>().OrderBy(p => p.Order).ToList();
+        Assert.IsType<Client.Desktop.Shell.OneCopyStep>(preparations[0]);     // PKG-03a: nothing touches the data of a shop open elsewhere
+        var last = preparations[^1];
         Assert.IsType<Client.Updater.Infrastructure.DataUpdateStep>(last);   // after a restored backup was put in place
     }
 

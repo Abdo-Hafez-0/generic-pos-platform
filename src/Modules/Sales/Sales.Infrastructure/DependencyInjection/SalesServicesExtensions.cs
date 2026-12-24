@@ -79,6 +79,7 @@ public static class SalesServicesExtensions
 
         // Database migration hosted service (runs during IHost.StartAsync)
         services.AddHostedService<SalesDatabaseInitializer>();
+        services.AddModuleMigrator<SalesDbContext>("sales");   // PKG-02: a new version changes the data under the updater's protection
 
         // Command handlers (Transient — stateless)
         services.AddTransient<CreateSaleCommandHandler>();

@@ -79,6 +79,7 @@ public static class POSServicesExtensions
 
         services.AddSingleton<IModule, POSModule>();
         services.AddHostedService<POSDatabaseInitializer>();
+        services.AddModuleMigrator<POSDbContext>("pos");   // PKG-02: a new version changes the data under the updater's protection
 
         services.AddSingleton<Platform.Application.Abstractions.Authorization.ICapabilityProvider, POS.Application.Security.POSCapabilityProvider>();
         services.AddTransient<OpenPosSessionCommandHandler>();

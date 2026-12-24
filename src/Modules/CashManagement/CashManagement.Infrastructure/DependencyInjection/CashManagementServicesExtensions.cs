@@ -35,6 +35,7 @@ public static class CashManagementServicesExtensions
 
         services.AddSingleton<IModule, CashManagementModule>();
         services.AddHostedService<CashManagementDatabaseInitializer>();
+        services.AddModuleMigrator<CashManagementDbContext>("cash-management");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

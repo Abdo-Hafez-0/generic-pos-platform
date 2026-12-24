@@ -35,6 +35,7 @@ public static class PricingServicesExtensions
 
         services.AddSingleton<IModule, PricingModule>();
         services.AddHostedService<PricingDatabaseInitializer>();
+        services.AddModuleMigrator<PricingDbContext>("pricing");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

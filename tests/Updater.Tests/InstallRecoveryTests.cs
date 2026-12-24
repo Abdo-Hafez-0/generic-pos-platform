@@ -752,59 +752,13 @@ public sealed class InstallRecoveryTests : IDisposable
     // ------------------------------------------------------------------ module-owned migration coordinator
 
     [Fact]
-    public async Task Coordinator_WithoutAMigrator_DefersToTheModulesOwnStartup()
+    public async Task Coordinator_ChangesNothingDuringTheInstall_TheNewVersionDoesAtItsFirstStart()
     {
-        var coordinator = new ModuleOwnedMigrationCoordinator([], NullLogger<ModuleOwnedMigrationCoordinator>.Instance);
+        var coordinator = new FirstStartMigrationCoordinator(NullLogger<FirstStartMigrationCoordinator>.Instance);
 
         var outcome = await coordinator.MigrateAsync(new MigrationRequest(new ModuleId("catalog"), 1, 2, "x"));
 
-        Assert.True(outcome.Succeeded);
-        Assert.True(outcome.Deferred);
-        Assert.False(outcome.DatabaseModified);
-    }
-
-    [Fact]
-    public async Task Coordinator_UsesOnlyTheMigratorOfThatModule()
-    {
-        var catalog = new FakeMigrator("catalog", new ModuleMigrationResult(true, true, null));
-        var sales = new FakeMigrator("sales", new ModuleMigrationResult(true, true, null));
-        var coordinator = new ModuleOwnedMigrationCoordinator([catalog, sales], NullLogger<ModuleOwnedMigrationCoordinator>.Instance);
-
-        var outcome = await coordinator.MigrateAsync(new MigrationRequest(new ModuleId("catalog"), 1, 2, "x"));
-
-        Assert.True(outcome.Succeeded);
-        Assert.Equal(1, catalog.Calls);
-        Assert.Equal(0, sales.Calls);               // another module's migrator is never invoked
-        Assert.Equal(2, catalog.LastTarget);
-    }
-
-    [Fact]
-    public async Task Coordinator_MigratorFailureOrException_IsReportedAsPossiblyModified()
-    {
-        var failing = new FakeMigrator("catalog", new ModuleMigrationResult(false, true, "bad"));
-        var throwing = new FakeMigrator("sales", null);
-        var coordinator = new ModuleOwnedMigrationCoordinator([failing, throwing], NullLogger<ModuleOwnedMigrationCoordinator>.Instance);
-
-        var a = await coordinator.MigrateAsync(new MigrationRequest(new ModuleId("catalog"), 1, 2, "x"));
-        var b = await coordinator.MigrateAsync(new MigrationRequest(new ModuleId("sales"), 1, 2, "x"));
-
-        Assert.False(a.Succeeded);
-        Assert.False(b.Succeeded);
-        Assert.True(b.DatabaseModified);
-    }
-
-    private sealed class FakeMigrator(string module, ModuleMigrationResult? result) : IModuleMigrator
-    {
-        public ModuleId ModuleId { get; } = new(module);
-        public int Calls { get; private set; }
-        public int LastTarget { get; private set; }
-
-        public Task<ModuleMigrationResult> MigrateAsync(int targetSchemaVersion, CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            LastTarget = targetSchemaVersion;
-            return result is null ? throw new InvalidOperationException("boom") : Task.FromResult(result);
-        }
+        Assert.Equal((true, true, false), (outcome.Succeeded, outcome.Deferred, outcome.DatabaseModified));
     }
 
     internal sealed class FakeRuntimeModule(string id, string version, string? dependsOn = null) : IModule

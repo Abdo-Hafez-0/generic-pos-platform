@@ -82,33 +82,16 @@ public sealed class SqliteDataSafeguard(string databasePath, UpdateStore store) 
 }
 
 /// <summary>
-/// Orchestrates migrations. It executes no SQL itself: it asks the module's own IModuleMigrator (if one is registered).
-/// With no migrator the migration is DEFERRED: the module's own startup initializer applies its pending migrations when the
-/// new version starts (that is how all current modules migrate). A migrator can only ever touch its own module's tables.
+/// PKG-02: while an update is being INSTALLED the shop still works with the running version, whose modules do not contain the new
+/// version's data changes. So nothing is changed now: the new version changes the data at its first start, protected by a fresh copy,
+/// before anyone can work (<see cref="DataUpdateStep"/>).
 /// </summary>
-public sealed class ModuleOwnedMigrationCoordinator(
-    IEnumerable<IModuleMigrator> migrators,
-    ILogger<ModuleOwnedMigrationCoordinator> logger) : IMigrationCoordinator
+public sealed class FirstStartMigrationCoordinator(ILogger<FirstStartMigrationCoordinator> logger) : IMigrationCoordinator
 {
-    public async Task<MigrationOutcome> MigrateAsync(MigrationRequest request, CancellationToken cancellationToken = default)
+    public Task<MigrationOutcome> MigrateAsync(MigrationRequest request, CancellationToken cancellationToken = default)
     {
-        var migrator = migrators.FirstOrDefault(m => m.ModuleId == request.ModuleId);
-        if (migrator is null)
-        {
-            logger.LogInformation("No migrator registered for {Module}; migration is deferred to the module's startup initializer.", request.ModuleId);
-            return new MigrationOutcome(true, false, true, "Deferred to the module's own startup initializer.");
-        }
-
-        try
-        {
-            var result = await migrator.MigrateAsync(request.ToSchemaVersion, cancellationToken);
-            return new MigrationOutcome(result.Succeeded, result.DatabaseModified, false, result.Message);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Migrator for {Module} threw.", request.ModuleId);
-            return new MigrationOutcome(false, true, false, ex.Message);
-        }
+        logger.LogInformation("The data of {Module} is updated at the first start of the new version.", request.ModuleId);
+        return Task.FromResult(new MigrationOutcome(true, false, true, "The data is updated at the first start of the new version."));
     }
 }
 
@@ -219,12 +202,15 @@ public sealed class UpdaterConfiguration
 /// FIX-03: what this process runs - the core version from configuration, each module at the version of the manifest the module host
 /// loaded (compiled-in modules today; modules from the updater's deployment directories once PKG-01 loads them).
 /// </summary>
-internal sealed class RunningVersions(IModuleRegistry registry, ModuleVersion runningHost) : IRunningVersions
+internal sealed class RunningVersions(IModuleRegistry registry, ModuleVersion runningHost, Func<IEnumerable<IModule>>? composed = null) : IRunningVersions
 {
     public ModuleVersion? Of(string targetId)
         => targetId == PackageManifest.CoreTargetId
             ? runningHost
-            : registry.GetAll().FirstOrDefault(m => m.Manifest.ModuleId.Value == targetId)?.Manifest.Version;
+            : Module(registry.GetAll(), targetId) ?? Module(composed?.Invoke() ?? [], targetId);   // PKG-02: before the start the registry is still empty
+
+    private static ModuleVersion? Module(IEnumerable<IModule> modules, string id)
+        => modules.FirstOrDefault(m => m.Manifest.ModuleId.Value == id)?.Manifest.Version;
 }
 
 /// <summary>Used when no transport is registered: the updater works locally; discovery reports "unavailable".</summary>
@@ -286,14 +272,20 @@ public static class UpdaterServicesExtensions
             sp.GetRequiredService<IModuleRegistry>(),
             ModuleVersion.Parse(config.BaselineHostVersion)));
         services.AddSingleton<IDataSafeguard>(sp => new SqliteDataSafeguard(database.ResolveDatabasePath(), sp.GetRequiredService<UpdateStore>()));
-        services.AddSingleton<IMigrationCoordinator, ModuleOwnedMigrationCoordinator>();
+        services.AddSingleton<IMigrationCoordinator, FirstStartMigrationCoordinator>();
+        // PKG-02: the new version's data changes, at its first start, before anything opens the database
+        services.AddSingleton(sp => new DataUpdateStep(database.ResolveDatabasePath(), sp.GetRequiredService<UpdateStore>(), sp.GetRequiredService<IDataSafeguard>(),
+            sp.GetServices<IModuleMigrator>(), sp.GetRequiredService<IUpdateService>(), sp.GetRequiredService<UpdaterOptions>(),
+            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<DataUpdateStep>>()));
+        services.AddSingleton<IStartupPreparation>(sp => sp.GetRequiredService<DataUpdateStep>());
+        services.AddSingleton<IDataUpdateGuard>(sp => sp.GetRequiredService<DataUpdateStep>());
         services.TryAddSingleton<IUpdateClient, NullUpdateClient>();
         services.AddSingleton<PackageVerifier>();
         services.AddSingleton<UpdateService>();
         services.AddSingleton<IUpdateService>(sp => sp.GetRequiredService<UpdateService>());
         // FIX-03: the host confirms a healthy start; only updates that really run are confirmed.
         var runningHost = ModuleVersion.Parse(string.IsNullOrWhiteSpace(config.RunningHostVersion) ? config.BaselineHostVersion : config.RunningHostVersion);
-        services.AddSingleton<IRunningVersions>(sp => new RunningVersions(sp.GetRequiredService<IModuleRegistry>(), runningHost));
+        services.AddSingleton<IRunningVersions>(sp => new RunningVersions(sp.GetRequiredService<IModuleRegistry>(), runningHost, sp.GetServices<IModule>));
         services.AddSingleton<StartupHealthConfirmation>();
         // PKG-01b: what the launcher handed over, the versions in use against the active ones, and the Updates screen's entry points
         services.AddSingleton(LauncherHandOff.FromEnvironment(Environment.GetEnvironmentVariable));

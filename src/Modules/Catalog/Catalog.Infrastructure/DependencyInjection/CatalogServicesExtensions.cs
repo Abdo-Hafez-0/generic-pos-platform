@@ -83,6 +83,7 @@ public static class CatalogServicesExtensions
 
         // Database migration hosted service (runs during IHost.StartAsync)
         services.AddHostedService<CatalogDatabaseInitializer>();
+        services.AddModuleMigrator<CatalogDbContext>("catalog");   // PKG-02: a new version changes the data under the updater's protection
 
         // Command handlers (Transient — stateless)
         services.AddSingleton<Platform.Application.Abstractions.Authorization.ICapabilityProvider, Catalog.Application.Security.CatalogCapabilityProvider>();

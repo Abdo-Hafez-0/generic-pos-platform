@@ -89,6 +89,7 @@ public static class InventoryServicesExtensions
 
         // Database migration hosted service (runs during IHost.StartAsync)
         services.AddHostedService<InventoryDatabaseInitializer>();
+        services.AddModuleMigrator<InventoryDbContext>("inventory");   // PKG-02: a new version changes the data under the updater's protection
 
         // Command handlers (Transient — stateless)
         services.AddSingleton<Platform.Application.Abstractions.Authorization.ICapabilityProvider, Inventory.Application.Security.InventoryCapabilityProvider>();

@@ -48,6 +48,7 @@ public static class AuditServicesExtensions
 
         services.AddSingleton<IModule, AuditModule>();
         services.AddHostedService<AuditDatabaseInitializer>();
+        services.AddModuleMigrator<AuditDbContext>("audit");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

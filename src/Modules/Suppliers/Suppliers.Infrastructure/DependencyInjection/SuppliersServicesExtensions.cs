@@ -35,6 +35,7 @@ public static class SuppliersServicesExtensions
 
         services.AddSingleton<IModule, SuppliersModule>();
         services.AddHostedService<SuppliersDatabaseInitializer>();
+        services.AddModuleMigrator<SuppliersDbContext>("suppliers");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

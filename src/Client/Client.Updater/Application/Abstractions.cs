@@ -44,12 +44,12 @@ public sealed record MigrationRequest(ModuleId ModuleId, int FromSchemaVersion, 
 
 /// <param name="Succeeded">Migration done (or legitimately deferred).</param>
 /// <param name="DatabaseModified">Something in the module's tables may have changed (conservative when failed).</param>
-/// <param name="Deferred">No migrator was available now; the module's own startup initializer applies pending migrations.</param>
+/// <param name="Deferred">The new version changes the data at its first start (PKG-02).</param>
 public sealed record MigrationOutcome(bool Succeeded, bool DatabaseModified, bool Deferred, string? Message);
 
 /// <summary>
-/// Orchestrates a module-owned migration. It never executes SQL itself and never touches tables: the module's own
-/// IModuleMigrator does the work (or the module's startup initializer does it when the new version starts).
+/// Asked while an update is being installed. It never executes SQL itself and never touches tables: the module's own
+/// IModuleMigrator does the work, in the new version, at its first start (PKG-02: DataUpdateStep).
 /// </summary>
 public interface IMigrationCoordinator
 {

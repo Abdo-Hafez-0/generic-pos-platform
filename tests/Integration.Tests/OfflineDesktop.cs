@@ -64,6 +64,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable
 
     private readonly string _updaterFolder;
     private readonly bool _ownsLicenses;
+    private bool _keepUpdates;
 
     private OfflineDesktop(IntegrationHost host, SignedLicenseWorld licenses, bool ownsLicenses, string updaterFolder, TestClock clock, OfflineNetwork network, FakeReceiptPrinter printer, FakeCashDrawer drawer)
     {
@@ -100,7 +101,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable
     }
 
     /// <summary>Starts the offline desktop. A restart passes the previous <paramref name="licenses"/>/<paramref name="clock"/> so the same installation comes back.</summary>
-    public static async Task<OfflineDesktop> StartAsync(string? reuseFolder, bool keepFiles, SignedLicenseWorld? licenses, TestClock? clock, IEnumerable<IHostingModule>? extra = null)
+    public static async Task<OfflineDesktop> StartAsync(string? reuseFolder, bool keepFiles, SignedLicenseWorld? licenses, TestClock? clock, IEnumerable<IHostingModule>? extra = null, string? updatesFolder = null)
     {
         clock ??= new TestClock(Start);
         var ownsLicenses = licenses is null;
@@ -114,7 +115,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable
         var printer = new FakeReceiptPrinter();
         var drawer = new FakeCashDrawer();
         var labels = new FakeLabelPrinter();   // MISS-15
-        var updaterFolder = Path.Combine(Path.GetTempPath(), "genericpos-upd-" + Guid.NewGuid().ToString("N"));
+        var updaterFolder = updatesFolder ?? Path.Combine(Path.GetTempPath(), "genericpos-upd-" + Guid.NewGuid().ToString("N"));
         try
         {
             Environment.SetEnvironmentVariable(EnvironmentKeys[0], "https://licenses.offline.invalid/");
@@ -133,7 +134,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable
                     new OfflineNetworkModule(network), new FakeHardwareHostingModule(printer, drawer, labels), .. extra ?? []
                 ]);
             host.KeepFiles = keepFiles;
-            return new OfflineDesktop(host, licenses, ownsLicenses, updaterFolder, clock, network, printer, drawer) { Labels = labels };
+            return new OfflineDesktop(host, licenses, ownsLicenses, updaterFolder, clock, network, printer, drawer) { Labels = labels, _keepUpdates = updatesFolder is not null };   // PKG-02: a given update folder belongs to the caller
         }
         catch
         {
@@ -148,6 +149,7 @@ internal sealed class OfflineDesktop : IAsyncDisposable
         await Host.DisposeAsync();
         ClearEnvironment();
         if (_ownsLicenses) Licenses.Dispose();
+        if (_keepUpdates) return;
         try { if (Directory.Exists(_updaterFolder)) Directory.Delete(_updaterFolder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 

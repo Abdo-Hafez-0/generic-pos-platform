@@ -35,6 +35,7 @@ public static class PaymentsServicesExtensions
 
         services.AddSingleton<IModule, PaymentsModule>();
         services.AddHostedService<PaymentsDatabaseInitializer>();
+        services.AddModuleMigrator<PaymentsDbContext>("payments");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

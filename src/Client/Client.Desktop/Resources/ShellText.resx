@@ -87,4 +87,19 @@
   <data name="ThemeDark" xml:space="preserve">
     <value>Dark</value>
   </data>
+  <data name="DataUpdateWentBack" xml:space="preserve">
+    <value>The update could not be finished, because your shop's data could not be prepared for it.
+
+Your data is exactly as it was before the update. The previous version of Matjar opens now and you can go on working. Please tell your vendor.</value>
+  </data>
+  <data name="DataUpdatePutBack" xml:space="preserve">
+    <value>Matjar cannot open, because your shop's data could not be prepared for this version.
+
+Your data is exactly as it was before. Please contact your vendor.</value>
+  </data>
+  <data name="DataUpdateNotPutBack" xml:space="preserve">
+    <value>An update was stopped half way and your shop's data could not be put back yet. A safe copy of it is kept.
+
+Close every other copy of Matjar and open it again: it first puts your data back. If this message returns, contact your vendor before working.</value>
+  </data>
 </root>

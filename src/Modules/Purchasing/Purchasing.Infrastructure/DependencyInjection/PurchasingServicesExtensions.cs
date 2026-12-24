@@ -35,6 +35,7 @@ public static class PurchasingServicesExtensions
 
         services.AddSingleton<IModule, PurchasingModule>();
         services.AddHostedService<PurchasingDatabaseInitializer>();
+        services.AddModuleMigrator<PurchasingDbContext>("purchasing");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

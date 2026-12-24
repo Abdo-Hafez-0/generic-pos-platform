@@ -1,5 +1,6 @@
 using Client.Host.Hosting;
 using Client.Updater.Application;
+using Client.Updater.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -85,6 +86,18 @@ public partial class App : Application
             // FIX-13b: the shell window (resolved from DI in DesktopSession) in the signed-in user's own language
             await session.OpenShellAsync();
         }
+        catch (DataUpdateException ex)
+        {
+            // PKG-02: the new version could not prepare the shop's data. It is as it was; the previous version comes back if there is one.
+            System.Diagnostics.Debug.WriteLine(ex);
+            _crashes.Use(_applicationHost!.Services);   // the host was built; only its start was stopped
+            _crashes.OnStartupFailure(ex);
+            UiCulture.Apply(_applicationHost.Services.GetRequiredService<DesktopSession>().InstallationLanguage);
+            MessageBox.Show(Shell.DataUpdateMessage.For(ex.Failure), Client.Desktop.Resources.ShellText.CrashTitle, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK,
+                System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None);
+            if (ex.Failure == DataUpdateFailure.WentBack) new Shell.DesktopRestarter().Restart();
+            else Shutdown(exitCode: 1);
+        }
         catch (Exception ex)
         {
             // If host startup fails, show a plain statement and exit cleanly. The exception itself (database text, paths) goes to the log
@@ -117,6 +130,7 @@ public partial class App : Application
     /// </summary>
     private static async Task ConfirmHealthyStartAsync(IServiceProvider services, ILogger logger)
     {
+        services.GetService<IDataUpdateGuard>()?.MarkHealthy();   // PKG-02: first, and before anyone can work: the data is never put back from now on
         try
         {
             if (services.GetService<StartupHealthConfirmation>() is not { } confirmation) return;

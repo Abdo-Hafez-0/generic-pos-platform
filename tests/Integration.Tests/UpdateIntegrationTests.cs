@@ -155,56 +155,112 @@ public sealed class UpdateIntegrationTests
         Assert.Equal(Platform.Application.Abstractions.Authorization.SecurityErrors.NotAuthenticatedCode, await InstallAsync(desktop.Services, vendor.Module("pos", "1.1.0")));
     }
 
-    /// <summary>A module-owned migrator that damages its own table and then fails - the worst case the restore point exists for.</summary>
-    private sealed class FailingCatalogMigrator(Func<Task> damage) : IModuleMigrator
+    /// <summary>A module of the new version whose data change damages the shop's data and then fails - the worst case the copy exists for.</summary>
+    private sealed class BrokenModule(string databasePath) : IHostingModule, IModuleMigrator
     {
-        public ModuleId ModuleId { get; } = new("catalog");
+        public void RegisterServices(HostBuilderContext context, IServiceCollection services) => services.AddSingleton<IModuleMigrator>(this);
+        public ModuleId ModuleId { get; } = new("broken");
+        public Task<IReadOnlyList<string>> GetPendingAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>(["20270101_Broken"]);
 
-        public async Task<ModuleMigrationResult> MigrateAsync(int targetSchemaVersion, CancellationToken cancellationToken = default)
+        public async Task MigrateAsync(CancellationToken cancellationToken = default)
         {
-            await damage();
-            return new ModuleMigrationResult(false, true, "the migration failed half way");
+            await SqlAsync(databasePath, "DELETE FROM cat_Barcodes; UPDATE cat_Products SET Name = 'damaged'");
+            throw new InvalidOperationException("the data change failed half way");
         }
     }
 
-    private sealed class MigratorModule(IModuleMigrator migrator) : IHostingModule
+    private static async Task SqlAsync(string databasePath, string sql)
     {
-        public void RegisterServices(HostBuilderContext context, IServiceCollection services) => services.AddSingleton(migrator);
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath};Pooling=False");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
     }
 
     [Fact]
-    public async Task AFailedMigration_IsNotActivated_KeepsARealRestorePoint_AndTheDataComesBackWhenRestored()
+    public async Task AnUpdatesFirstStart_ChangesTheData_OrPutsItBackAndReturnsToThePreviousVersion()
     {
+        // PKG-02 on the real composition: a real pending change of a real module (the user's theme), and a module that fails after it.
+        const string RunningHost = "GENERICPOS_Updater__RunningHostVersion";
         using var vendor = new Vendor();
-        IntegrationHost? host = null;
-        var migrator = new FailingCatalogMigrator(() => ExecuteAsync(host!, "DELETE FROM cat_Barcodes; UPDATE cat_Products SET Name = 'damaged'"));
-        await using var desktop = await OfflineDesktop.StartAsync(extra: [new MigratorModule(migrator)]);
-        host = desktop.Host;
-        var shop = await CreateShopAsync(desktop.Services);
-        var before = await VerticalSliceOwnershipTests.TableContentsAsync(desktop.Host);
-
-        var failed = await InstallAsync(desktop.Services, vendor.Module("catalog", "1.1.0", migration: new PackageMigration(1, 2, false)));
-
-        Assert.Equal(UpdateErrorCodes.MigrationFailed, failed);
-        var store = desktop.Services.GetRequiredService<Client.Updater.Infrastructure.UpdateStore>();
-        var journal = Assert.Single(store.ListJournals());
-        Assert.Equal(UpdateState.RecoveryRequired, journal.State);                // not activated; the operator must decide
-        Assert.DoesNotContain(store.ListInstalledTargets(), t => store.ReadActive(t) is not null);
-        Assert.Equal("damaged", await ScalarAsync(desktop.Host, "SELECT Name FROM cat_Products"));
-
-        // the restore point is a real, consistent copy of the database as it was before the migration
-        Assert.True(File.Exists(journal.RestorePointPath));
-
-        // recovery: roll back with the data restore (an explicit operator decision)
-        using (var scope = desktop.Services.CreateScope())
+        var updates = Path.Combine(vendor.Dir, "updates");
+        var clock = new global::Tests.Common.Security.TestClock(OfflineDesktop.Start);
+        using var licenses = OfflineDesktop.NewLicenses(clock);
+        string? folder = null;
+        try
         {
-            var rollback = await scope.ServiceProvider.GetRequiredService<RollbackUpdateCommandHandler>().HandleAsync(new RollbackUpdateCommand("catalog", RestoreData: true));
-            Assert.True(rollback.IsSuccess, rollback.IsFailure ? rollback.Error.ToString() : null);
+            Shop shop;
+            string database;
+            IReadOnlyDictionary<string, string> before;
+            await using (var old = await OfflineDesktop.StartAsync(null, keepFiles: true, licenses, clock, updatesFolder: updates))
+            {
+                folder = old.Host.Folder;
+                database = old.Host.DatabasePath;
+                shop = await CreateShopAsync(old.Services);
+                Assert.Null(await InstallAsync(old.Services, vendor.Core("1.1.0")));
+            }
+
+            // the shop's data as the version before the theme left it
+            await SqlAsync(database, "ALTER TABLE usr_Users DROP COLUMN Theme; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%UserTheme'");
+            before = await DumpAsync(database);
+            var store = new Client.Updater.Infrastructure.UpdateStore(updates);
+            Assert.Equal("1.1.0", store.ReadActive("core")?.Version);
+
+            Environment.SetEnvironmentVariable(RunningHost, "1.1.0");
+            var stopped = await Assert.ThrowsAsync<Client.Updater.Infrastructure.DataUpdateException>(
+                () => OfflineDesktop.StartAsync(folder, keepFiles: true, licenses, clock, [new BrokenModule(database)], updates));
+            Assert.Equal(Client.Updater.Infrastructure.DataUpdateFailure.WentBack, stopped.Failure);
+            Assert.Equal(before, await DumpAsync(database));          // the theme change that had succeeded is gone too
+            Assert.Null(store.ReadActive("core"));                    // the built-in version is active again
+            Assert.Equal(UpdateState.RolledBack, Assert.Single(store.ListJournals()).State);
+
+            // the previous version works on as if nothing had happened, and a good update changes the data
+            Environment.SetEnvironmentVariable(RunningHost, null);
+            await using (var again = await OfflineDesktop.StartAsync(folder, keepFiles: true, licenses, clock, updatesFolder: updates))
+            {
+                var (_, cartId) = await OpenCartAsync(again.Services, shop, 1m);
+                Assert.True((await CheckoutAsync(again.Services, cartId)).IsSuccess);
+                Assert.Null(await InstallAsync(again.Services, vendor.Core("1.2.0")));
+            }
+
+            await SqlAsync(database, "ALTER TABLE usr_Users DROP COLUMN Theme; DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%UserTheme'");
+            Environment.SetEnvironmentVariable(RunningHost, "1.2.0");
+            await using var updated = await OfflineDesktop.StartAsync(folder, keepFiles: true, licenses, clock, updatesFolder: updates);
+            Assert.Equal("1", await ScalarAsync(updated.Host, "SELECT CAST(COUNT(*) AS TEXT) FROM pragma_table_info('usr_Users') WHERE name = 'Theme'"));
+            var journal = store.ListJournals().Single(j => j.Version == "1.2.0");
+            Assert.False(journal.BinaryRollbackSafe);
+            Assert.True(File.Exists(journal.RestorePointPath));
+
+            updated.Services.GetRequiredService<Client.Updater.Infrastructure.IDataUpdateGuard>().MarkHealthy();
+            Assert.Equal(["core"], await updated.Services.GetRequiredService<StartupHealthConfirmation>().ConfirmAsync());
+            Assert.False(File.Exists(updated.Services.GetRequiredService<Client.Updater.Infrastructure.DataUpdateStep>().NotePath));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(RunningHost, null);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (folder is not null) IntegrationHost.DeleteFolder(folder);
+        }
+    }
+
+    /// <summary>Every table with its columns and rows as text.</summary>
+    private static async Task<IReadOnlyDictionary<string, string>> DumpAsync(string databasePath)
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath};Pooling=False");
+        await connection.OpenAsync();
+        var dump = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var table in await IntegrationHost.QueryAsync(connection, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> '__EFMigrationsLock'"))
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT * FROM \"{table}\"";
+            await using var reader = await command.ExecuteReaderAsync();
+            var rows = new List<string> { string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(reader.GetName)) };
+            while (await reader.ReadAsync()) rows.Add(string.Join("|", Enumerable.Range(0, reader.FieldCount).Select(i => reader.GetValue(i))));
+            dump[table] = string.Join("\n", rows.Order(StringComparer.Ordinal));
         }
 
-        Assert.Equal(before.Where(t => !t.Key.StartsWith("aud_", StringComparison.Ordinal)), (await VerticalSliceOwnershipTests.TableContentsAsync(desktop.Host)).Where(t => !t.Key.StartsWith("aud_", StringComparison.Ordinal)));
-        var (_, cartId) = await OpenCartAsync(desktop.Services, shop, 1m);
-        Assert.True((await CheckoutAsync(desktop.Services, cartId)).IsSuccess);   // the shop works again
+        return dump;
     }
 
     [Fact]

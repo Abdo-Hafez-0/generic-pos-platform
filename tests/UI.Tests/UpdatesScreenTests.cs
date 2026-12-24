@@ -40,6 +40,10 @@ public sealed class UpdatesScreenTests
 
     private sealed class FakeUpdates(FakeAdoption adoption) : IUpdateService
     {
+        public bool RunsUnfinishedUpdate => false;
+        public void RecordDataUpdate(IReadOnlyCollection<string> moduleIds, string restorePoint) { }
+        public Task<IReadOnlyList<string>> UndoUnfinishedAsync(string reason, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+
         public List<UpdateInfo> Offered { get; } = [];
         public string? Unavailable { get; set; }
         public List<string> Installed { get; } = [];

@@ -69,6 +69,19 @@ public sealed class DesktopCompositionTests
         }
     }
 
+    /// <summary>PKG-02: a module with tables that forgets this would change the shop's data at its start without a copy and without a way back.</summary>
+    [Fact]
+    public async Task Every_module_with_tables_changes_its_data_under_the_updaters_protection()
+    {
+        await using var services = Services.Value.BuildServiceProvider();
+        var withTables = services.GetServices<Platform.Core.Modules.IModule>().Select(m => m.Manifest).Where(m => m.DatabaseSchemaVersion > 0).Select(m => m.ModuleId.Value);
+        var protectedModules = services.GetServices<Platform.Application.Modules.IModuleMigrator>().Select(m => m.ModuleId.Value);
+
+        Assert.Equal(withTables.Order(StringComparer.Ordinal), protectedModules.Order(StringComparer.Ordinal));
+        var last = services.GetServices<Client.Host.Hosting.IStartupPreparation>().OrderBy(p => p.Order).Last();
+        Assert.IsType<Client.Updater.Infrastructure.DataUpdateStep>(last);   // after a restored backup was put in place
+    }
+
     [Fact]
     public void The_shell_services_are_singletons()
     {

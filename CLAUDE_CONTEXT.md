@@ -65,8 +65,8 @@ Core/Module, discovery DTOs, error codes), `Updates.Package` (format, safe reade
 install (stage -> optional migration with DB restore point -> deploy side by side -> ATOMIC `active.json` pointer switch) / recover / confirm /
 rollback; persisted `UpdateState` journal; `Client.Updater.Http` is the only HttpClient user. `UpdateServer.*` serves a directory of packages (no keys).
 `tools/ModulePackager` validates+hashes before signing; `tools/UpdatePublisher` signs and writes. Migrations are module-owned: the updater only
-orchestrates via `IModuleMigrator` (Platform.Application; none implemented yet, so migration is deferred to each module's startup initializer).
-Binary rollback != database rollback: DB restore is explicit only (`RollbackAsync(target, restoreData: true)`).
+orchestrates via `IModuleMigrator` (Platform.Application), run by the NEW version at its first start under a copy of the database (PKG-02 `DataUpdateStep`).
+Binary rollback != database rollback: DB restore is explicit only (`RollbackAsync(target, restoreData: true)`), except before a new version's first window (PKG-02).
 **NOT wired yet (read before touching it):** no launcher/ModuleHost consumes the active pointers, so an Activated update does not change what
 runs; since FIX-03 the desktop confirms a healthy start (start screen shown), but only for updates whose version really runs in the process (StartupHealthConfirmation + IRunningVersions); no auto discovery/UI; servers are in-memory/directory-based and unauthenticated.
 168 updater tests, ARCH-UPD-001..022. Decisions: PROJECT_STATE.md "Stage 7 Architectural Decisions".
@@ -139,7 +139,7 @@ The Stage 11 commits (`feat(security): ...`, `feat(licensing): ...`, `feat(updat
 
 ## 20. Exact next task
 None assigned. Wait for the technical lead. Next roadmap stage: Stage 14 (Packaging). Follow-ups (not in any stage): the user/role administration and license-activation screens and hosting the module view models in MainWindow (the start screen exists),
-launcher/ModuleHost adoption of activated updates (the launcher must set Updater:RunningHostVersion for the core it starts - FIX-03), IModuleMigrator in the business modules, the client-side CloudBackup module (IBackupClient talking to BackupServer.Api; declares backup.* capabilities) and backup encryption (needs a key-management design),
+launcher/ModuleHost adoption of activated updates (the launcher must set Updater:RunningHostVersion for the core it starts - FIX-03), the client-side CloudBackup module (IBackupClient talking to BackupServer.Api; declares backup.* capabilities) and backup encryption (needs a key-management design),
 a browser UI for AdminPortal, stock-reversal contract, adopting Customers from POS and Sales (CashManagement: FIX-04; Audit: FIX-05).
 
 ## 21. Known limitations / inconsistencies

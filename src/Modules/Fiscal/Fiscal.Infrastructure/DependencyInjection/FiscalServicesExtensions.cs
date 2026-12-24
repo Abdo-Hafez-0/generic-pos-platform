@@ -62,6 +62,7 @@ public static class FiscalServicesExtensions
 
         services.AddSingleton<IModule, FiscalModule>();
         services.AddHostedService<FiscalDatabaseInitializer>();
+        services.AddModuleMigrator<FiscalDbContext>("fiscal");   // PKG-02: a new version changes the data under the updater's protection
         services.AddHostedService<Fiscal.Infrastructure.Services.FiscalOutboxService>();
         return services;
     }

@@ -54,7 +54,7 @@ internal sealed class GenericApplicationHost : IApplicationHost
         logger.LogInformation("Application host starting...");
 
         // MISS-04b: work that must happen before anything opens the database (no hosted service has started yet).
-        foreach (var preparation in _host.Services.GetServices<IStartupPreparation>())
+        foreach (var preparation in _host.Services.GetServices<IStartupPreparation>().OrderBy(p => p.Order))
             await preparation.PrepareAsync(cancellationToken);
 
         await _host.StartAsync(cancellationToken);

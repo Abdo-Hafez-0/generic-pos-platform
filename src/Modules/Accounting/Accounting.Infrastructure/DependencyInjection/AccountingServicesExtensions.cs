@@ -34,6 +34,7 @@ public static class AccountingServicesExtensions
         services.AddAccountingCore();
         services.AddSingleton<IModule, AccountingModule>();
         services.AddHostedService<AccountingDatabaseInitializer>();
+        services.AddModuleMigrator<AccountingDbContext>("accounting");   // PKG-02: a new version changes the data under the updater's protection
         return services;
     }
 

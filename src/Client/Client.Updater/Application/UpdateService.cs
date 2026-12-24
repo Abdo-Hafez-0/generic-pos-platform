@@ -38,6 +38,21 @@ public interface IUpdateService
     /// made since the update). The database is never rolled back implicitly.
     /// </summary>
     Task<Result> RollbackAsync(string targetId, bool restoreData = false, CancellationToken cancellationToken = default);
+
+    /// <summary>PKG-02: this process runs an update that no healthy start has confirmed yet, so there is a version to go back to.</summary>
+    bool RunsUnfinishedUpdate { get; }
+
+    /// <summary>
+    /// PKG-02: the first start of a new version changed the data of these modules; <paramref name="restorePoint"/> is the data before that.
+    /// The updates that run and are not confirmed yet remember it.
+    /// </summary>
+    void RecordDataUpdate(IReadOnlyCollection<string> moduleIds, string restorePoint);
+
+    /// <summary>
+    /// PKG-02: makes the versions before the running, not yet confirmed updates active again, after the data was put back as it was.
+    /// Returns the targets that went back (used after a restart).
+    /// </summary>
+    Task<IReadOnlyList<string>> UndoUnfinishedAsync(string reason, CancellationToken cancellationToken = default);
 }
 
 public sealed class UpdateService(
@@ -50,7 +65,8 @@ public sealed class UpdateService(
     UpdaterOptions options,
     TimeProvider timeProvider,
     ILogger<UpdateService> logger,
-    ISecurityEventSink? events = null) : IUpdateService
+    ISecurityEventSink? events = null,
+    IRunningVersions? running = null) : IUpdateService
 {
     /// <summary>Records what happened to an update: IDs, version and result only - never package content.</summary>
     private void Audit(string action, SecurityEventOutcome outcome, string? subjectId, string summary)
@@ -410,8 +426,7 @@ public sealed class UpdateService(
 
         Transition(journal, UpdateState.Confirmed, "Confirmed healthy.");
         PruneOldVersions(targetId);
-        if (journal.BinaryRollbackSafe && journal.RestorePointPath is not null)
-            DirectoryCleanup.DeleteQuietly(Path.GetDirectoryName(journal.RestorePointPath)!);
+        RemoveOldRestorePoints(journal);
 
         DeleteQuietly(store.DownloadPath(journal.PackageId));
         logger.LogInformation("Update confirmed: {Target} {Version}", targetId, journal.Version);
@@ -436,8 +451,8 @@ public sealed class UpdateService(
         {
             if (!restoreData)
                 return Error.Failure(UpdateErrorCodes.RollbackFailed,
-                    "Rolling back the binaries alone is unsafe: the update migrated the database and the previous binaries are not schema-compatible. " +
-                    "Restore the pre-update data explicitly (restoreData: true) or keep the new version.");
+                    "This update changed how the shop's data is kept, so the previous version cannot work with it any more. " +
+                    "Keep this version, or ask your vendor: going back means losing everything entered since the update.");
 
             if (journal.RestorePointPath is null)
                 return Error.Failure(UpdateErrorCodes.RollbackFailed, "No database restore point exists for this update.");
@@ -448,6 +463,59 @@ public sealed class UpdateService(
         }
 
         return RollbackCore(journal, restoreData ? "Rolled back with explicit data restore." : "Rolled back.");
+    }
+
+    public bool RunsUnfinishedUpdate => RunningUnfinished().Count > 0;
+
+    public void RecordDataUpdate(IReadOnlyCollection<string> moduleIds, string restorePoint)
+    {
+        foreach (var journal in RunningUnfinished())
+        {
+            // An update that did not say its data still fits the previous version is taken not to fit.
+            var changedItsData = journal.PackageType == PackageType.Core || moduleIds.Contains(journal.TargetId, StringComparer.Ordinal);
+            if (changedItsData && !journal.MigrationRequired)
+            {
+                journal.MigrationRequired = true;
+                journal.OldBinaryCompatible = false;
+            }
+
+            if (changedItsData) journal.RestorePointPath = restorePoint;
+            store.SaveJournal(journal);
+        }
+    }
+
+    public Task<IReadOnlyList<string>> UndoUnfinishedAsync(string reason, CancellationToken cancellationToken = default)
+    {
+        var undone = new List<string>();
+        foreach (var journal in RunningUnfinished())
+        {
+            var result = RollbackCore(journal, "Went back automatically: " + reason);
+            if (result.IsSuccess) undone.Add(journal.TargetId);
+        }
+
+        return Task.FromResult<IReadOnlyList<string>>(undone);
+    }
+
+    /// <summary>The updates this process runs that no healthy start has confirmed yet.</summary>
+    private List<UpdateJournal> RunningUnfinished()
+        => !Directory.Exists(store.Root) ? [] : store.ListJournals()
+            .Where(j => j.State == UpdateState.Activated && running?.Of(j.TargetId)?.ToString() == j.Version && store.ReadActive(j.TargetId)?.Version == j.Version)
+            .ToList();
+
+    /// <summary>Keeps only the copy of the data the newest confirmed update may still need for an explicit way back.</summary>
+    private void RemoveOldRestorePoints(UpdateJournal confirmed)
+    {
+        if (confirmed.RestorePointPath is null) return;
+
+        var journals = store.ListJournals();
+        var keep = confirmed.BinaryRollbackSafe ? null : confirmed.RestorePointPath;
+        foreach (var journal in journals.Where(j => j.RestorePointPath is not null && j.RestorePointPath != keep
+                                                    && j.State is UpdateState.Confirmed or UpdateState.RolledBack))
+        {
+            var path = journal.RestorePointPath!;
+            if (!journals.Any(j => j.RestorePointPath == path && j.State is not (UpdateState.Confirmed or UpdateState.RolledBack)))
+                DirectoryCleanup.DeleteQuietly(Path.GetDirectoryName(path)!);
+        }
     }
 
     private Result RollbackCore(UpdateJournal journal, string message)

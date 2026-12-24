@@ -33,6 +33,7 @@
     <ProjectReference Include="..\..\src\Cloud\UpdateServer\UpdateServer.Api\UpdateServer.Api.csproj" />
     <ProjectReference Include="..\..\tools\ModulePackager\ModulePackager.csproj" />
     <ProjectReference Include="..\..\tools\UpdatePublisher\UpdatePublisher.csproj" />
+    <ProjectReference Include="..\..\tools\VendorKeys\VendorKeys.csproj" />
     <!-- Real licensing is used to prove the updater honours every LicenseState through ILicenseEntitlementService -->
     <ProjectReference Include="..\..\src\Client\Client.Licensing\Client.Licensing.csproj" />
     <ProjectReference Include="..\..\src\Cloud\LicenseServer\LicenseServer.Application\LicenseServer.Application.csproj" />

@@ -105,7 +105,11 @@ public sealed class CloudBackupCompositionTests : IDisposable
 
     // ------------------------------------------------------------------ composition
 
+#if DEBUG
     [Fact]
+#else
+    [Fact(Skip = "Only a Debug build trusts configured keys (PKG-05).")]
+#endif
     public void The_module_composes_with_scope_validation_and_keeps_its_files_next_to_the_database()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

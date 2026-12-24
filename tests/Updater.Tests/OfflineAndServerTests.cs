@@ -213,7 +213,11 @@ public sealed class OfflineBehaviourTests : IDisposable
         Assert.Equal(UpdateErrorCodes.ServerUnavailable, result.Error.Code);
     }
 
+#if DEBUG
     [Fact]
+#else
+    [Fact(Skip = "Only a Debug build trusts configured keys (PKG-05).")]
+#endif
     public async Task HostingModule_TrustedKeysFromConfiguration_VerifyRealPackages()
     {
         var provider = BuildHost(Path.Combine(_w.Dir, "host-updates3"));

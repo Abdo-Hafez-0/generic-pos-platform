@@ -38,11 +38,15 @@ public sealed class Es256Signer : IDisposable
     public static Es256Signer GenerateEphemeral(string keyId)
         => new(ECDsa.Create(ECCurve.NamedCurves.nistP256), keyId);
 
-    /// <summary>Loads a PKCS#8 PEM private key from a file OUTSIDE the repository (production key management).</summary>
-    public static Es256Signer FromPemFile(string path, string keyId)
+    /// <summary>
+    /// Loads a PKCS#8 PEM private key from a file OUTSIDE the repository (production key management); with <paramref name="password"/> a
+    /// password-protected one (PKG-05: the update key).
+    /// </summary>
+    public static Es256Signer FromPemFile(string path, string keyId, string? password = null)
     {
         var ecdsa = ECDsa.Create();
-        ecdsa.ImportFromPem(File.ReadAllText(path));
+        if (password is null) ecdsa.ImportFromPem(File.ReadAllText(path));
+        else ecdsa.ImportFromEncryptedPem(File.ReadAllText(path), password);
         return new Es256Signer(ecdsa, keyId);
     }
 

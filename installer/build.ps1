@@ -12,12 +12,22 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
     [string]$Output = (Join-Path $PSScriptRoot '..\artifacts\installer'),
     [string]$InnoSetup = 'C:\Program Files\Inno Setup 7',
+    [string]$VendorKeys = (Join-Path $PSScriptRoot 'vendor-keys.json'),
     [ValidatePattern('^[A-Za-z0-9]*$')][string]$Test = ''
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $iscc = Join-Path $InnoSetup 'ISCC.exe'
 if (-not (Test-Path $iscc)) { throw "Inno Setup was not found in '$InnoSetup' (-InnoSetup <folder>)." }
+$VendorKeys = (Resolve-Path $VendorKeys).Path
+
+# The vendor's public keys, built into the application and the launcher (PKG-05). Without them no licence and no update is accepted.
+dotnet run --project "$repo\tools\VendorKeys" -c Release -- check $VendorKeys | Out-Host
+if ($LASTEXITCODE -ne 0) {
+    if (-not $Test) { throw "The vendor's keys are not complete ($VendorKeys). Make them first: installer\make-keys.ps1" }
+    Write-Warning 'This test copy has no complete vendor keys: it refuses licences and updates.'
+}
+
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 $files = Join-Path $Output "files-$Version"
 if (Test-Path $files) { throw "$files is already there. Remove it first: old files must not get into a new setup program." }
@@ -25,7 +35,7 @@ New-Item -ItemType Directory -Force $files | Out-Null
 
 # The launcher shares no project with the application, so both can be packed at the same time.
 function Publish($project, $folder, $more) {
-    $arguments = @('publish', "`"$repo\src\Client\$project`"", '-c', 'Release', '-r', 'win-x64', '--self-contained', "-p:Version=$Version",
+    $arguments = @('publish', "`"$repo\src\Client\$project`"", '-c', 'Release', '-r', 'win-x64', '--self-contained', "-p:Version=$Version", "`"-p:VendorKeysFile=$VendorKeys`"",
         '-p:SatelliteResourceLanguages=ar', '-o', "`"$files\$folder`"", '-nologo', '-v', 'q') + $more
     $process = Start-Process dotnet -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput "$Output\$project.log"
     [void]$process.Handle   # keeps the exit code readable
@@ -46,7 +56,6 @@ function Set-Setting($text, $name, $value) {
 $settings = Set-Setting $settings 'BaselineHostVersion' $Version
 if ($Test) { $settings = Set-Setting $settings 'ApplicationSubDirectory' $Test }
 [IO.File]::WriteAllText($settingsFile, $settings)
-if (([regex]::Matches($settings, '"TrustedKeys"\s*:\s*\[\s*\]')).Count -gt 0) { Write-Warning 'No vendor key in appsettings.json: licences and updates will be refused (PKG-05).' }
 
 # The module versions this application contains, for the launcher.
 # (with a data folder of its own, so that this computer's shop is not touched)

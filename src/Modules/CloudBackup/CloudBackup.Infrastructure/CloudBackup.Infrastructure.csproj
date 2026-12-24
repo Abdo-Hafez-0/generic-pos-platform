@@ -18,4 +18,6 @@
     <ProjectReference Include="..\..\..\Client\Client.Host\Client.Host.csproj" />
     <ProjectReference Include="..\..\..\Security\Security.BackupEnvelope\Security.BackupEnvelope.csproj" />
   </ItemGroup>
+  <!-- PKG-05: the vendor's public keys, compiled in -->
+  <Import Project="..\..\..\Security\VendorKeys\VendorKeys.props" />
 </Project>

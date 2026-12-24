@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Platform.Application.Abstractions.Licensing;
+using VendorTrust;
 
 namespace Client.Licensing.Infrastructure;
 
@@ -22,7 +23,7 @@ public sealed class LicensingConfiguration
     /// <summary>Folder for licensing files. Empty = %LOCALAPPDATA%\GenericPOS\Licensing.</summary>
     public string? StorageDirectory { get; set; }
 
-    /// <summary>Trusted issuer PUBLIC keys. Empty = no license can verify (fails closed).</summary>
+    /// <summary>Trusted issuer PUBLIC keys for development and tests. PKG-05: ignored outside a Debug build; a shop trusts only the built-in keys.</summary>
     public List<TrustedLicenseKey> TrustedKeys { get; set; } = [];
 
     /// <summary>Policy: do entitlements stay granted during the grace period?</summary>
@@ -123,7 +124,8 @@ public static class LicensingServicesExtensions
             sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IClockGuard>(sp => new ClockRollbackGuard(sp.GetRequiredService<IClockStateStore>(), sp.GetRequiredService<ClockGuardOptions>()));
         services.AddSingleton<ILicenseStore, FileLicenseStore>();
-        services.AddSingleton<ILicenseVerifier>(_ => new EcdsaLicenseVerifier(config.TrustedKeys));
+        services.AddSingleton<ILicenseVerifier>(_ => new EcdsaLicenseVerifier(
+            BuiltInKeys.For(BuiltInKeys.Licence, config.TrustedKeys.Select(k => new VendorKey(k.KeyId, k.PublicKey))).Select(k => new TrustedLicenseKey(k.KeyId, k.PublicKey))));
         services.AddSingleton<InstallationIdentityService>();
         services.TryAddSingleton<ILicenseClient, NullLicenseClient>();
         services.AddSingleton<LicenseService>();

@@ -333,11 +333,16 @@ Found by a review of the whole product against small-shop POS products and the r
     - Built: one setup .exe (about 50 MB, nothing else needed), English and Arabic; a new shop starts in the language chosen in setup; `Matjar.exe` and the shortcut Matjar / متجر; refuses while the shop is open and refuses to put an older version over a newer one; removing deletes the program and each Windows user's copies, keeps the data and names its folder.
     - An application does not open data that a newer version changed (it says so and touches nothing), except when going back from an update that said its data still fits.
     - Checked with a test copy (`-Test`, no administrator password) on the owner's computer. **Not checked, needs an administrator (3c)**: the real setup in Program Files, making the Saudi signing key and signing with it as a normal Windows user, removing the copies of other Windows users.
-    - The setup program has no vendor keys yet (PKG-05) and is not signed (PKG-04): not for shops before both.
+    - The setup program waits for the owner's keys (PKG-05) and is not signed (PKG-04): not for shops before both.
   - [ ] **3c Real check**: install, sell, upgrade, a second Windows user, remove, install again and find the shop; on a clean Windows without .NET.
   - Not moved automatically: a shop made by an uninstalled development copy in a Windows user's own folder. No real shop has one.
 - [ ] **PKG-04 Code signing**: Authenticode-signed binaries and installer
-- [ ] **PKG-05 Trusted public keys** moved from editable configuration into the signed binary (Stage 11 register) - in a shared shop any Windows user can edit `local-settings.json`, which can still add keys for the application itself (not for the launcher)
+- [ ] **PKG-05 Trusted public keys** built into the programs (Stage 11 register)
+  - [x] Built (2026-12-24): `installer/vendor-keys.json` holds the PUBLIC keys (licence, update, cloudBackup) and is compiled into the application and the launcher; keys in settings files or environment variables count only in a Debug build (development, tests, demo shops). Checked on the real Release programs: an update signed with the built-in key runs, one signed with a key the settings name is refused.
+  - [x] `installer/make-keys.ps1 -PrivateFolder <folder>` makes the three key pairs; the update key has a password. `build.ps1` refuses to build a real setup program without all three.
+  - [ ] **The owner makes the real keys** (runs the script themself, keeps the private folder in two safe places away from the computer), then `installer/vendor-keys.json` is committed.
+  - Replacing a key later: add the new one beside the old one and publish an application update; a new UPDATE key reaches the launcher only with the setup program, so shops need that before updates are signed with it alone.
+  - For the servers (PKG-07): `LicenseServer:SigningKeyPemPath` + `LicenseServer:KeyId` = the licence key's file and id; `UpdateServer:TrustedKeys` = the update public key.
 - [ ] **PKG-06 CLI wrappers** for `ModulePackager` and `UpdatePublisher`; a documented release procedure
 - [ ] **PKG-07 Server deployment**
   - [ ] TLS termination and forwarded headers behind a reverse proxy

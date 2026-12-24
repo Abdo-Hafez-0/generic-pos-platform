@@ -74,7 +74,7 @@ runs; since FIX-03 the desktop confirms a healthy start (start screen shown), bu
 
 **Stage 6 (Licensing):** signed, offline-evaluated licensing. Shared wire model `Licensing.Contracts` (SignedLicense = Base64 payload +
 ES256 signature). `Client.Licensing` (Domain/Application/Infrastructure namespaces; NO HTTP/EF/WPF/business modules) verifies with trusted
-PUBLIC keys from `Licensing:TrustedKeys`, binds to a persisted installation GUID, evaluates `LicenseState` (Unlicensed, Active,
+PUBLIC keys built in from `installer/vendor-keys.json` (PKG-05; `Licensing:TrustedKeys` only in Debug), binds to a persisted installation GUID, evaluates `LicenseState` (Unlicensed, Active,
 GracePeriod, Expired, Suspended, Revoked, Invalid) with `LicenseEvaluator`, stores `license.json`/`installation.json` under
 Licensing beside the shop's data (PKG-03a). `Client.Licensing.Http` is the only HttpClient user (`ILicenseClient`). Server: `src/Cloud/LicenseServer`
 (Application, Infrastructure with the private-key signer, Api with POST /api/licenses/activate|renew; in-memory store).

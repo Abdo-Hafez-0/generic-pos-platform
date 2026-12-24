@@ -1,4 +1,5 @@
 using System.Text.Json;
+using VendorTrust;
 
 namespace Client.Launcher;
 
@@ -10,7 +11,7 @@ namespace Client.Launcher;
 /// Where the folders the application runs from are assembled; null = "runs" in the update folder. PKG-03a: with a shop shared by the
 /// computer's Windows users the update folder can be written by all of them, so each user runs from copies in a folder of their own.
 /// </param>
-/// <param name="TrustedKeys">The vendor's keys (id -> public key) of the installed application: what an update must be signed with.</param>
+/// <param name="TrustedKeys">The vendor's keys (id -> public key) the launcher was built with (PKG-05): what an update must be signed with.</param>
 /// <param name="SharedDataFolder">The shared shop's folder, to be made with its permissions when missing; null when not shared.</param>
 internal sealed record LauncherSettings(string AppDirectory, string UpdateRoot, string BaselineHostVersion, int MaxStartupAttempts,
     string? RunsDirectory = null, IReadOnlyDictionary<string, string>? TrustedKeys = null, string? SharedDataFolder = null)
@@ -43,10 +44,12 @@ internal sealed record LauncherSettings(string AppDirectory, string UpdateRoot, 
         root = Path.GetFullPath(root);
         var runs = shared is not null && root.StartsWith(shared + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? Path.Combine(local, name, "Runs") : null;
 
-        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        var configured = new List<VendorKey>();
         for (var i = 0; i < 20; i++)
             if (Setting($"TrustedKeys:{i}:KeyId") is { } keyId && Setting($"TrustedKeys:{i}:PublicKey") is { } publicKey)
-                keys[keyId] = publicKey;
+                configured.Add(new VendorKey(keyId, publicKey));
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var key in BuiltInKeys.For(BuiltInKeys.Update, configured)) keys[key.KeyId] = key.PublicKey;
 
         var attempts = int.TryParse(Setting("MaxStartupAttempts"), out var max) && max > 0 ? max : 2;
         return new LauncherSettings(appDirectory, root, Setting("BaselineHostVersion") ?? "1.0.0", attempts, runs, keys, shared);

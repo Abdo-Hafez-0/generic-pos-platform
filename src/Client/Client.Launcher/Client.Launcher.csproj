@@ -25,4 +25,6 @@
     <!-- PKG-03a: one source file, not an assembly: the launcher still shares nothing with what updates replace -->
     <Compile Include="..\..\Platform\Platform.Infrastructure\Persistence\SharedFolder.cs" Link="SharedFolder.cs" />
   </ItemGroup>
+  <!-- PKG-05: the vendor's public keys, compiled in -->
+  <Import Project="..\..\Security\VendorKeys\VendorKeys.props" />
 </Project>

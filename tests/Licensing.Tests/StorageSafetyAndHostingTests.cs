@@ -244,7 +244,11 @@ public sealed class StorageSafetyAndHostingTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_dir, "host", "installation.json")));   // identity created at startup
     }
 
+#if DEBUG
     [Fact]
+#else
+    [Fact(Skip = "Only a Debug build trusts configured keys (PKG-05).")]
+#endif
     public async Task HostingModule_TrustedKeysFromConfiguration_VerifyLicensesFromThatKey()
     {
         using var world = new LicensingWorld();

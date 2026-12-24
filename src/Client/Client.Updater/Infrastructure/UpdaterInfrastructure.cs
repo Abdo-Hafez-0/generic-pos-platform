@@ -13,6 +13,7 @@ using Platform.Core.Results;
 using Platform.Infrastructure.Persistence;
 using Security.Es256;
 using Updates.Contracts;
+using VendorTrust;
 
 namespace Client.Updater.Infrastructure;
 
@@ -191,7 +192,7 @@ public sealed class UpdaterConfiguration
 
     public int MaxStartupAttempts { get; set; } = 2;
 
-    /// <summary>Trusted package-signing PUBLIC keys (rotation-ready). Empty = no package verifies (fails closed).</summary>
+    /// <summary>Trusted package-signing PUBLIC keys for development and tests. PKG-05: ignored outside a Debug build; a shop trusts only the built-in keys.</summary>
     public List<TrustedPublicKey> TrustedKeys { get; set; } = [];
 
     /// <summary>Base URL of the update server (used by Client.Updater.Http). HTTPS required except loopback.</summary>
@@ -267,7 +268,8 @@ public static class UpdaterServicesExtensions
         services.AddSingleton(store);
         services.AddSingleton<IUpdateStore>(store);
         services.AddSingleton(new UpdaterOptions(config.TargetFramework, config.MaxStartupAttempts));
-        services.AddSingleton(_ => new Es256Verifier(config.TrustedKeys));
+        services.AddSingleton(_ => new Es256Verifier(
+            BuiltInKeys.For(BuiltInKeys.Update, config.TrustedKeys.Select(k => new VendorKey(k.KeyId, k.PublicKey))).Select(k => new TrustedPublicKey(k.KeyId, k.PublicKey))));
         services.AddSingleton<IInstalledStateProvider>(sp => new InstalledStateProvider(
             sp.GetRequiredService<UpdateStore>(),
             sp.GetRequiredService<IModuleRegistry>(),

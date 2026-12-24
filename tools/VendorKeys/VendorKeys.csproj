@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    VENDOR ONLY (PKG-05): makes the vendor's key pairs and keeps installer/vendor-keys.json, the PUBLIC keys built into Matjar. Stand-alone: no
+    project of the solution, no package, no network. A private key is written once, to the folder the vendor names, and never shown.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>VendorKeys</AssemblyName>
+    <RootNamespace>Tools.VendorKeys</RootNamespace>
+  </PropertyGroup>
+</Project>

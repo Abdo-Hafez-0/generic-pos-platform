@@ -8,7 +8,7 @@ namespace Tools.BackupEscrowRecovery;
 /// The vendor's offline escrow tool (MISS-04f, design 5B). Runs on the offline machine that holds the escrow private keys; never on a server.
 ///
 ///   new-key  &lt;key-id&gt; &lt;key-folder&gt;                          make an escrow key pair; the private key stays in the folder,
-///                                                            the public key is printed for the desktop's configuration
+///                                                            the public key is printed for installer/vendor-keys.json
 ///   show     &lt;file&gt;                                        what a request, approved recovery or restore key is about
 ///   recover  &lt;approved-file&gt; &lt;key-folder&gt; [&lt;out-file&gt;]  approved recovery -> restore key for that ONE backup
 ///
@@ -75,7 +75,7 @@ public static partial class EscrowRecoveryTool
             writer.Write(key.ExportPem());
 
         output.WriteLine($"Escrow key '{keyId}' made. The PRIVATE key is in {path}: keep it offline, add it to the key register, never copy it to a server.");
-        output.WriteLine("Configure the desktop with the PUBLIC key:");
+        output.WriteLine("Add the PUBLIC key to installer/vendor-keys.json (VendorKeys add cloudBackup; a Debug build also reads it from the configuration):");
         output.WriteLine($"  CloudBackup:EscrowKeys:<n>:KeyId     = {keyId}");
         output.WriteLine($"  CloudBackup:EscrowKeys:<n>:PublicKey = {key.PublicKey.PublicKey}");
         return 0;

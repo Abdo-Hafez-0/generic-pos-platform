@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    PKG-05: the vendor's PUBLIC keys are compiled into the programs that check signatures (installer/vendor-keys.json; the release build may
+    name another file). Imported by each of those projects, so every one carries its own copy and needs no new reference.
+
+    Keys from the configuration (appsettings.json, local-settings.json, environment variables) count only in a Debug build, for development,
+    tests and the demo shops. In a shop anyone could write them there.
+  -->
+  <PropertyGroup>
+    <VendorKeysFile Condition="'$(VendorKeysFile)' == ''">$(MSBuildThisFileDirectory)..\..\..\installer\vendor-keys.json</VendorKeysFile>
+    <DefineConstants Condition="'$(Configuration)' == 'Debug'">$(DefineConstants);TRUST_CONFIGURED_KEYS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)BuiltInKeys.cs" Link="VendorKeys\BuiltInKeys.cs" />
+  </ItemGroup>
+  <!-- the file's text as a constant (written only when it differs, so another file is always compiled in) -->
+  <Target Name="WriteVendorKeysConstant" BeforeTargets="BeforeCompile;CoreCompile">
+    <PropertyGroup>
+      <VendorKeysJson>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(VendorKeysFile)').Trim())))</VendorKeysJson>
+      <VendorKeysSource>$(IntermediateOutputPath)BuiltInKeys.g.cs</VendorKeysSource>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(VendorKeysSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8"
+                      Lines="namespace VendorTrust%3B internal static partial class BuiltInKeys { private const string Json = &quot;&quot;&quot;%0A$(VendorKeysJson)%0A&quot;&quot;&quot;%3B }" />
+    <ItemGroup>
+      <Compile Include="$(VendorKeysSource)" />
+      <FileWrites Include="$(VendorKeysSource)" />
+    </ItemGroup>
+  </Target>
+</Project>

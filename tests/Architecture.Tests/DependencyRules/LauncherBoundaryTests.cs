@@ -37,6 +37,32 @@ public sealed class LauncherBoundaryTests
         Assert.Empty(referencing);
     }
 
+    [Fact(DisplayName = "ARCH-PKG-003 (PKG-05): Every program part that checks the vendor's signatures has the vendor's keys built in, and only a Debug build also reads keys from the configuration")]
+    public void TheVendorKeysAreBuiltIn()
+    {
+        var src = Path.Combine(RepoRoot(), "src");
+        string[] checking = ["Client.Launcher", "Client.Licensing", "Client.Updater", "CloudBackup.Infrastructure"];
+        var importing = Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories)
+            .Where(p => File.ReadAllText(p).Contains("VendorKeys.props", StringComparison.Ordinal))
+            .Select(p => Path.GetFileNameWithoutExtension(p));
+        Assert.Equal(checking, importing.Order(StringComparer.Ordinal));
+
+        var constant = Assert.Single(File.ReadAllLines(Path.Combine(src, "Security", "VendorKeys", "VendorKeys.props")), l => l.Contains("TRUST_CONFIGURED_KEYS", StringComparison.Ordinal));
+        Assert.Contains("Condition=\"'$(Configuration)' == 'Debug'\"", constant);
+
+        // configured keys go nowhere else: every use of the setting is handed to BuiltInKeys
+        foreach (var project in checking)
+        {
+            var folder = Path.GetDirectoryName(Directory.EnumerateFiles(src, project + ".csproj", SearchOption.AllDirectories).Single())!;
+            foreach (var line in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+                         .SelectMany(File.ReadAllLines).Where(l => Regex.IsMatch(l, @"config\.(TrustedKeys|EscrowKeys)")))
+                Assert.Contains("BuiltInKeys.For(", line);
+        }
+
+        Assert.DoesNotContain("TrustedKeys", File.ReadAllText(Path.Combine(src, "Client", "Client.Desktop", "appsettings.json")));
+        Assert.DoesNotContain("PRIVATE", File.ReadAllText(Path.Combine(RepoRoot(), "installer", "vendor-keys.json")));
+    }
+
     [Fact(DisplayName = "ARCH-PKG-002: Every module's assemblies are named after its module id (cash-management -> CashManagement.*), the rule the launcher uses")]
     public void ModuleAssembliesAreNamedAfterTheModule()
     {

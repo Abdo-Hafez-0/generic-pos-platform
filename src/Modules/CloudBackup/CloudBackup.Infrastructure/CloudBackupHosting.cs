@@ -13,13 +13,15 @@ using Platform.Core.Modules;
 using Platform.Core.Results;
 using Platform.Infrastructure.Persistence;
 using Security.BackupEnvelope;
+using VendorTrust;
 
 namespace CloudBackup.Infrastructure;
 
 /// <summary>
 /// Configuration section "CloudBackup" (the module's own; the HTTP transport reads ServerBaseUrl):
 ///   Root                       - the module's folder (default: "CloudBackup" next to the database file)
-///   EscrowKeys:N:KeyId/PublicKey - the vendor's escrow public keys (base64 SPKI, ECDH P-256); the last one seals new backups
+///   EscrowKeys:N:KeyId/PublicKey - the vendor's escrow public keys (base64 SPKI, ECDH P-256); for development and tests: ignored outside a Debug build
+///                                (PKG-05: the built-in keys count); the last one seals new backups
 ///   UploadStartDelaySeconds    - first upload round after the start (default 30); then every 5 minutes, or at once when something new waits
 /// </summary>
 public sealed class CloudBackupConfiguration
@@ -125,7 +127,8 @@ public static class CloudBackupServicesExtensions
         var workspace = new CloudBackupWorkspace(root);
         services.AddSingleton(workspace);
         services.AddSingleton(new CloudDownloadArea(workspace.DownloadDirectory));
-        services.AddSingleton<IEscrowKeySource>(new ConfiguredEscrowKeys(config.EscrowKeys));
+        services.AddSingleton<IEscrowKeySource>(new ConfiguredEscrowKeys(
+            [.. BuiltInKeys.For(BuiltInKeys.CloudBackup, config.EscrowKeys.Select(k => new VendorKey(k.KeyId, k.PublicKey))).Select(k => new EscrowPublicKey(k.KeyId, k.PublicKey))]));
         services.AddSingleton(new CloudUploadOptions(
             TimeSpan.FromSeconds(Math.Clamp(config.UploadStartDelaySeconds ?? 30, 0, 3600)), TimeSpan.FromMinutes(5), ApplicationVersion()));
         services.AddCloudBackupCore();

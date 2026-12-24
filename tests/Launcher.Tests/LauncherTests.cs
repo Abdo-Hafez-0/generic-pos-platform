@@ -80,6 +80,25 @@ public sealed class LauncherTests : IDisposable
 
     private static string Held(ProcessStartInfo start) => start.Environment[Program.HeldBackVariable] ?? string.Empty;
 
+    // ---- PKG-05: the vendor's keys
+
+    [Fact]
+    public void Configured_keys_are_trusted_beside_the_built_in_ones_only_when_the_build_allows_it()
+    {
+        VendorTrust.VendorKey[] builtIn = [new("vendor", "1")], configured = [new("someone", "2")];
+
+        Assert.Equal(builtIn, VendorTrust.BuiltInKeys.Combine(builtIn, configured, trustConfigured: false));
+        Assert.Equal([.. builtIn, .. configured], VendorTrust.BuiltInKeys.Combine(builtIn, configured, trustConfigured: true));
+    }
+
+    [Fact]
+    public void The_keys_file_is_read_by_purpose()
+    {
+        const string file = """{ "licence": [ { "keyId": "l", "publicKey": "1" } ], "update": [ { "keyId": "u", "publicKey": "2" }, { "keyId": "v", "publicKey": "3" } ], "cloudBackup": [] }""";
+
+        Assert.Equal(["u", "v"], VendorTrust.BuiltInKeys.Parse(file, VendorTrust.BuiltInKeys.Update).Select(k => k.KeyId));
+    }
+
     // ---- PKG-03b: a newer Matjar installed over an older update
 
     [Theory]
@@ -470,7 +489,8 @@ public sealed class LauncherTests : IDisposable
 
         Assert.Equal((Path.Combine(common, "Updates"), common), (settings.UpdateRoot, settings.SharedDataFolder));
         Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Matjar", "Runs"), settings.RunsDirectory);
-        Assert.Equal(new Dictionary<string, string> { ["a"] = "one", ["b"] = "two" }, settings.TrustedKeys);
+        foreach (var builtIn in VendorTrust.BuiltInKeys.For(VendorTrust.BuiltInKeys.Update, [])) Assert.Equal(builtIn.PublicKey, settings.TrustedKeys![builtIn.KeyId]);
+        Assert.Equal(VendorTrust.BuiltInKeys.TrustsConfiguredKeys ? ("one", "two") : (null, null), (settings.TrustedKeys!.GetValueOrDefault("a"), settings.TrustedKeys!.GetValueOrDefault("b")));   // Debug only
 
         // a chosen update folder keeps its copies inside, as before
         var chosen = LauncherSettings.Resolve(_root, ["--app", _app], n => n == "GENERICPOS_Updater__UpdateRoot" ? _updates : null);
